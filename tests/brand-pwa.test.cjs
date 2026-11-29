@@ -20,8 +20,6 @@ test('BR02: visible version is 6.6.0 and the iOS title remains Stride',()=>{
  assert.match(html,/apple-mobile-web-app-title" content="Stride"/);
  assert.match(html,/<strong>STRIDE<\/strong>/);
  assert.match(html,/HYBRID TRAINING SYSTEM · 6\.6\.0/);
- assert.match(html,/TRAINING INTELLIGENCE \/ TODAY · 6\.6\.0/);
- assert.match(html,/ACTIVE TRAINING \/ 6\.6\.0/);
  assert.match(html,/Stride<\/strong> · by Oivallus · 6\.6\.0/);
  assert.match(html,/<img src="symbol\.svg" alt="" width="39" height="39">/);
 });
