@@ -13,13 +13,14 @@ function setup() {
   }
   const ctx={console,Date:TestDate,Math,Intl,crypto:require('node:crypto').webcrypto,
     localStorage:{getItem:()=>null,setItem:()=>{throw Error('Preview must not write storage');}}};
-  const engine=html.slice(html.indexOf('const __types = (() => {'),html.indexOf('const __external = (() => {'));
+  const engine=html.slice(html.indexOf('const __i18n = (() => {'),html.indexOf('const __external = (() => {'));
   const view=html.slice(html.indexOf('function coachSessionProposal('),html.indexOf('function planEvent('));
   const start=html.slice(html.indexOf('function start({ session, plan })'),html.indexOf('function updateTimer('));
   vm.runInNewContext(engine+`
     const {generate,coachEvidence,coachRecommendation,getRecovery,progression,recoveryAdvice,weekStats,formatDuration,startSession}=__engine;
     const {TEMPLATES,ACTIVITIES}=__catalog;
-    const {today,fiDate}=__types;
+    const {today}=__types;
+    const {translate,formatDay}=__i18n.create('fi',()=>localStorage);
     let state=__engine.initial(),coachBudget=null,customWorkout=false,selectedKind='gym-full-a',selectedMinutes=45,previewPlanId='';
     let restUntil = 0, tab = 'today', activeModal = '';
     const events = [];

@@ -87,6 +87,75 @@
  <div id="toast" class="toast" aria-live="polite" hidden></div>
  <script type="module">
 
+const __i18n = (() => {
+    const KEY = 'stride-language';
+    const locales = { fi: 'fi-FI', en: 'en-GB' };
+    const messages = {
+        en: {
+            mainMenu: 'Main menu', today: 'Today', plan: 'Plan', train: 'Train', analyze: 'Analyze', settings: 'Settings',
+            todayHeading: 'Hybrid training without compromise.', planHeading: 'Weekly plan',
+            workoutNotFound: 'Workout not found', language: 'Language',
+            languageLoadError: 'Could not read your language preference. The browser language is in use.',
+            languageSaveError: 'Could not save your language preference. This choice applies until you close or reload the app.',
+            unavailable: 'Text unavailable'
+        },
+        fi: {
+            mainMenu: 'Päävalikko', today: 'Tänään', plan: 'Ohjelma', train: 'Treeni', analyze: 'Kehitys', settings: 'Asetukset',
+            todayHeading: 'Hybridi ilman kompromisseja.', planHeading: 'Viikkosuunnitelma',
+            workoutNotFound: 'Harjoitusta ei löytynyt', language: 'Kieli',
+            languageLoadError: 'Kielivalintaa ei voitu lukea. Käytössä on selaimen mukainen oletuskieli.',
+            languageSaveError: 'Kielivalintaa ei voitu tallentaa. Valinta on käytössä, kunnes suljet tai lataat sovelluksen uudelleen.'
+        }
+    };
+
+    function create(browserLanguage, getStorage) {
+        let language = /^fi(?:-|$)/i.test(browserLanguage) ? 'fi' : 'en';
+        let storageError = '';
+        try {
+            const stored = getStorage().getItem(KEY);
+            if (Object.hasOwn(locales, stored)) language = stored;
+        } catch {
+            storageError = 'languageLoadError';
+        }
+
+        function translate(key) {
+            const translations = messages[language];
+            if (Object.hasOwn(translations, key)) return translations[key];
+            return Object.hasOwn(messages.en, key) ? messages.en[key] : messages.en.unavailable;
+        }
+        function select(next) {
+            if (!Object.hasOwn(locales, next)) return;
+            language = next;
+            try {
+                getStorage().setItem(KEY, next);
+                storageError = '';
+            } catch {
+                storageError = 'languageSaveError';
+            }
+        }
+        function formatDate(value, options) {
+            return new Date(value).toLocaleDateString(locales[language], options);
+        }
+        function formatDay(day, options = { weekday: 'short', day: 'numeric', month: 'short' }) {
+            return formatDate(`${day}T12:00:00`, options);
+        }
+        function formatDateTime(value) {
+            return new Date(value).toLocaleString(locales[language]);
+        }
+        function formatNumber(value, decimals = 0) {
+            return Number(value || 0).toLocaleString(locales[language], {
+                minimumFractionDigits: decimals, maximumFractionDigits: decimals
+            });
+        }
+        return {
+            get language() { return language; },
+            get storageError() { return storageError; },
+            translate, select, formatDate, formatDay, formatDateTime, formatNumber
+        };
+    }
+    return { create };
+})();
+
 const __types = (() => {
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const addDays = (date, days) => { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate() + days); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -97,9 +166,7 @@ const localDate = (s) => { const d = new Date(s); if (!Number.isFinite(d.getTime
 const uid = (prefix = 'u') => `${prefix}-${typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : Math.random().toString(36).slice(2)}`;
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const num = (x, fallback = 0) => { const n = Number(x); return Number.isFinite(n) ? n : fallback; };
-const fiDate = (day) => new Date(`${day}T12:00:00`).toLocaleDateString('fi-FI', { weekday: 'short', day: 'numeric', month: 'short' });
-
-return { today, addDays, diffDays, monday, localDate, uid, clamp, num, fiDate };
+return { today, addDays, diffDays, monday, localDate, uid, clamp, num };
 })();
 
 
@@ -868,7 +935,9 @@ const { ACTIVITIES, EXERCISES, TEMPLATES } = __catalog;
 const { addActivity, coachEvidence, coachRecommendation, exerciseHistory, finishSession, formatDuration, generate, getRecovery, initial, makeWeek, recordRecovery, progression, recoveryAdvice, startSession, swapPlan, weekStats } = __engine;
 const { csvExport, download, filenameDate, importBackup, load, save } = __store;
 const { importGarminJSON, importOuraJSON, importOuraWorkoutJSON } = __external;
-const { addDays, clamp, fiDate, monday, num, today, uid } = __types;
+const { addDays, clamp, monday, num, today, uid } = __types;
+const localization = __i18n.create(navigator.language, () => localStorage);
+const { translate, formatDate, formatDay, formatDateTime, formatNumber: fmt } = localization;
 // Activities are classified by purpose, not by calories or pulse alone.
 // Daily life is important for recovery but is never treated as planned aerobic training.
 function activityCategory(a){
@@ -939,7 +1008,6 @@ let coachBudget = null;
 let swapOpen = false, swapSearch = '';
 const el = () => document.querySelector('#app');
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmt = (v, decimal = 0) => Number(v || 0).toLocaleString('fi-FI', { maximumFractionDigits: decimal, minimumFractionDigits: decimal });
 const minutesInput = (v) => [...new Set([20, 30, 45, 60, 75, 90, v])].sort((a,b)=>a-b).map(n => `<button class="choice ${n === v ? 'on' : ''}" data-action="minutes" data-minutes="${n}">${n} min</button>`).join('');
 const pill = (s, theme = '') => `<span class="pill ${theme}">${esc(s)}</span>`;
 const sportType = (s) => s === 'strength' ? 'STRENGTH' : s === 'run' ? 'RUNNING' : s === 'cycle' ? 'CYCLING' : s.toUpperCase();
@@ -1092,7 +1160,7 @@ async function synchronizeRemote({automatic=false}={}){
     if(result.changed)commit(false);
     lastSyncAt=result.timestamp||new Date().toISOString();localStorage.setItem('up62-last-sync',lastSyncAt);
     const label=k=>({garmin:'Garmin',ouraRecovery:'Oura palautuminen',ouraWorkouts:'Oura aktiviteetit'}[k]||k);
-    const src=Object.entries(result.sourceUpdatedAt).map(([k,v])=>`${label(k)} ${new Date(v).toLocaleDateString('fi-FI')}`).join(' · ');
+    const src=Object.entries(result.sourceUpdatedAt).map(([k,v])=>`${label(k)} ${formatDate(v)}`).join(' · ');
     syncMessage=`${automatic?'Automaattinen päivitys':'Synkronointi'}: Garmin: ${result.received} haettua, ${result.a} uutta, ${result.merged} yhdistettyä; ${result.r} uutta palautumispäivää, ${result.updatedRecovery} päivitettyä palautumispäivää, ${result.w} Oura-aktiviteettia. ${result.errors.length?'⚠ Lähdevirheet: '+result.errors.join(' / '):'Lähteissä ei raportoitu virheitä.'} ${src?'Viimeisin onnistunut lähdehaku: '+src+'.':''}`;
   }catch(e){syncMessage=`${automatic?'Automaattisen päivityksen':'Synkronoinnin'} virhe: ${e.message}`}
   finally{syncBusy=false;render()}
@@ -1130,10 +1198,14 @@ function commit(reRender = true) {
 }
 function flash(msg) { const t = document.getElementById('toast'); if (!t)
     return; t.textContent = msg; t.hidden = false; setTimeout(() => { t.hidden = true; }, 3000); }
-const dayName = (day) => new Date(`${day}T12:00:00`).toLocaleDateString('fi-FI', { weekday: 'short' }).replace('.', '').toUpperCase();
+const dayName = (day) => formatDay(day, { weekday: 'short' }).replace('.', '').toUpperCase();
 const dayNum = (day) => day.slice(8);
-function nav() { const items = [['today', '⌁', 'Tänään'], ['plan', '▦', 'Ohjelma'], ['train', '✚', 'Treeni'], ['analyze', '▥', 'Kehitys'], ['settings', '⚙', 'Asetukset']]; return `<nav class="nav" aria-label="Päävalikko"><div class="nav-inner">${items.map(([k, icon, label]) => `<button data-action="tab" data-tab="${k}" class="${tab === k ? 'active' : ''}" aria-current="${tab === k ? 'page' : 'false'}"><span class="symbol">${icon}</span><span>${label}</span></button>`).join('')}</div></nav>`; }
-function header() { return `<header class="top"><div class="brand"><div class="brand-icon"><img src="symbol.svg" alt="" width="39" height="39"></div><div><strong>STRIDE</strong><span>HYBRID TRAINING SYSTEM · 6.6.0</span></div></div><div class="top-right"><div class="meta-date">${esc(new Date().toLocaleDateString('fi-FI', { day: 'numeric', month: 'short' }))}<br><span style="color:#cdd6d6">${esc(new Date().toLocaleDateString('fi-FI', { weekday: 'long' }))}</span></div><div class="avatar">HYB</div></div></header>`; }
+function nav() {
+    const items = [['today', '⌁'], ['plan', '▦'], ['train', '✚'], ['analyze', '▥'], ['settings', '⚙']];
+    return `<nav class="nav" aria-label="${esc(translate('mainMenu'))}"><div class="nav-inner">${items.map(([key, icon]) =>
+        `<button data-action="tab" data-tab="${key}" class="${tab === key ? 'active' : ''}" aria-current="${tab === key ? 'page' : 'false'}"><span class="symbol" aria-hidden="true">${icon}</span><span>${esc(translate(key))}</span></button>`).join('')}</div></nav>`;
+}
+function header() { return `<header class="top"><div class="brand"><div class="brand-icon"><img src="symbol.svg" alt="" width="39" height="39"></div><div><strong>STRIDE</strong><span>HYBRID TRAINING SYSTEM · 6.6.0</span></div></div><div class="top-right"><div class="meta-date">${esc(formatDate(new Date(), { day: 'numeric', month: 'short' }))}<br><span style="color:#cdd6d6">${esc(formatDate(new Date(), { weekday: 'long' }))}</span></div><div class="avatar">HYB</div></div></header>`; }
 function coachSessionProposal(plan,insight,budget){
   let kind=plan.kind,minutes=Math.min(plan.duration,budget),reason='';
   if(!plan.locked&&insight.level==='adjust'){
@@ -1192,7 +1264,7 @@ function startDisplayedWorkout(expected, choice) {
 function runningAdviceView(kind) {
     if (!kind.startsWith('run')) return '';
     const advice=__engine.runningProgression(state,kind);
-    return `<section class="card mt"><div class="eyebrow">SEURAAVA ASKEL · JUOKSU</div><p class="soft mt">${esc(advice.reason)}</p>${advice.evidence.length ? `<p class="micro mt">Toteumat: ${advice.evidence.map(fiDate).map(esc).join(' · ')}</p>` : ''}<p class="micro mt">Ehdotus nykyisen historian perusteella. Se ei muuta suunnitelmaa tai tämän harjoituksen kestoa.</p></section>`;
+    return `<section class="card mt"><div class="eyebrow">SEURAAVA ASKEL · JUOKSU</div><p class="soft mt">${esc(advice.reason)}</p>${advice.evidence.length ? `<p class="micro mt">Toteumat: ${advice.evidence.map(day => esc(formatDay(day))).join(' · ')}</p>` : ''}<p class="micro mt">Ehdotus nykyisen historian perusteella. Se ei muuta suunnitelmaa tai tämän harjoituksen kestoa.</p></section>`;
 }
 function sessionDetails(session) {
     return session.sport === 'strength'
@@ -1201,11 +1273,11 @@ function sessionDetails(session) {
 }
 function previewView() {
     const p = state.plan.find(x => x.id === previewPlanId);
-    if (!p) return `<h1>Harjoitusta ei löytynyt</h1><button class="btn" data-action="close-preview">Takaisin</button>`;
+    if (!p) return `<h1>${esc(translate('workoutNotFound'))}</h1><button class="btn" data-action="close-preview">Takaisin</button>`;
     const choice = plannedPreview(p);
     const { session, proposal, isToday } = choice;
     return `<button class="btn ghost" data-action="close-preview">← Takaisin</button>
-      <div class="eyebrow mt">HARJOITUKSEN ESIKATSELU · ${esc(fiDate(p.date))}</div><h1 class="mt">${esc(session.title)}</h1>
+      <div class="eyebrow mt">HARJOITUKSEN ESIKATSELU · ${esc(formatDay(p.date))}</div><h1 class="mt">${esc(session.title)}</h1>
       <p class="lead">${esc(TEMPLATES[session.kind].focus)}</p>
       <div class="badge-line">${pill(ACTIVITIES[p.sport])}${pill(session.estimatedMinutes+' min')}${p.locked ? pill('Lukittu') : ''}</div>
       <section class="card"><h2>Suunnitelma ja perustelu</h2><p class="soft mt">Suunniteltu: ${esc(p.title)} · ${p.duration} min.</p>
@@ -1227,7 +1299,7 @@ function todayView() {
     const proposal=choice?.proposal;
     const canStart=isToday&&!insight.pain&&!state.active;
     const quickChoices=[...new Set([20,30,45,60,plan?.duration].filter(n=>Number.isFinite(n)&&n>=20&&n<=180))].sort((a,b)=>a-b).map(n=>`<button class="choice ${budget===n?'on':''}" data-action="coach-budget" data-minutes="${n}">${n} min</button>`).join('');
-    return `<div class="eyebrow">TRAINING INTELLIGENCE / TODAY · 6.6.0</div><h1 style="margin-top:8px">Hybridi ilman kompromisseja.</h1><p class="lead">Adaptive Coach huomioi palautumisen, harjoittelun ja ajan. Lopullinen päätös on sinulla.</p>
+    return `<div class="eyebrow">TRAINING INTELLIGENCE / TODAY · 6.6.0</div><h1 style="margin-top:8px">${esc(translate('todayHeading'))}</h1><p class="lead">Adaptive Coach huomioi palautumisen, harjoittelun ja ajan. Lopullinen päätös on sinulla.</p>
  <section class="card hero mt"><div class="row between"><span class="eyebrow">${isToday?'PÄIVÄN HARJOITUSEHDOTUS':'TÄNÄÄN · EI SUUNNITELTUA HARJOITUSTA'}</span>${isToday?pill(plan.priority==='key'?'KEY SESSION':'ADAPTIVE','green'):pill('PALAUTUMINEN / VAPAA PÄIVÄ')}</div>
  <div class="headline">${isToday?esc(proposal.title):'Palautumista tai vapaavalintainen treeni'}</div>
  <div class="badge-line">${isToday?pill(formatDuration(proposal.minutes))+pill(ACTIVITIES[plan.sport])+(proposal.modified?pill('Mukautettu','warn'):''):''}</div>
@@ -1242,7 +1314,7 @@ function todayView() {
    ${co.warning?`<p class="soft mt">${esc(co.warning)}</p>`:''}
    <div class="section-label mt">KÄYTETTÄVISSÄ · ${budget} MIN</div><div class="choice-row coach-budgets">${quickChoices}</div><div class="field mt"><label for="coach-custom-minutes">Muu kesto (20–180 min)</label><input id="coach-custom-minutes" type="number" inputmode="numeric" min="20" max="180" step="1" value="${budget}"></div>
    <div class="btn-row mt"><button class="btn ghost" data-action="preview-plan" data-id="${esc(plan.id)}">Näytä sisältö</button><button class="btn primary" ${!canStart?'disabled':''} data-action="start-plan" data-id="${esc(plan.id)}" data-workout="${esc(workoutSelectionKey(choice))}">${proposal.modified?'Aloita mukautettu harjoitus':'Aloita päivän harjoitus'} →</button><button class="btn ghost" data-action="choose-other">Valitse muu harjoitus</button></div>`:
-   `<p class="soft mt">${plan?'Seuraava suunniteltu: '+fiDate(plan.date)+' · '+esc(plan.title)+' · '+formatDuration(plan.duration)+'.':'Tulevia harjoituksia ei vielä ole.'} ${insight.level==='adjust'?'Vire puoltaa kevyttä päivää.':'Levolle ei tarvitse keksiä korvaavaa treeniä.'} Seuraavan päivän ohjelmaa ei aloiteta eikä merkitä tehdyksi automaattisesti.</p>
+   `<p class="soft mt">${plan?'Seuraava suunniteltu: '+formatDay(plan.date)+' · '+esc(plan.title)+' · '+formatDuration(plan.duration)+'.':'Tulevia harjoituksia ei vielä ole.'} ${insight.level==='adjust'?'Vire puoltaa kevyttä päivää.':'Levolle ei tarvitse keksiä korvaavaa treeniä.'} Seuraavan päivän ohjelmaa ei aloiteta eikä merkitä tehdyksi automaattisesti.</p>
    <div class="btn-row mt"><button class="btn primary" data-action="tab" data-tab="train">Valitse tämän päivän harjoitus →</button><button class="btn ghost" data-action="tab" data-tab="plan">Näytä suunnitelma</button></div>`}
  <p class="micro mt">${esc(co.balance.text)} Lajin vaihto ja suurten volyymien muutokset vaativat hyväksyntäsi.</p></section>
  ${bp('VIIMEISET 7 PÄIVÄÄ')}<div class="kpis"><div class="kpi"><div class="tag">VOIMAHARJOITUKSET</div><div class="value green">${stat.strength}</div><div class="unit">${stat.sets} työsarjaa</div></div><div class="kpi"><div class="tag">JUOKSU</div><div class="value">${fmt(stat.runKm, 1)}</div><div class="unit">km · ${stat.runMinutes} min</div></div><div class="kpi"><div class="tag">MUU KESTÄVYYS</div><div class="value blue">${Math.max(0,summary.minutes.endurance-stat.runMinutes)}</div><div class="unit">min · pyöräily, vaellus, hiihto</div></div></div>
@@ -1255,7 +1327,7 @@ function todayView() {
  `;
 }
 function planEvent(p) { return `<div class="event ${['done','adjusted'].includes(p.status) ? 'complete' : ''}"><div class="day"><b>${dayNum(p.date)}</b><small>${dayName(p.date)}</small></div><div><div class="type ${p.sport === 'run' || p.sport === 'cycle' ? 'endurance' : ''}">${sportType(p.sport)} · ${p.priority.toUpperCase()} ${p.locked ? '· LOCKED' : ''}</div><button class="plan-preview" data-action="preview-plan" data-id="${esc(p.id)}" aria-label="Näytä harjoitus: ${esc(p.title)}"><span class="name">${esc(p.title)}</span><span class="preview-link">Näytä harjoitus →</span></button><div class="detail">${p.duration} min · ${p.status === 'done' ? 'Valmis' : p.status === 'adjusted' ? 'Mukautettu: '+(p.actualDuration||'?')+' / '+p.duration+' min · '+(TEMPLATES[p.actualKind]?.title||'Kevennetty') : p.status === 'skipped' ? 'Ohitettu' : p.adjustment ? 'Kevennetty suunnitelma' : 'Suunniteltu'}</div></div><div class="controls"><button class="btn sm ghost" data-action="edit-plan" data-id="${esc(p.id)}" aria-label="Muokkaa ${esc(p.title)}">✎</button><button class="btn sm ${p.locked ? 'primary' : 'ghost'}" data-action="lock-plan" data-id="${esc(p.id)}" aria-label="Lukitse harjoitus">${p.locked ? '◆' : '◇'}</button></div></div>`; }
-function activityRow(a) { return `<div class="history-row"><div><div class="date">${fiDate(a.date)} · ${esc(a.source === 'legacy' ? 'OLD DATA' : a.source.toUpperCase())}</div><b>${esc(displayActivityTitle(a))}</b><p>${a.duration} min${a.distanceKm ? ' · ' + fmt(a.distanceKm, 1) + ' km' : ''}${a.sessionRpe ? ' · sRPE ' + a.sessionRpe : ''}${a.sets.length ? ' · ' + a.sets.length + ' sarjaa' : ''}</p></div>${pill(categoryName(a), '')}</div>`; }
+function activityRow(a) { return `<div class="history-row"><div><div class="date">${formatDay(a.date)} · ${esc(a.source === 'legacy' ? 'OLD DATA' : a.source.toUpperCase())}</div><b>${esc(displayActivityTitle(a))}</b><p>${a.duration} min${a.distanceKm ? ' · ' + fmt(a.distanceKm, 1) + ' km' : ''}${a.sessionRpe ? ' · sRPE ' + a.sessionRpe : ''}${a.sets.length ? ' · ' + a.sets.length + ' sarjaa' : ''}</p></div>${pill(categoryName(a), '')}</div>`; }
 function planView() {
     const upcomingEnd=addDays(planWeek,6);
     if(!state.plan.some(p=>p.date>=planWeek&&p.date<=upcomingEnd)){
@@ -1264,10 +1336,10 @@ function planView() {
     const weekEnd = addDays(planWeek, 6);
     const arr = state.plan.filter(p => p.date >= planWeek && p.date <= weekEnd).sort((a, b) => a.date.localeCompare(b.date));
     const done = arr.filter(p => ['done','adjusted'].includes(p.status)).length;
-    return `<div class="eyebrow">ADAPTIVE PLANNING</div><h1 class="mt">Viikkosuunnitelma</h1><p class="lead">Key Session ensin. Lukitut harjoitukset säilyvät, eikä väliin jääneitä treenejä siirretä automaattisesti kuormittamaan seuraavia päiviä.</p>
- <section class="card mt"><div class="row between"><button class="btn sm ghost" data-action="prev-week">← Edellinen</button><strong>${fiDate(planWeek)} – ${fiDate(weekEnd)}</strong><button class="btn sm ghost" data-action="next-week">Seuraava →</button></div><div class="badge-line">${pill(`${done}/${arr.length} toteutunut`, 'green')}${pill(state.profile.capacity.toUpperCase())}</div><div class="divider"></div><div class="events">${arr.map(p => `<div>${planEvent(p)}<div class="btn-row mt" style="justify-content:flex-end">${p.status === 'planned' ? `${btn('preview-plan', 'Näytä sisältö', 'primary', `data-id="${esc(p.id)}"`)}${btn('start-plan', 'Aloita', 'ghost', `data-id="${esc(p.id)}" ${p.date === today() ? 'data-coach="1"' : ''}`)}${btn('skip-plan', 'Ohita', 'ghost', `data-id="${esc(p.id)}"`)}` : ''}</div></div>`).join('')}</div></section>
+    return `<div class="eyebrow">ADAPTIVE PLANNING</div><h1 class="mt">${esc(translate('planHeading'))}</h1><p class="lead">Key Session ensin. Lukitut harjoitukset säilyvät, eikä väliin jääneitä treenejä siirretä automaattisesti kuormittamaan seuraavia päiviä.</p>
+ <section class="card mt"><div class="row between"><button class="btn sm ghost" data-action="prev-week">← Edellinen</button><strong>${formatDay(planWeek)} – ${formatDay(weekEnd)}</strong><button class="btn sm ghost" data-action="next-week">Seuraava →</button></div><div class="badge-line">${pill(`${done}/${arr.length} toteutunut`, 'green')}${pill(state.profile.capacity.toUpperCase())}</div><div class="divider"></div><div class="events">${arr.map(p => `<div>${planEvent(p)}<div class="btn-row mt" style="justify-content:flex-end">${p.status === 'planned' ? `${btn('preview-plan', 'Näytä sisältö', 'primary', `data-id="${esc(p.id)}"`)}${btn('start-plan', 'Aloita', 'ghost', `data-id="${esc(p.id)}" ${p.date === today() ? 'data-coach="1"' : ''}`)}${btn('skip-plan', 'Ohita', 'ghost', `data-id="${esc(p.id)}"`)}` : ''}</div></div>`).join('')}</div></section>
  <div class="title-row"><h2>Viikon kapasiteetti</h2>${pill('SUSTAINABLE')}</div><section class="card"><p class="soft">Ohjelma voi painottua 4, 5 tai 6–7 harjoitukseen. Harjoitusmäärän merkittävä lisäys vaatii hyväksyntäsi.</p><div class="choice-row mt">${[['minimum', 'Minimum · 4'], ['balanced', 'Balanced · 5'], ['performance', 'Performance · 6–7']].map(([k, l]) => `<button class="choice ${state.profile.capacity === k ? 'on' : ''}" data-action="capacity" data-value="${k}">${l}</button>`).join('')}</div><p class="micro mt">Kapasiteetin valinta koskee uutta viikkosuunnitelmaa. Ohjelma ei kasva automaattisesti vain siksi, että aikaa olisi enemmän.</p><div class="btn-row mt">${btn('rebuild-plan', 'Luo viikko uudelleen', 'primary')}${btn('activity', 'Kirjaa muu liikunta')}</div></section>
- <div class="title-row"><h2>Ohjelman muutokset</h2></div><section class="card">${state.changes.slice(0, 10).map(c => `<div class="history-row"><div><div class="date">${new Date(c.date).toLocaleDateString('fi-FI')} · ${c.type.toUpperCase()}</div><b>${esc(c.message)}</b><p>${esc(c.reason)}</p></div></div>`).join('') || '<div class="empty">Muutoksia ei ole vielä tehty.</div>'}</section>`;
+ <div class="title-row"><h2>Ohjelman muutokset</h2></div><section class="card">${state.changes.slice(0, 10).map(c => `<div class="history-row"><div><div class="date">${formatDate(c.date)} · ${c.type.toUpperCase()}</div><b>${esc(c.message)}</b><p>${esc(c.reason)}</p></div></div>`).join('') || '<div class="empty">Muutoksia ei ole vielä tehty.</div>'}</section>`;
 }
 function kindsBySport() { return [['VOIMA / SALI', ['gym-full-a', 'gym-full-b', 'gym-upper', 'gym-lower', 'gym-push', 'gym-pull']], ['KOTONA / KAHVAKUULA', ['home-full', 'home-upper', 'home-lower']], ['RUNNING', ['run-easy', 'run-quality', 'run-long']], ['CYCLING', ['cycle-easy', 'cycle-quality', 'cycle-long']]]; }
 function trainView() {
@@ -1277,7 +1349,7 @@ function trainView() {
     const pain=!!getRecovery(state, day)?.pain;
     const details=sessionDetails(preview);
     const types=kindsBySport().map(([name,ids])=>`<div class="section-label">${esc(name)}</div><div class="choice-row">${ids.map(k=>`<button class="choice ${choice.kind===k?'on':''}" data-action="choose-kind" data-kind="${k}">${esc(TEMPLATES[k].title)}</button>`).join('')}</div>`).join('');
-    return `<div class="eyebrow">HARJOITTELU</div><h1 class="mt">Treeni</h1><p class="lead">Aloita nopeasti. Muuta aikaa tai lajia vain tarvittaessa.</p>
+    return `<div class="eyebrow">HARJOITTELU</div><h1 class="mt">${esc(translate('train'))}</h1><p class="lead">Aloita nopeasti. Muuta aikaa tai lajia vain tarvittaessa.</p>
       <section class="card train-quick mt">
         <div class="row between"><span class="eyebrow">${choice.plan ? 'PÄIVÄN HARJOITUS' : 'OMA HARJOITUSVALINTA'}</span>${pill(`${preview.estimatedMinutes} min`,preview.reduced?'warn':'green')}</div>
         <h2 class="quick-title">${esc(preview.title)}</h2>
@@ -1287,7 +1359,7 @@ function trainView() {
         <button class="btn primary block quick-start" data-action="start-selected" data-workout="${esc(workoutSelectionKey(choice))}" ${pain?'disabled':''}>Aloita ${esc(preview.title)} →</button>
         <p class="soft mt">${esc(preview.reason)}</p>
       </section>
-      ${planned && !choice.plan ? `<section class="card mt"><div class="row between"><strong>Seuraava suunnitelmassa</strong>${pill(fiDate(planned.date))}</div><p class="soft mt">${esc(planned.title)} · ${planned.duration} min</p><button class="btn ghost block mt" data-action="preview-plan" data-id="${esc(planned.id)}">Näytä suunniteltu harjoitus →</button></section>`:''}
+      ${planned && !choice.plan ? `<section class="card mt"><div class="row between"><strong>Seuraava suunnitelmassa</strong>${pill(formatDay(planned.date))}</div><p class="soft mt">${esc(planned.title)} · ${planned.duration} min</p><button class="btn ghost block mt" data-action="preview-plan" data-id="${esc(planned.id)}">Näytä suunniteltu harjoitus →</button></section>`:''}
       <button class="btn ghost block mt library-toggle" data-action="library-toggle" aria-expanded="${workoutLibraryOpen}">${workoutLibraryOpen?'Piilota harjoituskirjasto −':'Vaihda lajia tai harjoitusta +'} </button>
       ${workoutLibraryOpen?`<section class="card mt"><div class="section-label">HARJOITUSKIRJASTO</div>${types}</section>`:''}
       ${runningAdviceView(choice.kind)}
@@ -1362,14 +1434,14 @@ function trendCard(state,key,label,unit,precision=0,tone='#65a7c3'){
   const avg=values.reduce((a,b)=>a+b,0)/n;
   const dots=coords.map(([x,y])=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5" fill="${tone}"/>`).join('');
   const svg=`<svg viewBox="0 0 330 108" role="img" aria-label="${esc(label)}, ${n} mittausta"><path d="M16 86H314" stroke="#354349" stroke-dasharray="3 5" fill="none"/><path d="${line}" stroke="${tone}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>${dots}</svg>`;
-  return `<div class="trend-card"><div class="trend-head"><b>${esc(label)}</b><span class="source-chip">Oura</span></div><div class="row between mt"><strong style="font-size:22px;font-variant-numeric:tabular-nums">${fmt(latest,precision)} <small>${esc(unit)}</small></strong><span class="trend-meta">Keskiarvo ${fmt(avg,precision)}</span></div>${svg}<p class="trend-meta">${n} havaintoa / 21 päivää · ${fiDate(points[0].day)} – ${fiDate(points[n-1].day)}</p></div>`;
+  return `<div class="trend-card"><div class="trend-head"><b>${esc(label)}</b><span class="source-chip">Oura</span></div><div class="row between mt"><strong style="font-size:22px;font-variant-numeric:tabular-nums">${fmt(latest,precision)} <small>${esc(unit)}</small></strong><span class="trend-meta">Keskiarvo ${fmt(avg,precision)}</span></div>${svg}<p class="trend-meta">${n} havaintoa / 21 päivää · ${formatDay(points[0].day)} – ${formatDay(points[n-1].day)}</p></div>`;
 }
 function analyzeView() {
     const s7 = weekStats(state), rec = [...state.recovery].sort((a, b) => a.date.localeCompare(b.date)).slice(-21), summary=activitySummary(state);
     const ex = EXERCISES.find(x => x.id === chartExercise) || EXERCISES[0], hist = exerciseHistory(state, chartExercise).slice(-12);
     const plot = hist.map(h => ex.venue === 'home' ? h.reps : h.kg * (1 + h.reps / 30));
     const targets = { Rinta: 8, Selkä: 10, Etureidet: 8, Takareidet: 6, Olkapäät: 6, Pohkeet: 4, Hauis: 3, Ojentaja: 3 };
-    return `<div class="eyebrow">PERFORMANCE ANALYTICS</div><h1 class="mt">Analyze</h1><p class="lead">Mitatut tulokset erotetaan arvioista. Yksi heikko harjoitus tai Oura-lukema ei ole trendi.</p>
+    return `<div class="eyebrow">PERFORMANCE ANALYTICS</div><h1 class="mt">${esc(translate('analyze'))}</h1><p class="lead">Mitatut tulokset erotetaan arvioista. Yksi heikko harjoitus tai Oura-lukema ei ole trendi.</p>
  ${bp('MOVING 7 DAYS')}<div class="metrics-five">
  <div class="kpi"><div class="tag">VOIMASARJAT</div><div class="value green">${s7.sets}</div><div class="unit">kirjattu · ${summary.counts.strength} voimasuoritusta</div></div>
  <div class="kpi"><div class="tag">JUOKSU</div><div class="value">${fmt(s7.runKm,1)}</div><div class="unit">km</div></div>
@@ -1382,11 +1454,20 @@ function analyzeView() {
  <div class="title-row"><h2>Oura Recovery Analytics</h2>${pill(`${rec.length} mittauspäivää`)}</div>
  <div class="trend-grid">${trendCard(state,'hrv','Yön HRV','ms',0,'#83c9a3')}${trendCard(state,'restHr','Leposyke','bpm',0,'#b6bdd7')}${trendCard(state,'sleepHours','Uni','h',1,'#90b6d9')}${trendCard(state,'readiness','Readiness','/100',0,'#a2c79b')}</div>
  <p class="soft mt">Mittaukset ovat kuvailevia. Niiden yksittäiset muutokset eivät ole diagnooseja eivätkä itsenäisesti muuta harjoitussuunnitelmaa. Oma Smart Check-in täydentää tulkintaa.</p>
- <div class="title-row"><h2>Activity history</h2></div><section class="card">${state.activities.slice().sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 25).map(a => `<details class="history-row"><summary><b>${esc(displayActivityTitle(a))}</b> · ${fiDate(a.date)} · ${a.duration} min <span class="source-chip">${esc(sourceName(a))}</span></summary><p>${esc(categoryName(a))} · ${a.distanceKm ? fmt(a.distanceKm, 2) + ' km · ' : ''}${a.avgHr?'Syke '+a.avgHr+' bpm · ':''}${a.garminDuration?'Garmin '+a.garminDuration+' min · ':''}${a.garminCalories?'Garmin '+a.garminCalories+' kcal · ':''}sRPE ${a.sessionRpe || 'ei tietoa'} · ${a.sets.length} sarjaa</p>${a.sets.slice(0, 24).map(x => `<p>${esc(x.name)} ${x.weight} kg × ${x.reps} · RIR ${x.rir}</p>`).join('')}${(!a.sessionRpe&&(activityCategory(a)!=='daily'||a.duration>=60)) ? `<button class="btn sm primary mt" data-action="feedback-activity" data-id="${esc(a.id)}">Smart Check-in</button>` : ''}<button class="btn sm danger mt" data-action="delete-activity" data-id="${esc(a.id)}">Poista merkintä</button></details>`).join('') || '<div class="empty">Ei vielä kirjattuja harjoituksia.</div>'}</section>`;
+ <div class="title-row"><h2>Activity history</h2></div><section class="card">${state.activities.slice().sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 25).map(a => `<details class="history-row"><summary><b>${esc(displayActivityTitle(a))}</b> · ${formatDay(a.date)} · ${a.duration} min <span class="source-chip">${esc(sourceName(a))}</span></summary><p>${esc(categoryName(a))} · ${a.distanceKm ? fmt(a.distanceKm, 2) + ' km · ' : ''}${a.avgHr?'Syke '+a.avgHr+' bpm · ':''}${a.garminDuration?'Garmin '+a.garminDuration+' min · ':''}${a.garminCalories?'Garmin '+a.garminCalories+' kcal · ':''}sRPE ${a.sessionRpe || 'ei tietoa'} · ${a.sets.length} sarjaa</p>${a.sets.slice(0, 24).map(x => `<p>${esc(x.name)} ${x.weight} kg × ${x.reps} · RIR ${x.rir}</p>`).join('')}${(!a.sessionRpe&&(activityCategory(a)!=='daily'||a.duration>=60)) ? `<button class="btn sm primary mt" data-action="feedback-activity" data-id="${esc(a.id)}">Smart Check-in</button>` : ''}<button class="btn sm danger mt" data-action="delete-activity" data-id="${esc(a.id)}">Poista merkintä</button></details>`).join('') || '<div class="empty">Ei vielä kirjattuja harjoituksia.</div>'}</section>`;
 }
 function settingsView() {
     const p = state.profile;
-    return `<div class="eyebrow">PERFORMANCE SYSTEM / SETTINGS</div><h1 class="mt">Settings</h1><p class="lead">Oma valmennusprofiili, harjoitusvälineet, tietoturva ja varmuuskopiot.</p>
+    return `<div class="eyebrow">PERFORMANCE SYSTEM / SETTINGS</div><h1 class="mt">${esc(translate('settings'))}</h1><p class="lead">Oma valmennusprofiili, harjoitusvälineet, tietoturva ja varmuuskopiot.</p>
+ <section class="card mt">
+   <div class="field"><label for="app-language">${esc(translate('language'))}</label>
+     <select id="app-language">
+       <option value="fi" lang="fi" ${localization.language === 'fi' ? 'selected' : ''}>Suomi</option>
+       <option value="en" lang="en" ${localization.language === 'en' ? 'selected' : ''}>English</option>
+     </select>
+   </div>
+   ${localization.storageError ? `<p class="save-warning" role="alert">${esc(translate(localization.storageError))}</p>` : ''}
+ </section>
  <section class="card mt"><h2>Training profile</h2><div class="split mt"><div class="field"><label for="goalWeight">Painotavoite · kg</label><input id="goalWeight" data-setting="goalWeight" type="number" min="35" max="250" step="0.5" value="${p.goalWeight}"></div><div class="field"><label for="kettlebellKg">Kahvakuula · kg</label><input id="kettlebellKg" data-setting="kettlebellKg" type="number" min="2" max="60" step="2" value="${p.kettlebellKg}"></div></div><div class="field"><label>Voimaharjoittelun jako</label><div class="choice-row">${[['full', 'Full Body'], ['ul', 'Upper / Lower'], ['ppl', 'Push / Pull / Legs']].map(([v, l]) => `<button class="choice ${p.split === v ? 'on' : ''}" data-action="split" data-value="${v}">${l}</button>`).join('')}</div></div><div class="split"><div class="field"><label for="maxMinutes">Normaalin treenin aika</label><select id="maxMinutes" data-setting="maxMinutes">${[30, 45, 60, 75, 90].map(n => `<option ${p.maxMinutes === n ? 'selected' : ''} value="${n}">${n} min</option>`).join('')}</select></div><div class="field"><label for="capacitySelect">Viikon kapasiteetti</label><select id="capacitySelect" data-setting="capacity">${[['minimum', 'Minimum'], ['balanced', 'Balanced'], ['performance', 'Performance']].map(([v, l]) => `<option ${p.capacity === v ? 'selected' : ''} value="${v}">${l}</option>`).join('')}</select></div></div><p class="soft">Asetukset eivät pakota lisäämään viikkovolyymia. Päivän aika ja harjoituspaikka voidaan aina vaihtaa Train-näkymässä.</p></section>
  <div class="title-row"><h2>Adaptive Autopilot</h2></div><section class="card"><div class="row between"><div><strong>Automaattiset pienet mukautukset</strong><p class="soft">Kuormituksen tai väsymyksen mukaiset kevennykset saman lajin sisällä</p></div><input type="checkbox" data-setting="autopilot" ${p.autopilot ? 'checked' : ''} aria-label="Adaptive Autopilot käytössä"></div><div class="divider"></div><p class="soft">Lajin vaihto vaatii aina hyväksynnän. Lukitut harjoitukset eivät muutu automaattisesti. Suuret volyymimuutokset eivät ole automaattisia.</p></section>
  <div class="title-row"><h2>Data connections</h2></div><section class="card">
@@ -1400,7 +1481,7 @@ function settingsView() {
   <div class="btn-row mt">${btn('remote-save','Tallenna osoite ja tunniste','primary')}${btn('remote-test','Testaa yhteys')}${btn('remote-sync','Synkronoi nyt')}</div>
   <div class="btn-row mt">${btn('remote-oura','Yhdistä Oura OAuth')}${remoteStatus?.ouraConnected?btn('remote-disconnect','Katkaise Oura-yhteys','danger'):''}</div>
   <div class="divider"></div><div class="row between"><div><strong>Automaattinen synkronointi</strong><p class="soft">Sovelluksen avautuessa ja noin 30 minuutin välein, kun sovellus on avoinna. Pilven taustahaku määritetään erikseen Cloudflaressa.</p></div><input type="checkbox" id="auto-sync" data-auto-sync ${autoSyncEnabled?'checked':''} aria-label="Automaattinen synkronointi"></div>
-  <p class="micro mt">${deviceCredential?'✓ Laite on paritettu suojatulla, laitekohtaisella avaimella.':'Automaattista sisäänkirjautumista varten parita tämä laite kerran ADMIN_TOKENin avulla.'} ${lastSyncAt?'Viimeisin palvelimen datapaketti '+esc(new Date(lastSyncAt).toLocaleString('fi-FI'))+'.':''}</p>
+  <p class="micro mt">${deviceCredential?'✓ Laite on paritettu suojatulla, laitekohtaisella avaimella.':'Automaattista sisäänkirjautumista varten parita tämä laite kerran ADMIN_TOKENin avulla.'} ${lastSyncAt?'Viimeisin palvelimen datapaketti '+esc(formatDateTime(lastSyncAt))+'.':''}</p>
   <div class="btn-row mt">${deviceCredential?btn('remote-unpair','Poista laitteen paritus'):btn('remote-pair','Parita tämä laite automaattiseen synkronointiin','primary')}</div>
   <p class="soft mt" id="sync-message">${esc(syncMessage)}</p>
   <p class="micro mt">Garmin-avaimet, Oura Client Secret ja OAuth-tokenit pysyvät Cloudflaressa. ADMIN_TOKEN on vain istuntomuistissa; laitteen paritus tallentaa selaimen IndexedDB:hen ei-vietävän allekirjoitusavaimen. Harjoituskirjaukset pysyvät paikallisessa selaimessa eivätkä synkronoidu laitteiden välillä.</p>
@@ -1423,14 +1504,14 @@ function modalView() {
         const a = state.activities.find(x => x.id === feedbackActivityId);
         if (!a)
             return '';
-        return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true"><div class="row between"><h2>Smart Check-in</h2><button class="btn sm ghost" data-action="close">Sulje ✕</button></div><p class="soft mt">${esc(a.title)} · ${fiDate(a.date)}. Laitedatasta ei voi päätellä luotettavasti jalkojen kuormituksen tunnetta.</p><form id="feedback-form"><div class="split"><div class="field"><label>Session RPE</label><select name="rpe">${Array.from({ length: 10 }, (_, i) => i + 1).map(n => `<option value="${n}" ${n === 6 ? 'selected' : ''}>${n}/10</option>`).join('')}</select></div><div class="field"><label>Jalkojen rasitus</label><select name="legs"><option value="0">Ei</option><option value="1">Kevyt</option><option value="2">Kohtalainen</option><option value="3">Voimakas</option></select></div></div><button class="btn primary block" type="submit">Tallenna palaute</button></form></section></div>`;
+        return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true"><div class="row between"><h2>Smart Check-in</h2><button class="btn sm ghost" data-action="close">Sulje ✕</button></div><p class="soft mt">${esc(a.title)} · ${formatDay(a.date)}. Laitedatasta ei voi päätellä luotettavasti jalkojen kuormituksen tunnetta.</p><form id="feedback-form"><div class="split"><div class="field"><label>Session RPE</label><select name="rpe">${Array.from({ length: 10 }, (_, i) => i + 1).map(n => `<option value="${n}" ${n === 6 ? 'selected' : ''}>${n}/10</option>`).join('')}</select></div><div class="field"><label>Jalkojen rasitus</label><select name="legs"><option value="0">Ei</option><option value="1">Kevyt</option><option value="2">Kohtalainen</option><option value="3">Voimakas</option></select></div></div><button class="btn primary block" type="submit">Tallenna palaute</button></form></section></div>`;
     }
     const p = state.plan.find(x => x.id === editPlanId);
     if (!p)
         return '';
     return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true" aria-label="Muokkaa suunnitelmaa"><div class="row between"><h2>Muokkaa harjoitusta</h2><button class="btn sm ghost" data-action="close">Sulje ✕</button></div><form id="plan-form"><div class="field"><label>Harjoitus</label><select name="kind">${Object.entries(TEMPLATES).map(([k, t]) => `<option value="${k}" ${p.kind === k ? 'selected' : ''}>${esc(t.title)} · ${ACTIVITIES[t.sport]}</option>`).join('')}</select></div><div class="split"><div class="field"><label>Päivä</label><input type="date" name="date" value="${p.date}" required></div><div class="field"><label>Aika · min</label><input type="number" name="duration" min="20" max="240" value="${p.duration}" required></div></div><p class="soft">Harjoittelulajin vaihtaminen vaatii aina erillisen vahvistuksen. Lukitun harjoituksen saa muuttaa vain itse.</p><button class="btn primary block mt" type="submit">Tallenna muutos</button></form></section></div>`;
 }
-function render() { const body = previewPlanId ? previewView() : tab === 'today' ? todayView() : tab === 'plan' ? planView() : tab === 'train' ? trainView() : tab === 'analyze' ? analyzeView() : settingsView(); const warning = saveFailed ? `<section class="save-warning" role="alert"><strong>Tallennus epäonnistui.</strong> Viimeisimmät muutokset ovat vain tämän istunnon muistissa. Älä sulje sovellusta. <button class="btn sm" data-action="export">Vie JSON-varmuuskopio</button></section>` : ''; el().innerHTML = header() + warning + `<main>${body}</main>` + nav() + modalView(); updateTimer(); }
+function render() { document.documentElement.lang = localization.language; const body = previewPlanId ? previewView() : tab === 'today' ? todayView() : tab === 'plan' ? planView() : tab === 'train' ? trainView() : tab === 'analyze' ? analyzeView() : settingsView(); const warning = saveFailed ? `<section class="save-warning" role="alert"><strong>Tallennus epäonnistui.</strong> Viimeisimmät muutokset ovat vain tämän istunnon muistissa. Älä sulje sovellusta. <button class="btn sm" data-action="export">Vie JSON-varmuuskopio</button></section>` : ''; el().innerHTML = header() + warning + `<main>${body}</main>` + nav() + modalView(); updateTimer(); }
 function changeTab(target) { if (!['today', 'plan', 'train', 'analyze', 'settings'].includes(target))
     return; tab = target; previewPlanId = ''; customWorkout = false; activeModal = ''; window.scrollTo({ top: 0, behavior: 'auto' }); render(); }
 function notify(msg) { flash(msg); }
@@ -1726,6 +1807,12 @@ window.addEventListener('input', evt => {
     }
 });
 window.addEventListener('change', evt => {
+    if (evt.target?.id === 'app-language') {
+        localization.select(evt.target.value);
+        render();
+        document.getElementById('app-language')?.focus({ preventScroll: true });
+        return;
+    }
     if (evt.target?.id === 'coach-custom-minutes') {
         coachBudget = { day: today(), minutes: clamp(num(evt.target.value, 45), 20, 180) };
         return render();
