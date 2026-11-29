@@ -35,6 +35,7 @@ function setup(language = 'fi') {
     const activitySummary = () => ({ minutes: { endurance: 0 } });
     const recoveryContext = () => null;
     const bp = () => '', planEvent = () => '', activityRow = () => '';
+    const localCoachCard = () => '';
     const autoSyncEnabled = false;
     const fmt = String;
     const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -1,10 +1,15 @@
 /* Stride 6.6.0 — network-first pages, offline fallback, update discovery. */
-const CACHE_NAME='ultra-performance-v6.6.0-stride';
+const CACHE_NAME='ultra-performance-v6.6.0-stride-coach';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./symbol.svg','./icon.svg','./icon-32.png','./icon-180.png','./icon-192.png','./icon-512.png'];
+const COACH_ASSETS=['./src/coach/today.mjs','./src/coach/context.mjs','./src/coach/contracts.mjs','./src/coach/engine.mjs'];
 self.addEventListener('install',event=>{
   // Populate the new offline cache from the release, bypassing the browser's HTTP cache.
-  const requests=ASSETS.map(asset=>new Request(new URL(asset,self.registration.scope),{cache:'reload'}));
-  event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(requests)));
+  const requests=assets=>assets.map(asset=>new Request(new URL(asset,self.registration.scope),{cache:'reload'}));
+  event.waitUntil(caches.open(CACHE_NAME).then(async cache=>{
+    await cache.addAll(requests(ASSETS));
+    // An unavailable Coach module must not prevent the training app from working offline.
+    await cache.addAll(requests(COACH_ASSETS)).catch(()=>{});
+  }));
   self.skipWaiting();
 });
 self.addEventListener('activate',event=>{

@@ -290,6 +290,57 @@ const __i18n = (() => {
             workoutNotFound: 'Workout not found', language: 'Language',
             back: 'Back', close: 'Close', resumeWorkout: 'Resume workout', viewWorkout: 'View workout',
             autoAdjustments: 'Automatic minor adjustments', autoSync: 'Automatic sync',
+            localCoach: 'Local Coach assessment',
+            localCoachScope: 'The assessment is advisory. Start workout uses the workout shown above.',
+            coachAssessingPlan: 'Planned workout under review', coachResult: 'Coach suggestion',
+            coachLoading: 'Loading Local Coach…',
+            coachUnavailable: 'Local Coach is unavailable. The workout above is still available.',
+            coachReviewFailed: 'Local Coach could not assess the current data. The workout above is still available.',
+            coachNoPlan: 'A scheduled workout for today is needed for an assessment.',
+            coachDayChanged: 'The local day changed. Refresh the assessment for the new day.',
+            coachCheckInExpired: 'The previous check-in has expired. Confirm how you feel again.',
+            coachOpenCheckIn: 'Confirm how you feel', coachRefresh: 'Refresh assessment',
+            coachCheckInTitle: 'Local Coach check-in',
+            coachCheckInScope: 'These answers stay in this session and only inform the Local Coach assessment.',
+            coachSubmit: 'Update assessment', coachSelect: 'Select an answer', coachOptional: 'Optional',
+            coachRecent: 'Check-in confirmed', coachSymptoms: 'Pain or symptoms of illness right now?',
+            coachEnergy: 'Energy now · 1–5', coachLegs: 'How heavy your legs feel · 0–3',
+            coachSleep: 'Sleep last night · h', coachSleepPattern: 'How long has poor sleep lasted?',
+            coachNone: 'No symptoms', coachPain: 'Pain', coachIllness: 'Symptoms of illness',
+            coachUnsure: 'Unsure', coachUrgent: 'Urgent symptoms',
+            coachOneNight: 'One poor night', coachManyNights: 'Several poor nights',
+            coachMissing: 'Missing or unconfirmed information', coachSafety: 'Safety', coachUncertainty: 'Uncertainty',
+            coachProposal: 'Preview of the suggestion', coachProposalDuration: 'Suggested duration', coachProposalWorkout: 'Suggested workout',
+            'coach-proposal-run-easy': 'Easy base run', 'coach-proposal-cycle-easy': 'Easy base ride',
+            'coach-action-perform': 'Follow the plan', 'coach-action-ease': 'Consider easing the workout',
+            'coach-action-move': 'Consider rescheduling', 'coach-action-rest': 'Prioritize rest', 'coach-action-ask': 'More information needed',
+            'coach-safety-routine': 'No safety concern reported in the check-in', 'coach-safety-unconfirmed': 'Current symptoms unconfirmed',
+            'coach-safety-clarify': 'Symptoms need review before training', 'coach-safety-stop': 'Stop training and seek urgent assessment',
+            'coach-uncertainty-low': 'Low', 'coach-uncertainty-moderate': 'Moderate', 'coach-uncertainty-high': 'High',
+            'coach-reason-urgent_symptom': 'The reported symptom needs urgent assessment.',
+            'coach-reason-clarify_symptoms': 'A symptom was reported. Review it before training.',
+            'coach-reason-conflicting_observations': 'Observations for the same day conflict.',
+            'coach-reason-missing_check_in': 'The assessment needs a current check-in.',
+            'coach-reason-no_today_plan': 'There is no available workout for assessment today.',
+            'coach-reason-low_energy_missing_context': 'Energy is low and sleep information is missing.',
+            'coach-reason-clarify_sleep_pattern': 'Short sleep and low energy call for more information about recent nights.',
+            'coach-reason-accumulated_fatigue_or_very_low_energy': 'Accumulated fatigue or very low energy favors rest.',
+            'coach-reason-insufficient_time': 'Less than 20 minutes are available.',
+            'coach-reason-combined_fatigue_or_time_constraint': 'The combination of fatigue, short sleep, leg strain or a tighter time limit favors easing the workout.',
+            'coach-reason-clarify_fatigue': 'Fatigue, leg strain or short sleep needs clarification.',
+            'coach-reason-no_combined_reason_to_adjust': 'The check-in gives no combined reason to adjust the workout.',
+            'coach-reason-incomplete_load_history': 'Coverage of the last week of training history could not be confirmed.',
+            'coach-field-symptoms': 'Current symptoms', 'coach-field-energy': 'Current energy', 'coach-field-plan': 'Today’s workout',
+            'coach-field-sleep_hours': 'Last night’s sleep duration', 'coach-field-sleep_pattern': 'Duration of poor sleep',
+            'coach-question-symptoms': 'Do you currently have pain or symptoms of illness?',
+            'coach-question-energy': 'How is your energy right now on a scale of 1 to 5?',
+            'coach-question-symptoms-detail': 'What symptom did you have, and is it still present?',
+            'coach-question-conflict': 'The observations conflict. Can you confirm how you feel now and how you slept last night?',
+            'coach-question-plan': 'Which workout would you like to assess?',
+            'coach-question-sleep': 'How did you sleep last night, and have you felt tired for several days?',
+            'coach-question-sleep-pattern': 'Was this one poor night, or has poor sleep continued for several nights?',
+            'coach-question-fatigue': 'Is your training load or fatigue higher than usual today?',
+            'coach-question-general': 'Can you confirm your current check-in answers?',
             todayWorkout: 'Today’s workout', ownWorkout: 'Your workout selection',
             workoutInProgress: 'Workout in progress', continueWorkout: 'Continue workout', startWorkout: 'Start workout',
             workoutDuration: 'Estimated duration', workoutGoal: 'Goal', workoutTimeLimit: 'Change time available',
@@ -326,6 +377,57 @@ const __i18n = (() => {
             workoutNotFound: 'Harjoitusta ei löytynyt', language: 'Kieli',
             back: 'Takaisin', close: 'Sulje', resumeWorkout: 'Jatka treeniä', viewWorkout: 'Näytä sisältö',
             autoAdjustments: 'Automaattiset pienet mukautukset', autoSync: 'Automaattinen synkronointi',
+            localCoach: 'Paikallisen Coachin arvio',
+            localCoachScope: 'Arvio on neuvo. Aloita harjoitus käynnistää yllä näkyvän harjoituksen.',
+            coachAssessingPlan: 'Arvioitava suunnitelma', coachResult: 'Coachin ehdotus',
+            coachLoading: 'Paikallista Coachia ladataan…',
+            coachUnavailable: 'Paikallinen Coach ei ole käytettävissä. Yllä näkyvä harjoitus on käytettävissä.',
+            coachReviewFailed: 'Paikallinen Coach ei voinut arvioida nykyisiä tietoja. Yllä näkyvä harjoitus on käytettävissä.',
+            coachNoPlan: 'Arvio tarvitsee tälle päivälle suunnitellun harjoituksen.',
+            coachDayChanged: 'Vuorokausi vaihtui. Päivitä uuden päivän arvio.',
+            coachCheckInExpired: 'Edellinen check-in vanheni. Vahvista tämänhetkinen olosi uudelleen.',
+            coachOpenCheckIn: 'Vahvista olosi', coachRefresh: 'Päivitä arvio',
+            coachCheckInTitle: 'Paikallisen Coachin check-in',
+            coachCheckInScope: 'Vastaukset säilyvät tässä istunnossa ja vaikuttavat vain paikallisen Coachin arvioon.',
+            coachSubmit: 'Päivitä arvio', coachSelect: 'Valitse vastaus', coachOptional: 'Valinnainen',
+            coachRecent: 'Check-in vahvistettu', coachSymptoms: 'Onko sinulla nyt kipua tai sairausoireita?',
+            coachEnergy: 'Tämänhetkinen vire · 1–5', coachLegs: 'Jalkojen raskaus · 0–3',
+            coachSleep: 'Viime yön uni · h', coachSleepPattern: 'Kuinka pitkään huono uni on jatkunut?',
+            coachNone: 'Ei oireita', coachPain: 'Kipua', coachIllness: 'Sairauden oireita',
+            coachUnsure: 'Epävarma', coachUrgent: 'Kiireellisiä oireita',
+            coachOneNight: 'Yksi huono yö', coachManyNights: 'Useita huonoja öitä',
+            coachMissing: 'Puuttuvat tai vahvistamattomat tiedot', coachSafety: 'Turvallisuus', coachUncertainty: 'Epävarmuus',
+            coachProposal: 'Ehdotuksen esikatselu', coachProposalDuration: 'Ehdotettu kesto', coachProposalWorkout: 'Ehdotettu harjoitus',
+            'coach-proposal-run-easy': 'Kevyt peruskestävyyslenkki', 'coach-proposal-cycle-easy': 'Kevyt peruskestävyysajo',
+            'coach-action-perform': 'Harjoittele suunnitelman mukaan', 'coach-action-ease': 'Harkitse kevennystä',
+            'coach-action-move': 'Harkitse siirtoa', 'coach-action-rest': 'Suosi lepoa', 'coach-action-ask': 'Tarvitaan lisätietoja',
+            'coach-safety-routine': 'Check-inissä ei ilmoitettu turvallisuushuolta', 'coach-safety-unconfirmed': 'Tämänhetkisiä oireita ei ole vahvistettu',
+            'coach-safety-clarify': 'Selvitä oire ennen harjoittelua', 'coach-safety-stop': 'Keskeytä harjoittelu ja hakeudu kiireelliseen arvioon',
+            'coach-uncertainty-low': 'Pieni', 'coach-uncertainty-moderate': 'Kohtalainen', 'coach-uncertainty-high': 'Suuri',
+            'coach-reason-urgent_symptom': 'Ilmoitettu oire tarvitsee kiireellistä arviota.',
+            'coach-reason-clarify_symptoms': 'Ilmoitit oireesta. Selvitä oire ennen harjoittelua.',
+            'coach-reason-conflicting_observations': 'Saman päivän havainnot ovat ristiriidassa.',
+            'coach-reason-missing_check_in': 'Arvio tarvitsee tuoreen check-inin.',
+            'coach-reason-no_today_plan': 'Tänään ei ole arvioitavissa olevaa harjoitusta.',
+            'coach-reason-low_energy_missing_context': 'Vire on matala ja unitietoja puuttuu.',
+            'coach-reason-clarify_sleep_pattern': 'Lyhyt uni ja matala vire edellyttävät lisätietoja viime öistä.',
+            'coach-reason-accumulated_fatigue_or_very_low_energy': 'Kasautunut väsymys tai hyvin matala vire puoltaa lepoa.',
+            'coach-reason-insufficient_time': 'Aikaa on käytettävissä alle 20 minuuttia.',
+            'coach-reason-combined_fatigue_or_time_constraint': 'Väsymyksen, lyhyen unen, jalkakuormituksen tai tiukemman aikarajan yhdistelmä puoltaa kevennystä.',
+            'coach-reason-clarify_fatigue': 'Väsymys, jalkakuormitus tai lyhyet yöunet vaativat tarkennusta.',
+            'coach-reason-no_combined_reason_to_adjust': 'Check-in ei anna yhdistettyä syytä mukauttaa harjoitusta.',
+            'coach-reason-incomplete_load_history': 'Viime viikon harjoitushistorian kattavuutta ei voitu varmistaa.',
+            'coach-field-symptoms': 'Tämänhetkiset oireet', 'coach-field-energy': 'Tämänhetkinen vire', 'coach-field-plan': 'Päivän harjoitus',
+            'coach-field-sleep_hours': 'Viime yön unen kesto', 'coach-field-sleep_pattern': 'Huonon unen kesto',
+            'coach-question-symptoms': 'Onko sinulla nyt kipua tai sairausoireita?',
+            'coach-question-energy': 'Millainen tämänhetkinen vireesi on asteikolla 1–5?',
+            'coach-question-symptoms-detail': 'Mikä oire sinulla oli ja onko se edelleen läsnä?',
+            'coach-question-conflict': 'Havainnot ovat ristiriidassa. Vahvistatko tämänhetkisen olosi ja viime yön unen?',
+            'coach-question-plan': 'Mitä harjoitusta haluat arvioida?',
+            'coach-question-sleep': 'Miten nukuit viime yönä, ja onko väsymys jatkunut useamman päivän?',
+            'coach-question-sleep-pattern': 'Oliko kyse yhdestä huonosta yöstä vai onko huono uni jatkunut useita öitä?',
+            'coach-question-fatigue': 'Onko kuormitus tai väsymys tänään tavallista suurempaa?',
+            'coach-question-general': 'Voitko vahvistaa tämänhetkiset check-in-vastauksesi?',
             todayWorkout: 'Päivän harjoitus', ownWorkout: 'Oma harjoitusvalinta',
             workoutInProgress: 'Harjoitus kesken', continueWorkout: 'Jatka harjoitusta', startWorkout: 'Aloita harjoitus',
             workoutDuration: 'Arvioitu kesto', workoutGoal: 'Tavoite', workoutTimeLimit: 'Muuta käytettävissä olevaa aikaa',
@@ -1184,7 +1286,7 @@ const { ACTIVITIES, EXERCISES, TEMPLATES } = __catalog;
 const { addActivity, coachEvidence, coachRecommendation, exerciseHistory, finishSession, formatDuration, generate, getRecovery, initial, makeWeek, recordRecovery, progression, recoveryAdvice, startSession, swapPlan, weekStats } = __engine;
 const { csvExport, download, filenameDate, importBackup, load, save } = __store;
 const { importGarminJSON, importOuraJSON, importOuraWorkoutJSON } = __external;
-const { addDays, clamp, monday, num, today, uid } = __types;
+const { addDays, clamp, localDate, monday, num, today, uid } = __types;
 const localization = __i18n.create(navigator.language, () => localStorage);
 const { translate, formatDate, formatDay, formatDateTime, formatNumber: fmt } = localization;
 // Activities are classified by purpose, not by calories or pulse alone.
@@ -1254,6 +1356,9 @@ let planWeek = monday(today()), selectedKind = 'gym-full-a', selectedMinutes = 4
 let restUntil = Number(state.active?.restUntil || 0);
 let workoutLibraryOpen = false;
 let coachBudget = null;
+let localCoachModule;
+let localCoachCheckIn = null;
+let localCoachRefreshTimer;
 let swapOpen = false, swapSearch = '';
 const el = () => document.querySelector('#app');
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1454,6 +1559,116 @@ function nav() {
         `<button data-action="tab" data-tab="${key}" class="${tab === key ? 'active' : ''}" aria-current="${tab === key ? 'page' : 'false'}"><span class="symbol" aria-hidden="true">${icon}</span><span>${esc(translate(key))}</span></button>`).join('')}</div></nav>`;
 }
 function header() { return `<header class="top"><div class="brand"><div class="brand-icon"><img src="symbol.svg" alt="" width="39" height="39"></div><div><strong>STRIDE</strong><span>HYBRID TRAINING SYSTEM · 6.6.0</span></div></div><div class="top-right"><div class="meta-date">${esc(formatDate(new Date(), { day: 'numeric', month: 'short' }))}<br><span style="color:#cdd6d6">${esc(formatDate(new Date(), { weekday: 'long' }))}</span></div><div class="avatar">HYB</div></div></header>`; }
+function localCoachResult(plan, now) {
+    if (!localCoachModule) {
+        const key = localCoachModule === null ? 'coachUnavailable' : 'coachLoading';
+        return `<p class="soft mt">${esc(translate(key))}</p>`;
+    }
+    if (!plan) return `<p class="soft mt">${esc(translate('coachNoPlan'))}</p>`;
+    let assessment;
+    try {
+        assessment = localCoachModule.evaluateTodayCoach(state, {
+            now: now.toISOString(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            checkIn: localCoachCheckIn, timeBudget: coachBudget, planId: plan.id
+        });
+    } catch {
+        return `<p class="soft mt">${esc(translate('coachReviewFailed'))}</p>`;
+    }
+    const { decision, proposal, observations, questionKeys } = assessment;
+    const confirmed = observations.some(item => item.id === 'today-symptoms');
+    const safety = decision.safety === 'routine' && !confirmed ? 'unconfirmed' : decision.safety;
+    const tone = decision.safety !== 'routine' ? 'coach-hold' : decision.action === 'ease' ? 'coach-adjust' : '';
+    let suggestion = '';
+    if (proposal?.type === 'shorten_session') {
+        suggestion = `${translate('coachProposalDuration')} · ${workoutMinutes(proposal.durationMinutes)}`;
+    } else if (proposal?.type === 'replace_with_easy') {
+        suggestion = `${translate('coachProposalWorkout')} · ${translate('coach-proposal-' + proposal.targetKind)}`;
+    }
+    return `<div class="coach-insight mt ${tone}">
+      <p class="soft mb">${esc(translate('coachAssessingPlan'))} · ${esc(plan.title)} · ${esc(workoutMinutes(plan.duration))}</p>
+      <p class="eyebrow">${esc(translate('coachResult'))}</p>
+      <h3>${esc(translate('coach-action-' + decision.action))}</h3>
+      <dl class="workout-meta">
+        <div><dt>${esc(translate('coachSafety'))}</dt><dd>${esc(translate('coach-safety-' + safety))}</dd></div>
+        <div><dt>${esc(translate('coachUncertainty'))}</dt><dd>${esc(translate('coach-uncertainty-' + decision.uncertainty))}</dd></div>
+      </dl>
+      ${decision.reasons.length ? `<ul class="soft mt">${decision.reasons.map(({ code }) => `<li>${esc(translate('coach-reason-' + code))}</li>`).join('')}</ul>` : ''}
+      ${decision.missingFields.length ? `<p class="soft mt">${esc(translate('coachMissing'))} · ${esc(decision.missingFields.map(field => translate('coach-field-' + field)).join(', '))}</p>` : ''}
+      ${questionKeys.map(key => `<p class="soft mt">${esc(translate(key))}</p>`).join('')}
+      ${suggestion ? `<p class="explain mt">${esc(translate('coachProposal'))} · ${esc(suggestion)}</p>` : ''}
+      ${confirmed ? `<p class="micro mt">${esc(translate('coachRecent'))} · ${esc(formatDateTime(localCoachCheckIn.observedAt))}</p>`
+          : localCoachCheckIn ? `<p class="soft mt">${esc(translate('coachCheckInExpired'))}</p>` : ''}
+    </div>`;
+}
+function localCoachCard(planned, day) {
+    const plan = planned?.date === day ? planned : null;
+    return `<section class="card mt" id="local-coach" data-day="${esc(day)}" data-plan-id="${esc(plan?.id)}" aria-labelledby="local-coach-title">
+      <h2 id="local-coach-title" tabindex="-1">${esc(translate('localCoach'))}</h2>
+      <p class="soft mt">${esc(translate('localCoachScope'))}</p>
+      <div id="local-coach-result" aria-live="polite">${localCoachResult(plan, new Date())}</div>
+      <div id="local-coach-actions" ${localCoachModule ? '' : 'hidden'}><div class="btn-row mt">
+        ${btn('local-coach-check-in', translate('coachOpenCheckIn'), 'ghost', plan ? '' : 'hidden')}
+        ${btn('local-coach-refresh', translate('coachRefresh'), 'ghost')}
+      </div></div>
+    </section>`;
+}
+function scheduleLocalCoachRefresh(now) {
+    clearTimeout(localCoachRefreshTimer);
+    if (!localCoachModule || !document.getElementById('local-coach')) return;
+    const day = localDate(now);
+    const midnight = new Date(now);
+    let next = midnight.setHours(24, 0, 0, 0);
+    for (const input of [localCoachCheckIn, coachBudget]) {
+        const expiry = Date.parse(input?.observedAt) + localCoachModule.CHECK_IN_MAX_AGE_MS + 1;
+        if (input?.day === day && expiry > now) next = Math.min(next, expiry);
+    }
+    localCoachRefreshTimer = setTimeout(refreshLocalCoach, next - now);
+}
+function refreshLocalCoach() {
+    const panel = document.getElementById('local-coach');
+    if (!panel) return;
+    const now = new Date();
+    const day = localDate(now);
+    const current = panel.dataset.day === day;
+    const plan = current ? state.plan.find(item => item.id === panel.dataset.planId && item.date === day && item.status === 'planned') : null;
+    // Keep the workout controls intact so a stale Start still requires the existing confirmation.
+    panel.querySelector('#local-coach-result').innerHTML = current ? localCoachResult(plan, now)
+        : `<p class="soft mt">${esc(translate('coachDayChanged'))}</p>`;
+    panel.querySelector('#local-coach-actions').hidden = !localCoachModule;
+    panel.querySelector('[data-action="local-coach-check-in"]').hidden = !plan;
+    scheduleLocalCoachRefresh(now);
+}
+function localCoachCheckInModal() {
+    const option = (value, key) => `<option value="${value}">${esc(translate(key))}</option>`;
+    const scores = values => values.map(value => `<option value="${value}">${fmt(value)}</option>`).join('');
+    return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true" aria-labelledby="local-coach-check-in-title">
+      <div class="row between"><h2 id="local-coach-check-in-title">${esc(translate('coachCheckInTitle'))}</h2>
+        ${btn('close', translate('close'), 'sm ghost')}</div>
+      <p class="soft mt">${esc(translate('coachCheckInScope'))}</p>
+      <form id="local-coach-check-in-form" data-day="${esc(today())}">
+        <div class="field"><label for="local-coach-symptoms">${esc(translate('coachSymptoms'))}</label>
+          <select id="local-coach-symptoms" name="symptoms" required>
+            ${option('', 'coachSelect')}${option('none', 'coachNone')}${option('pain', 'coachPain')}
+            ${option('illness', 'coachIllness')}${option('unclear', 'coachUnsure')}${option('urgent', 'coachUrgent')}
+          </select></div>
+        <div class="split">
+          <div class="field"><label for="local-coach-energy">${esc(translate('coachEnergy'))}</label>
+            <select id="local-coach-energy" name="energy" required>${option('', 'coachSelect')}${scores([1, 2, 3, 4, 5])}</select></div>
+          <div class="field"><label for="local-coach-legs">${esc(translate('coachLegs'))}</label>
+            <select id="local-coach-legs" name="legs">${option('', 'coachOptional')}${scores([0, 1, 2, 3])}</select></div>
+        </div>
+        <details><summary>${esc(translate('coachOptional'))} · ${esc(translate('coachSleep'))}</summary>
+          <div class="field"><label for="local-coach-sleep">${esc(translate('coachSleep'))}</label>
+            <input id="local-coach-sleep" name="sleep" type="number" inputmode="decimal" min="0" max="16" step="0.1"></div>
+          <div class="field"><label for="local-coach-pattern">${esc(translate('coachSleepPattern'))}</label>
+            <select id="local-coach-pattern" name="pattern">${option('', 'coachOptional')}
+              ${option('single_night', 'coachOneNight')}${option('several_nights', 'coachManyNights')}${option('unknown', 'coachUnsure')}
+            </select></div>
+        </details>
+        <button type="submit" class="btn primary block mt">${esc(translate('coachSubmit'))}</button>
+      </form>
+    </section></div>`;
+}
 function coachSessionProposal(plan,insight,budget){
   let kind=plan.kind,minutes=Math.min(plan.duration,budget),reason='';
   if(!plan.locked&&insight.level==='adjust'){
@@ -1621,6 +1836,7 @@ function todayView() {
     const summary = activitySummary(state), trend = recoveryContext(state);
     return `<h1>${esc(translate('today'))}</h1>
  ${todayWorkoutCard(day, co)}
+ ${state.active ? '' : localCoachCard(co.plan, day)}
  ${bp('VIIMEISET 7 PÄIVÄÄ')}<div class="kpis"><div class="kpi"><div class="tag">VOIMAHARJOITUKSET</div><div class="value green">${stat.strength}</div><div class="unit">${stat.sets} työsarjaa</div></div><div class="kpi"><div class="tag">JUOKSU</div><div class="value">${fmt(stat.runKm, 1)}</div><div class="unit">km · ${stat.runMinutes} min</div></div><div class="kpi"><div class="tag">MUU KESTÄVYYS</div><div class="value blue">${Math.max(0,summary.minutes.endurance-stat.runMinutes)}</div><div class="unit">min · pyöräily, vaellus, hiihto</div></div></div>
  <div class="title-row"><h2>Palautuminen</h2>${pill(r && r.date === today() ? 'CHECK-IN DONE' : 'NO CHECK-IN', r && r.date === today() ? 'green' : '')}</div>
  <section class="card"><div class="split"><div><label>OMA VIRE</label><div class="kpi value" style="border:0;padding:4px 0;background:transparent;min-height:0">${r && r.date === today() ? r.energy > 0 ? `${r.energy}/5` : "—" : '—'}</div></div><div><label>JALKOJEN TUNTEMUS</label><div class="kpi value" style="border:0;padding:4px 0;background:transparent;min-height:0">${r && r.date === today() ? `${r.legs}/3` : '—'}</div></div></div>
@@ -1814,6 +2030,7 @@ function settingsView() {
  <p class="micro mt"><strong>Stride</strong> · by Oivallus · 6.6.0 · Offline-first PWA. Harjoitustiedot säilyvät tällä laitteella; Garmin- ja Oura-tiedot haetaan yhdistetyistä palveluista.</p>`;
 }
 function modalView() {
+    if (activeModal === 'local-coach-check-in') return localCoachCheckInModal();
     if (!activeModal)
         return '';
     if (activeModal === 'activity')
@@ -1846,6 +2063,7 @@ function render() {
     app.querySelectorAll('details[data-workout-panel]').forEach(panel => { panel.open = openPanels.has(panel.dataset.workoutPanel); });
     if (focusId && !activeModal) document.getElementById(focusId)?.focus({ preventScroll: true });
     updateTimer();
+    scheduleLocalCoachRefresh(new Date());
 }
 function changeTab(target) { if (!['today', 'plan', 'train', 'analyze', 'settings'].includes(target))
     return; tab = target; previewPlanId = ''; customWorkout = false; activeModal = ''; window.scrollTo({ top: 0, behavior: 'auto' }); render(); }
@@ -1940,6 +2158,16 @@ window.addEventListener('click', (evt) => {
         return changeTab(b.dataset.tab || 'today');
     if (action === 'recovery')
         return openModal('recovery');
+    if (action === 'local-coach-check-in' && localCoachModule && !state.active) {
+        openModal('local-coach-check-in');
+        document.getElementById('local-coach-symptoms')?.focus();
+        return;
+    }
+    if (action === 'local-coach-refresh') {
+        render();
+        document.getElementById('local-coach-title')?.focus({ preventScroll: true });
+        return;
+    }
     if (action === 'activity')
         return openModal('activity');
     if (action === 'close') {
@@ -1947,12 +2175,12 @@ window.addEventListener('click', (evt) => {
         return render();
     }
     if (action === 'coach-budget') {
-        coachBudget = { day: today(), minutes: clamp(num(b.dataset.minutes, 45), 20, 180) };
+        coachBudget = { day: today(), minutes: clamp(num(b.dataset.minutes, 45), 20, 180), observedAt: new Date().toISOString() };
         return render();
     }
     if (action === 'minutes') {
         const day = today(), minutes = num(b.dataset.minutes, 45);
-        if (trainSelection(day).plan) coachBudget = { day, minutes };
+        if (trainSelection(day).plan) coachBudget = { day, minutes, observedAt: new Date().toISOString() };
         else selectedMinutes = minutes;
         return render();
     }
@@ -2155,7 +2383,7 @@ window.addEventListener('change', evt => {
         return;
     }
     if (evt.target?.id === 'coach-custom-minutes') {
-        coachBudget = { day: today(), minutes: clamp(num(evt.target.value, 45), 20, 180) };
+        coachBudget = { day: today(), minutes: clamp(num(evt.target.value, 45), 20, 180), observedAt: new Date().toISOString() };
         return render();
     }
     if(evt.target?.matches?.('[data-auto-sync]')){autoSyncEnabled=!!evt.target.checked;localStorage.setItem('up62-auto-sync',autoSyncEnabled?'on':'off');syncMessage=autoSyncEnabled?'Automaattinen synkronointi otettu käyttöön.':'Automaattinen synkronointi poistettu käytöstä.';render();if(autoSyncEnabled)void autoSyncIfDue(true);return;}
@@ -2212,6 +2440,26 @@ window.addEventListener('submit', evt => {
     if (!form?.id)
         return;
     evt.preventDefault();
+    if (form.id === 'local-coach-check-in-form') {
+        const now = new Date(), day = localDate(now), observedAt = now.toISOString();
+        if (form.dataset.day !== day) {
+            render();
+            document.getElementById('local-coach-symptoms')?.focus();
+            notify(translate('coachDayChanged'));
+            return;
+        }
+        if (!form.reportValidity()) return;
+        const fields = new FormData(form);
+        const symptoms = String(fields.get('symptoms'));
+        const prior = localCoachCheckIn?.day === day ? localCoachCheckIn.lastSymptom : null;
+        const lastSymptom = symptoms === 'none' || prior?.value === 'urgent' ? prior : { value: symptoms, observedAt };
+        localCoachCheckIn = { day, observedAt, symptoms, lastSymptom, energy: Number(fields.get('energy')),
+            legs: parseOptional(fields, 'legs'), sleepHours: parseOptional(fields, 'sleep'), sleepPattern: fields.get('pattern') || undefined };
+        activeModal = '';
+        render();
+        document.getElementById('local-coach-title')?.focus({ preventScroll: true });
+        return;
+    }
     const fd = formData(form);
     try {
         if (form.id === 'activity-form') {
@@ -2291,11 +2539,14 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
       }catch(e){console.info('Offline-välimuisti ei käynnistynyt',e)}
     });
 }
-window.addEventListener('pageshow',()=>{ensureTrainingWeeks();setTimeout(()=>void autoSyncIfDue(),1500)});
+window.addEventListener('pageshow',()=>{ensureTrainingWeeks();refreshLocalCoach();setTimeout(()=>void autoSyncIfDue(),1500)});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){ensureTrainingWeeks();render();void autoSyncIfDue()}});
 window.addEventListener('online',()=>{void autoSyncIfDue(true)});
 setInterval(()=>void autoSyncIfDue(),30*60e3);
 render();
+void import('./src/coach/today.mjs').then(module => {
+    localCoachModule = typeof module.evaluateTodayCoach === 'function' && Number.isFinite(module.CHECK_IN_MAX_AGE_MS) ? module : null;
+}, () => { localCoachModule = null; }).then(refreshLocalCoach);
 void deviceReadyPromise.then(()=>{if(tab==='settings')render();void autoSyncIfDue(true)});
 if(new URLSearchParams(location.search).has('oura')){
   const status=new URLSearchParams(location.search).get('oura');
