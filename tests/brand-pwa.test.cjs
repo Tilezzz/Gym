@@ -40,30 +40,42 @@ test('BR04: legacy migration and old saved labels stay compatible',()=>{
 });
 test('BR05: SW pre-caches the new branding assets',()=>{
  for(const n of ['symbol.svg','icon.svg','icon-32.png','icon-180.png','icon-192.png','icon-512.png'])assert.ok(sw.includes("'./"+n+"'"),n);
- assert.match(sw,/CACHE_NAME='ultra-performance-v6\.6\.0-stride'/);
+ assert.match(sw,/CACHE_NAME='ultra-performance-v6\.6\.0-stride-coach-safety'/);
 });
-function mockSW({online=false,cacheContents={}}={}){
+function mockSW({online=false,cacheContents={},coachUnavailable=false}={}){
  const handlers={};const deleted=[];const entries=new Map(Object.entries(cacheContents));
- const fakeCache={addAll:async assets=>{fakeCache.assets=assets;},put:async(k,v)=>entries.set(k,v),match:async k=>entries.get(k)};
- const caches={open:async()=>fakeCache,keys:async()=>['ultra-performance-v6.4.1','other-app-cache','ultra-performance-v6.5.0-stride','ultra-performance-v6.6.0-stride'],delete:async k=>{deleted.push(k);return true}};
+ const batches=[];
+ const fakeCache={addAll:async assets=>{
+  if(coachUnavailable&&assets.some(request=>request.url.includes('/src/coach/')))throw Error('Coach assets unavailable');
+  batches.push(Array.from(assets));
+ },put:async(k,v)=>entries.set(k,v),match:async k=>entries.get(k)};
+ const caches={open:async()=>fakeCache,keys:async()=>['ultra-performance-v6.4.1','other-app-cache','ultra-performance-v6.5.0-stride','ultra-performance-v6.6.0-stride','ultra-performance-v6.6.0-stride-coach','ultra-performance-v6.6.0-stride-coach-safety'],delete:async k=>{deleted.push(k);return true}};
  const self={location:{origin:'https://tilezzz.github.io'},registration:{scope:'https://tilezzz.github.io/Gym/'},addEventListener:(name,cb)=>handlers[name]=cb,skipWaiting:()=>{},clients:{claim:async()=>{}}};
  const Response={error:()=>({kind:'network-error'})};
  const fetch=async req=>{if(!online)throw Error('offline');return {ok:true,type:'basic',clone(){return this},kind:'online'}};
  vm.runInNewContext(sw,{self,caches,fetch,Request,Response,URL,Promise});
- return {handlers,deleted,fakeCache};
+ return {handlers,deleted,batches};
 }
 test('BR09: SW installation bypasses the HTTP cache for each offline asset',async()=>{
- const {handlers,fakeCache}=mockSW();let task;handlers.install({waitUntil:p=>task=p});await task;
- const assets=Array.from(fakeCache.assets);
+ const {handlers,batches}=mockSW();let task;handlers.install({waitUntil:p=>task=p});await task;
+ const [assets,coachAssets]=batches;
  assert.deepEqual(assets.map(request=>new URL(request.url).pathname),[
   '/Gym/','/Gym/index.html','/Gym/manifest.webmanifest','/Gym/symbol.svg','/Gym/icon.svg',
   '/Gym/icon-32.png','/Gym/icon-180.png','/Gym/icon-192.png','/Gym/icon-512.png'
  ]);
- assert.ok(assets.every(request=>request.cache==='reload'));
+ assert.deepEqual(coachAssets.map(request=>new URL(request.url).pathname),[
+  '/Gym/src/coach/today.mjs','/Gym/src/coach/context.mjs','/Gym/src/coach/contracts.mjs','/Gym/src/coach/engine.mjs'
+ ]);
+ assert.ok([...assets,...coachAssets].every(request=>request.cache==='reload'));
+});
+test('BR10: an unavailable Coach module does not prevent installing the core offline app',async()=>{
+ const {handlers,batches}=mockSW({coachUnavailable:true});let task;handlers.install({waitUntil:p=>task=p});await task;
+ assert.equal(batches.length,1);
+ assert.ok(batches[0].some(request=>new URL(request.url).pathname==='/Gym/index.html'));
 });
 test('BR06: SW activation deletes only this app’s previous cache, not other apps',async()=>{
  const {handlers,deleted}=mockSW();let task;handlers.activate({waitUntil:p=>task=p});await task;
- assert.deepEqual(deleted,['ultra-performance-v6.4.1','ultra-performance-v6.5.0-stride']);
+ assert.deepEqual(deleted,['ultra-performance-v6.4.1','ultra-performance-v6.5.0-stride','ultra-performance-v6.6.0-stride','ultra-performance-v6.6.0-stride-coach']);
 });
 test('BR07: offline navigation uses cached HTML, but missing icons do not',async()=>{
  const htmlUrl='https://tilezzz.github.io/Gym/index.html';

@@ -82,6 +82,8 @@ export function strengthHistory(activities) {
   for (const sets of Object.values(result)) sets.sort((a, b) => String(a.startedAt).localeCompare(String(b.startedAt)) || a.weight - b.weight || a.reps - b.reps);
   return result;
 }
+export const CHECK_IN_MAX_AGE_MS = 12 * 3600000;
+
 /** Freshness uses observation time, never a snapshot's or fetch's updatedAt. */
 export function freshness(e, now, timezone) {
   const day = localDay(now, timezone), time = Date.parse(now);
@@ -90,14 +92,14 @@ export function freshness(e, now, timezone) {
   if (!validInstant(e.observedAt)) return 'invalid';
   const age = time - Date.parse(e.observedAt);
   if (age < -300000) return 'invalid';
-  const checkIn = ['energy', 'legs', 'symptoms', 'time_budget', 'sleep_pattern'].includes(e.metric);
+  const checkIn = e.source === 'check_in' || ['energy', 'legs', 'symptoms', 'time_budget', 'sleep_pattern'].includes(e.metric);
   if (checkIn && (e.day !== day || localDay(e.observedAt, timezone) !== day)) return 'stale';
   if (e.metric === 'readiness' && e.day !== day) return 'stale';
   if (e.day < dayOffset(day, -1)) return 'stale';
-  return age <= (checkIn ? 12 : 36) * 3600000 ? 'fresh' : 'stale';
+  return age <= (checkIn ? CHECK_IN_MAX_AGE_MS : 36 * 3600000) ? 'fresh' : 'stale';
 }
 /** Legacy v6 merges source fields: do not invent measured provenance or timestamps. */
-export function buildContext(state, { now, timezone, observations = [], coverageKnown = false } = {}) {
+export function buildContext(state, { now, timezone, observations = [], coverageKnown = false, preferredPlanId = null } = {}) {
   if (state?.version !== 6 || !Array.isArray(state.plan) || !Array.isArray(state.activities) || !Array.isArray(state.recovery)) throw new TypeError('Expected v6 state');
   const day = localDay(now, timezone);
   const evidence = observations.map(e => {
@@ -105,16 +107,22 @@ export function buildContext(state, { now, timezone, observations = [], coverage
     return { ...e, freshness: freshness(e, now, timezone) };
   });
   const recent = state.recovery.find(r => r.date === day);
-  if (recent) for (const [metric, key] of [['energy', 'energy'], ['legs', 'legs'], ['symptoms', 'pain']]) {
+  if (recent) for (const metric of ['energy', 'legs']) {
     if (evidence.some(e => e.metric === metric && e.day === day)) continue;
-    let value = recent[key];
-    if (metric === 'symptoms') { if (value !== true) continue; value = 'unclear'; }
-    else if (!finite(value) || (metric === 'energy' && value === 0)) continue;
+    const value = recent[metric];
+    if (!finite(value) || (metric === 'energy' && value === 0)) continue;
     evidence.push({ id: `legacy-${metric}`, origin: 'self_reported', source: 'check_in', metric, value,
       observedAt: null, day, fetchedAt: null, freshness: 'unknown' });
   }
+  // A new response cannot silently dismiss a recorded symptom for this day.
+  if (state.recovery.some(row => row.date === day && row.pain === true)) {
+    evidence.push({ id: 'legacy-symptoms', origin: 'self_reported', source: 'check_in', metric: 'symptoms', value: 'unclear',
+      observedAt: null, day, fetchedAt: null, freshness: 'unknown' });
+  }
   const upcoming = state.plan.filter(p => p.date >= day && p.date <= dayOffset(day, 7))
-    .slice().sort((a, b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
+    .sort((a, b) => a.date.localeCompare(b.date)
+      || Number(b.id === preferredPlanId) - Number(a.id === preferredPlanId)
+      || String(a.id).localeCompare(String(b.id)));
   const selectedPlans = upcoming.slice(0, 7);
   const plans = selectedPlans.map((p, i) => ({ ref: `p${i + 1}`, date: p.date, sport: ['run', 'strength', 'cycle'].includes(p.sport) ? p.sport : 'other',
       kind: p.kind, durationMinutes: p.duration, status: p.status, locked: p.locked === true }));
