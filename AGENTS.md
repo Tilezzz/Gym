@@ -1,35 +1,28 @@
-# AGENTS.md — Stride (by Oivallus)
+# AGENTS.md — Stride / Oivallus
 
-## Product and working model
-- Stride (formerly Ultra Performance) is a hybrid strength/running PWA with adaptive sessions, workout history, and Garmin/Oura connections.
-- Product HQ (Chat) prioritizes work and approves releases; Work handles substantial planning; Codex implements scoped changes, tests, and Draft PRs.
-- Context from Product HQ / Work is not automatically accessible in a Codex task. Read the task's acceptance criteria and verify repo state before coding.
-- Do not change Northstar or Horizon from this repo.
+## Source of truth and handoff
+- This is the Stride (formerly Ultra Performance) hybrid strength/running PWA repo. GitHub Issues are the durable, reviewable task specifications. GitHub PRs and CI reflect implementation status. Product HQ approves direction, Work is only for large planning tasks, and Codex implements the scoped Issue.
+- A coding task MUST reference its approved GitHub Issue, acceptance criteria and relevant open PRs. Do not infer the decision solely from ChatGPT conversation history.
+- Use `Refs #<issue-number>` (or `Closes #<issue-number>` if the PR fully resolves it) in the PR body. The in-repo workflow uses this to update Issue status labels.
+- Do not edit Northstar or Horizon from this repository. Do not invent a new roadmap if current 7.0 PRs already implement the requirement.
 
-## Technical identity: preserve by default
-- Repository: `Tilezzz/Gym`; public production path: `https://tilezzz.github.io/Gym/`.
-- The existing installed PWA must retain its manifest identity, `./` start URL and scope, and service-worker compatibility.
-- Preserve existing local data schema and key `ultra-performance-v6-fresh-20261106`; do not clear, rename, migrate, or overwrite user training history without a reviewed migration and explicit approval.
-- Workout history is stored on each device; do not assume cross-device sync.
-- Preserve existing Worker/Garmin/Oura credentials, pairing identifiers, integration behavior and endpoint paths. Never expose secrets in the repository or logs.
-- Maintain the distinction between planned and completed exercise, muscle workload, weights, personal records, and exercise-swap history.
+## Source, privacy and PWA integrity
+- Production: https://tilezzz.github.io/Gym/ ; source: `Tilezzz/Gym`. Preserve the existing `/Gym/` path, manifest identity, relative start_url/scope, and service-worker behavior.
+- Keep localStorage key `ultra-performance-v6-fresh-20261106` and existing version-6 data schema unless explicit user-approved migration and tested rollback exist.
+- Preserve on-device workout history, planned vs completed exercises, original load/PR data, exercise substitution identity, session continuity and offline mode.
+- Do not assume the app synchronizes local history across devices. Do not clear storage, delete/reinstall the iPhone PWA, or rotate integration IDs without approval.
+- Keep Garmin/Oura OAuth/Worker endpoints and secrets safe; never commit secrets, user workout exports, token dumps, or device identifiers.
 
 ## Before editing
-1. Verify `main`, open PRs, deployment record and active branch. Stride 6.5 was merged on 21 Nov 2026 through PR #1; the historical README from the pre-release review is not an up-to-date source.
-2. Confirm the change is approved and scoped. Do not duplicate work already present on another branch.
-3. Identify risks to device-local data, iOS PWA identity, offline behavior, and OAuth/Worker integrations.
-4. Make changes on a feature/docs branch only; never commit to `main`.
+1. Inspect current `main`, all relevant open PRs and the linked Issue. The status has evolved past 6.5/6.6; old README or chats may be stale.
+2. Scope the smallest feature or fix. Use an isolated branch; no direct pushes to `main`.
+3. Consider iPhone PWA identity, local data, offline behavior, session scheduling, coach decisions and Garmin/Oura boundaries.
+4. For Stride AI Coach, keep synthetic previews and real-user data paths distinct; do not activate paid backend API calls or sync features without explicit scope and budget.
 
-## Checks (static root-level PWA)
-- No package.json is required for the current root app.
-- Run `node --test tests/*.test.cjs` and `node --check sw.js`.
-- Also syntax-check the inline JavaScript module in `index.html` using the validated extraction command in `README.md` or a proven equivalent.
-- Verify manifest JSON, changed filenames and diff, offline/service-worker behavior where touched, and no leaked secrets or user data.
-- Distinguish automated checks from physical iPhone/iPad tests; report their separate results.
-
-## Release and user-device safety
-- User requested at most one stable release per week unless specifically overridden; scheduled reviews may recommend changes, not publish them.
-- Before any update involving storage/PWA behavior, retain a readable private JSON export of the current iPhone app without uninstalling or clearing Safari/site storage.
-- Device acceptance includes installed PWA launch, offline restart, background/resume, history and settings, service-worker/cache refresh, Garmin/Oura re-pairing and deduplication where applicable.
-- Use a small Draft PR with tests, data/migration risks, user acceptance, and rollback plan. Never merge to `main` or deploy without separate explicit owner approval.
-- Reuse current technical identifiers even when branding and visible names change.
+## Test and delivery
+- For root-level PWA, run `node --test tests/*.test.cjs` and `node --check sw.js`; validate inline index.html script, manifest, and changed code using established CI commands.
+- Verify affected behavior and report actual test/CI evidence. Simulated mobile/browser checks are not a substitute for installed-iPhone acceptance.
+- For data/storage/PWA changes: preserve a readable private iPhone JSON export before changes; never remove existing installation to refresh icons.
+- Open a Draft PR with `Refs #123`, changed files, tests, privacy risks, rollback, and still-needed on-device checks.
+- User approves every merge and production release separately. Normally at most one stable release/week; exceptions need explicit authorization.
+- Return the Issue → PR link, branch/head commit, executed tests, risks and next Product HQ decision rather than a copy-paste transcript.
