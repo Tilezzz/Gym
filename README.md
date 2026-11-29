@@ -1,40 +1,42 @@
 # Stride · by Oivallus
 
-**Stride** (formerly Ultra Performance) is a hybrid strength/endurance training PWA.
+Stride (formerly Ultra Performance) is a hybrid strength/endurance training PWA with local workout history and Garmin/Oura integration.
 
-## Verified release status (23 Nov 2026)
-- **Stride 6.5.0 has been merged** into `main` on 21 Nov 2026, via [PR #1](https://github.com/Tilezzz/Gym/pull/1).
-- Merge commit: [`7f33647`](https://github.com/Tilezzz/Gym/commit/7f336478a9cc4dbcd174e85d81d3c7446c50e2a7). The original 6.5 stabilization commit `023dba1` is preserved.
-- PR #1 reports **24 automated tests passed**, a successful GitHub Pages deployment (run `44907488282`) and successful Cloudflare `gym` production build, with code and deployed assets matching the reviewed source.
-- Live use of Garmin/Oura and installed-iPhone PWA behavior remain **device-side acceptance checks**. This document does not claim they have been independently completed.
-- Public app URL remains https://tilezzz.github.io/Gym/ ; GitHub repository remains `Tilezzz/Gym`.
-- Current development priorities, including Smart Exercise Swap and a future AI Coach, must be confirmed by Stride Product HQ rather than inferred from older review notes.
+## Development status
+**GitHub is the source of truth:** check `main`, open PRs, CI and live deployment before stating the current release.
 
-## Critical compatibility constraints
-- Manifest `id`, `start_url` and `scope` remain `./`; installed PWA identity and URL must not change during routine updates.
-- The version-6 data schema and `localStorage` key `ultra-performance-v6-fresh-20261106` remain unchanged.
-- Preserve existing service worker, Worker URL, OAuth credentials, device pairing identifiers, history and legacy migration labels.
-- Workout history remains device-local. **No automatic cross-device synchronization is provided.**
-- Do not uninstall the existing iPhone PWA or clear browser/site storage to force a visual or icon refresh.
+- Public app: https://tilezzz.github.io/Gym/
+- Repo: `Tilezzz/Gym`.
+- Stride 6.5 stabilization merged through PR #1 (21 Nov 2026).
+- Stride 6.6 was released through PR #8 (current `main` at last verified 29 Nov 2026).
+- Stride 7.0 work is underway in separate reviewable PRs (including localization #9, UI foundation #10 and Coach work). Note that some PRs intentionally target another feature branch; do not casually retarget or merge them out of order.
+- 6.6 production deployment and real iPhone history/device acceptance must be distinguished from proposed 7.0 code. Verify latest GitHub and deployed behavior.
+
+## Preservation requirements
+- Preserve the installed PWA identity, current `/Gym/` path, service-worker update mechanism, and manifest start_url/scope.
+- Preserve localStorage key `ultra-performance-v6-fresh-20261106`, existing history/schema, planned versus completed exercise data, and exercise-swap links.
+- Workout history is device-local. Cross-device synchronization is not assumed.
+- Preserve Worker/Garmin/Oura authentication identifiers and endpoint configuration; no secret values in Git history or PR comments.
+- Do not uninstall the existing iPhone PWA or clear browser data for cosmetic/icon updates.
 
 ## Automated checks
-Run from repository root with Node.js 22+:
+From the repository root with Node.js 22+:
 
 ```sh
 node --test tests/*.test.cjs
 node --check sw.js
-node -e "const fs=require('fs');const s=fs.readFileSync('index.html','utf8');const m=s.match(/<script type=\"module\">([\s\S]*?)<\/script>/);if(!m)throw Error('Missing module');fs.writeFileSync('/tmp/stride-module.mjs',m[1]);"
-node --check /tmp/stride-module.mjs
 ```
 
-These checks do not replace on-device acceptance for iOS, live Garmin/Oura integration, data preservation, and offline use. For rules on coding and safe release, read `AGENTS.md`.
+Also syntax-check the inline `index.html` JavaScript, validate manifest, and follow existing GitHub CI. Report actual executed results and failures. Automated checks never replace physical installed-PWA/iPhone or live Garmin/Oura acceptance.
 
-## Safe release workflow
-1. Verify the current `main` commit and open PRs; start a fresh feature branch for approved work.
-2. Preserve installed PWA identity and device-local storage; test all touched integrations and workflows.
-3. Create a **Draft PR** targeting `main` with test results, known limitations, data migration risks, and rollback instructions.
-4. On the current iPhone installation, privately export and verify a readable JSON backup before storage-risking changes; do not clear or uninstall the existing app.
-5. Verify current app data after update, offline startup, background/resume and Garmin/Oura pairing/duplicate imports.
-6. Merge and production deployment require separate user approval. Normally bundle changes into at most one stable release per week.
+## Oivallus automated task handoff
+1. Stride Product HQ approves a scoped task; open a GitHub Issue using `.github/ISSUE_TEMPLATE/codex-task.yml`.
+2. The Issue holds user value, acceptance criteria, risk/rollback boundaries and prior PR links; it is the contract passed to Codex.
+3. Codex implements the issue in a feature branch, opens a Draft PR, adds `Refs #123` to its body, records build/tests and iPhone acceptance gaps.
+4. `.github/workflows/oivallus-issue-status.yml` labels linked Issues based on PR progress. GitHub CI verifies changed code. Product HQ can read PR statuses directly without copying all discussions.
+5. The user explicitly approves merges and production releases; by default no more than one stable release/week.
 
-**Source of truth:** GitHub for source, branches and PRs; product decisions belong to the Stride Product HQ; automated and on-device acceptance must be reported separately.
+Read `AGENTS.md` before using Codex. Chat, Work and Codex do **not** automatically share their entire histories; use GitHub Issues/PRs as the durable handoff.
+
+## Release gate
+A valid private JSON backup of device-local workout history, no data loss, regression acceptance, PWA identity/offline behavior, stable Garmin/Oura connections, and separate approval before merge/publish.
