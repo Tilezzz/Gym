@@ -110,6 +110,7 @@ test('the Coach card translates engine questions and updates on local day rollov
     vm.runInNewContext(i18n + dateHelpers + `
       const { localDate } = __types;
       const { translate } = __i18n.create(language, () => ({ getItem: () => null }));
+      const coachChatOpen = false;
       let localCoachModule = { evaluateTodayCoach: () => assessment, CHECK_IN_MAX_AGE_MS: 12 * 3600000 };
       let localCoachRefreshTimer, localCoachCheckIn, coachBudget;
       ` + view + `

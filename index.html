@@ -272,6 +272,27 @@ summary {
 .event>div{min-width:0}.event .name{overflow-wrap:anywhere}
 .history-row{align-items:flex-start}.history-row>strong,.history-row>.pill{flex-shrink:0}
 @media(max-width:480px){.event{grid-template-columns:42px minmax(0,1fr);gap:9px}.event .controls{grid-column:2;justify-content:flex-end}.history-row{gap:8px}.row.between{flex-wrap:wrap}}
+.coach-chat {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+.coach-chat > * { min-inline-size: 0; }
+.coach-chat-back { justify-self: start; }
+.coach-chat-local { padding-block: 0; }
+.coach-chat-local[open] { padding-bottom: var(--card-padding); }
+.coach-chat-local .workout-meta > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.coach-chat-quick { display: grid; gap: var(--space-2); }
+.coach-chat-quick .btn { justify-content: start; text-align: start; }
+.coach-chat textarea { font-size: 1rem; }
+.coach-chat-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.coach-chat-turn { display: grid; gap: var(--space-2); padding-block: var(--space-3); border-bottom: 1px solid var(--line); }
+.coach-chat-turn:last-child { border-bottom: 0; padding-bottom: 0; }
+.coach-chat-reply { border-inline-start: 2px solid var(--green); padding-inline-start: var(--space-3); }
+.coach-chat-reply > p:last-child { margin-top: var(--space-2); }
+.coach-chat-controls .btn { margin: 0; }
+#coach-chat-status:empty { margin: 0; }
+.coach-chat-proposal { border-color: #67533d; }
 </style>
   <title>Stride 6.6.0 — Adaptive Coach</title>
 </head>
@@ -292,6 +313,23 @@ const __i18n = (() => {
             autoAdjustments: 'Automatic minor adjustments', autoSync: 'Automatic sync',
             localCoach: 'Local Coach assessment',
             localCoachScope: 'The assessment is advisory. Start workout uses the workout shown above.',
+            chatOpen: 'Open Coach chat', chatHeading: 'Coach',
+            chatBack: 'Back to Today', chatBadge: 'Test mode', chatTestReply: 'Test response',
+            chatScope: 'Try a synthetic conversation. Your messages stay in this session.',
+            chatLocal: 'Local assessment', chatLocalScope: 'The local Coach evaluates today separately from the chat.',
+            chatQuick: 'Quick choices', 'chatQuick-today': 'Today’s workout decision',
+            'chatQuick-question': 'Ask about training', 'chatQuick-adapt': 'Adapt today’s workout',
+            chatInput: 'Your question', chatSend: 'Send', chatCancel: 'Cancel', chatClear: 'Clear conversation',
+            chatConversation: 'Conversation', chatEmpty: 'Choose a quick action or type a question.',
+            chatYou: 'You', chatProposal: 'Read-only test proposal',
+            chatProposalScope: 'Your workout stays as shown in Today.',
+            'chatStatus-idle': '', 'chatStatus-loading': 'Preparing a test response…',
+            'chatStatus-answered': 'Test response ready.', 'chatStatus-offline': 'You’re offline. You can read this session’s conversation.',
+            'chatStatus-cancelled': 'Request cancelled.', 'chatStatus-timeout': 'The test response took too long. Try again.',
+            'chatStatus-invalid': 'The test response was invalid. Try again.',
+            'chatStatus-error': 'The test request failed. Try again.',
+            'chatStatus-stale': 'The local day changed. Send a new request.',
+            'chatStatus-starting': 'Loading test chat…', 'chatStatus-unavailable': 'Test chat is unavailable. Reload Stride to try again.',
             coachAssessingPlan: 'Planned workout under review', coachResult: 'Coach suggestion',
             coachLoading: 'Loading Local Coach…',
             coachUnavailable: 'Local Coach is unavailable. The workout above is still available.',
@@ -381,6 +419,23 @@ const __i18n = (() => {
             autoAdjustments: 'Automaattiset pienet mukautukset', autoSync: 'Automaattinen synkronointi',
             localCoach: 'Paikallisen Coachin arvio',
             localCoachScope: 'Arvio on neuvo. Aloita harjoitus käynnistää yllä näkyvän harjoituksen.',
+            chatOpen: 'Avaa Coach-keskustelu', chatHeading: 'Coach',
+            chatBack: 'Takaisin Tänään-näkymään', chatBadge: 'Testitila', chatTestReply: 'Testivastaus',
+            chatScope: 'Kokeile synteettistä keskustelua. Viestisi säilyvät tässä istunnossa.',
+            chatLocal: 'Paikallinen arvio', chatLocalScope: 'Paikallinen Coach arvioi päivän harjoituksen erillään keskustelusta.',
+            chatQuick: 'Pikavalinnat', 'chatQuick-today': 'Päivän treenipäätös',
+            'chatQuick-question': 'Kysy harjoittelusta', 'chatQuick-adapt': 'Mukauta päivän harjoitusta',
+            chatInput: 'Kysymyksesi', chatSend: 'Lähetä', chatCancel: 'Keskeytä', chatClear: 'Tyhjennä keskustelu',
+            chatConversation: 'Keskustelu', chatEmpty: 'Valitse pikatoiminto tai kirjoita kysymys.',
+            chatYou: 'Sinä', chatProposal: 'Vain luettava testiehdotus',
+            chatProposalScope: 'Harjoitus säilyy Tänään-näkymässä esitetyssä muodossa.',
+            'chatStatus-idle': '', 'chatStatus-loading': 'Muodostetaan testivastausta…',
+            'chatStatus-answered': 'Testivastaus on valmis.', 'chatStatus-offline': 'Olet offline-tilassa. Voit lukea tämän istunnon keskustelua.',
+            'chatStatus-cancelled': 'Pyyntö keskeytettiin.', 'chatStatus-timeout': 'Testivastaus kesti liian kauan. Yritä uudelleen.',
+            'chatStatus-invalid': 'Testivastaus oli virheellinen. Yritä uudelleen.',
+            'chatStatus-error': 'Testipyyntö epäonnistui. Yritä uudelleen.',
+            'chatStatus-stale': 'Vuorokausi vaihtui. Lähetä uusi pyyntö.',
+            'chatStatus-starting': 'Ladataan testikeskustelua…', 'chatStatus-unavailable': 'Testikeskustelu ei ole käytettävissä. Kokeile lataamalla Stride uudelleen.',
             coachAssessingPlan: 'Arvioitava suunnitelma', coachResult: 'Coachin ehdotus',
             coachLoading: 'Paikallista Coachia ladataan…',
             coachUnavailable: 'Paikallinen Coach ei ole käytettävissä. Yllä näkyvä harjoitus on käytettävissä.',
@@ -1363,6 +1418,14 @@ let coachBudget = null;
 let localCoachModule;
 let localCoachCheckIn = null;
 let localCoachRefreshTimer;
+const coachChatEnabled = (location.protocol === 'https:' && /^[a-z0-9-]+\.stride-66-qa\.pages\.dev$/.test(location.hostname))
+    || (['http:', 'https:'].includes(location.protocol) && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+        && new URLSearchParams(location.search).get('coach-chat') === 'mock');
+let coachChatOpen = false;
+let coachChatReturn;
+let coachChatDraft = '';
+let coachChatSession;
+let coachChatLoading = false;
 let swapOpen = false, swapSearch = '';
 const el = () => document.querySelector('#app');
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1614,11 +1677,14 @@ function localCoachCard(planned, day) {
         ${btn('local-coach-check-in', translate('coachOpenCheckIn'), 'ghost', plan ? '' : 'hidden')}
         ${btn('local-coach-refresh', translate('coachRefresh'), 'ghost')}
       </div></div>
+      ${coachChatEnabled ? btn('coach-chat-open', translate('chatOpen'), 'ghost block mt', 'id="coach-chat-entry"') : ''}
     </section>`;
 }
 function scheduleLocalCoachRefresh(now) {
     clearTimeout(localCoachRefreshTimer);
-    if (!localCoachModule || !document.getElementById('local-coach')) return;
+    if (!localCoachModule) return;
+    const refresh = coachChatOpen ? refreshCoachChatLocal : refreshLocalCoach;
+    if (!document.getElementById(coachChatOpen ? 'coach-chat-local-result' : 'local-coach')) return;
     const day = localDate(now);
     const midnight = new Date(now);
     let next = midnight.setHours(24, 0, 0, 0);
@@ -1626,7 +1692,7 @@ function scheduleLocalCoachRefresh(now) {
         const expiry = Date.parse(input?.observedAt) + localCoachModule.CHECK_IN_MAX_AGE_MS + 1;
         if (input?.day === day && expiry > now) next = Math.min(next, expiry);
     }
-    localCoachRefreshTimer = setTimeout(refreshLocalCoach, next - now);
+    localCoachRefreshTimer = setTimeout(refresh, next - now);
 }
 function refreshLocalCoach() {
     const panel = document.getElementById('local-coach');
@@ -1641,6 +1707,117 @@ function refreshLocalCoach() {
     panel.querySelector('#local-coach-actions').hidden = !localCoachModule;
     panel.querySelector('[data-action="local-coach-check-in"]').hidden = !plan;
     scheduleLocalCoachRefresh(now);
+}
+function coachChatView() {
+    return `<section class="coach-chat" aria-labelledby="coach-chat-title">
+      <button class="btn ghost coach-chat-back" data-action="coach-chat-back"><span aria-hidden="true">←</span> ${esc(translate('chatBack'))}</button>
+      <div class="row between wrap"><h1 id="coach-chat-title" tabindex="-1">${esc(translate('chatHeading'))}</h1>${pill(translate('chatBadge'), 'warn')}</div>
+      <p class="soft">${esc(translate('chatScope'))}</p>
+      <details class="card coach-chat-local">
+        <summary>${esc(translate('chatLocal'))}</summary>
+        <p class="soft">${esc(translate('chatLocalScope'))}</p>
+        <div id="coach-chat-local-result"></div>
+      </details>
+      <section class="card" aria-labelledby="coach-chat-quick-title">
+        <h2 id="coach-chat-quick-title">${esc(translate('chatQuick'))}</h2>
+        <div class="coach-chat-quick mt">${['today', 'question', 'adapt'].map(intent =>
+            btn('coach-chat-quick', translate('chatQuick-' + intent), 'ghost', `data-intent="${intent}" disabled`)).join('')}</div>
+      </section>
+      <form id="coach-chat-form" class="card" autocomplete="off">
+        <label for="coach-chat-input">${esc(translate('chatInput'))}</label>
+        <textarea id="coach-chat-input" name="question" rows="2" maxlength="500" required>${esc(coachChatDraft)}</textarea>
+        <div class="btn-row coach-chat-controls mt">
+          <button id="coach-chat-send" type="submit" class="btn primary" disabled>${esc(translate('chatSend'))}</button>
+          ${btn('coach-chat-cancel', translate('chatCancel'), 'ghost', 'id="coach-chat-cancel" type="button" disabled')}
+        </div>
+        <p id="coach-chat-status" class="soft mt" role="status"></p>
+      </form>
+      <section class="card" aria-labelledby="coach-chat-thread-title">
+        <div class="row between wrap"><h2 id="coach-chat-thread-title">${esc(translate('chatConversation'))}</h2>
+          ${btn('coach-chat-clear', translate('chatClear'), 'ghost')}</div>
+        <div id="coach-chat-thread"></div>
+      </section>
+      <section id="coach-chat-proposal" class="card coach-chat-proposal" aria-labelledby="coach-chat-proposal-title" hidden>
+        <h2 id="coach-chat-proposal-title">${esc(translate('chatProposal'))}</h2>
+        <p class="soft mt">${esc(translate('chatProposalScope'))}</p>
+        <p id="coach-chat-proposal-text" class="coach-chat-text mt"></p>
+      </section>
+    </section>`;
+}
+function coachChatThread(turns) {
+    return turns.length ? turns.map(turn => `<article class="coach-chat-turn">
+      <h3>${esc(translate('chatYou'))}</h3>
+      <p class="coach-chat-text">${esc(turn.text || translate('chatQuick-' + turn.intent))}</p>
+      ${turn.reply ? `<div class="coach-chat-reply">
+        ${pill(translate('chatTestReply'), 'warn')}
+        <p class="coach-chat-text" lang="${esc(turn.locale)}">${esc(turn.reply)}</p>
+      </div>` : ''}
+    </article>`).join('') : `<p class="soft mt">${esc(translate('chatEmpty'))}</p>`;
+}
+function coachChatEnvironment() {
+    const now = new Date();
+    const day = localDate(now);
+    return { day, endOfDay: now.setHours(24, 0, 0, 0), online: navigator.onLine !== false,
+        visible: document.visibilityState !== 'hidden' };
+}
+function updateCoachChatConversation() {
+    if (!coachChatOpen) return;
+    const form = document.getElementById('coach-chat-form');
+    if (!form) return;
+    const snapshot = coachChatSession?.snapshot();
+    const status = snapshot?.status ?? (navigator.onLine === false ? 'offline' : coachChatSession === null ? 'unavailable' : 'starting');
+    const loading = status === 'loading';
+    const blocked = !coachChatSession || loading || status === 'offline';
+    form.querySelector('#coach-chat-send').disabled = blocked;
+    form.querySelector('#coach-chat-cancel').disabled = !loading;
+    document.querySelectorAll('[data-action="coach-chat-quick"]').forEach(button => { button.disabled = blocked; });
+    form.querySelector('#coach-chat-status').textContent = translate('chatStatus-' + status);
+    document.getElementById('coach-chat-thread').innerHTML = coachChatThread(snapshot?.turns ?? []);
+    document.getElementById('coach-chat-proposal').hidden = !snapshot?.proposal;
+    document.getElementById('coach-chat-proposal-text').textContent = snapshot?.proposal ?? '';
+}
+function refreshCoachChatLocal() {
+    const result = document.getElementById('coach-chat-local-result');
+    if (!result) return;
+    const now = new Date();
+    const day = localDate(now);
+    const plan = state.active ? null : coachRecommendation(state, day).plan;
+    result.innerHTML = localCoachResult(plan?.date === day ? plan : null, now);
+    scheduleLocalCoachRefresh(now);
+}
+function loadCoachChat() {
+    if (coachChatSession || coachChatLoading || navigator.onLine === false) return;
+    coachChatLoading = true;
+    coachChatSession = undefined;
+    updateCoachChatConversation();
+    void Promise.all([import('./src/coach/chat-session.mjs'), import('./src/coach/chat-mock.mjs')])
+        .then(([{ createChatSession }, { syntheticChatTransport }]) => {
+            coachChatSession = createChatSession({ transport: syntheticChatTransport,
+                environment: coachChatEnvironment, onChange: updateCoachChatConversation });
+        }).catch(() => { coachChatSession = null; }).finally(() => {
+            coachChatLoading = false;
+            updateCoachChatConversation();
+        });
+}
+function openCoachChat() {
+    if (!coachChatEnabled || coachChatOpen || tab !== 'today' || previewPlanId) return;
+    coachChatReturn = { y: window.scrollY,
+        panels: Array.from(document.querySelectorAll('details[data-workout-panel][open]'), panel => panel.dataset.workoutPanel) };
+    coachChatOpen = true;
+    render();
+    document.getElementById('coach-chat-title')?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    loadCoachChat();
+}
+function closeCoachChat() {
+    coachChatOpen = false;
+    coachChatSession?.cancel();
+    render();
+    document.querySelectorAll('details[data-workout-panel]').forEach(panel => {
+        panel.open = coachChatReturn.panels.includes(panel.dataset.workoutPanel);
+    });
+    document.getElementById('coach-chat-entry')?.focus({ preventScroll: true });
+    window.scrollTo({ top: coachChatReturn.y, behavior: 'auto' });
 }
 function localCoachCheckInModal() {
     const option = (value, key) => `<option value="${value}">${esc(translate(key))}</option>`;
@@ -2077,16 +2254,25 @@ function render() {
     const openPanels = new Set(Array.from(app.querySelectorAll('details[data-workout-panel][open]'), panel => panel.dataset.workoutPanel));
     const focusId = app.querySelector('details[data-workout-panel] :focus')?.id;
     document.documentElement.lang = localization.language;
-    const body = previewPlanId ? previewView() : tab === 'today' ? todayView() : tab === 'plan' ? planView() : tab === 'train' ? trainView() : tab === 'analyze' ? analyzeView() : settingsView();
+    const body = coachChatOpen ? coachChatView() : previewPlanId ? previewView() : tab === 'today' ? todayView() : tab === 'plan' ? planView() : tab === 'train' ? trainView() : tab === 'analyze' ? analyzeView() : settingsView();
     const warning = saveFailed ? `<section class="save-warning" role="alert"><strong>Tallennus epäonnistui.</strong> Viimeisimmät muutokset ovat vain tämän istunnon muistissa. Älä sulje sovellusta. <button class="btn sm" data-action="export">Vie JSON-varmuuskopio</button></section>` : '';
     app.innerHTML = header() + warning + `<main>${body}</main>` + nav() + modalView();
     app.querySelectorAll('details[data-workout-panel]').forEach(panel => { panel.open = openPanels.has(panel.dataset.workoutPanel); });
     if (focusId && !activeModal) document.getElementById(focusId)?.focus({ preventScroll: true });
     updateTimer();
-    scheduleLocalCoachRefresh(new Date());
+    if (coachChatOpen) {
+        refreshCoachChatLocal();
+        updateCoachChatConversation();
+    } else scheduleLocalCoachRefresh(new Date());
 }
 function changeTab(target) { if (!['today', 'plan', 'train', 'analyze', 'settings'].includes(target))
-    return; tab = target; previewPlanId = ''; customWorkout = false; activeModal = ''; window.scrollTo({ top: 0, behavior: 'auto' }); render(); }
+    return;
+    if (coachChatOpen) {
+        if (target === 'today') return closeCoachChat();
+        coachChatOpen = false;
+        coachChatSession?.cancel();
+    }
+    tab = target; previewPlanId = ''; customWorkout = false; activeModal = ''; window.scrollTo({ top: 0, behavior: 'auto' }); render(); }
 function notify(msg) { flash(msg); }
 function openModal(s) { activeModal = s; render(); }
 function start({ session, plan }) { try {
@@ -2176,6 +2362,21 @@ window.addEventListener('click', (evt) => {
     }
     if (action === 'tab')
         return changeTab(b.dataset.tab || 'today');
+    if (action === 'coach-chat-open') return openCoachChat();
+    if (action === 'coach-chat-back' && coachChatOpen) return closeCoachChat();
+    if (action === 'coach-chat-quick' && coachChatOpen) {
+        if (b.dataset.intent === 'question') document.getElementById('coach-chat-input')?.focus();
+        else coachChatSession?.send(b.dataset.intent, localization.language);
+        return;
+    }
+    if (action === 'coach-chat-cancel' && coachChatOpen) return coachChatSession?.cancel();
+    if (action === 'coach-chat-clear' && coachChatOpen) {
+        coachChatDraft = '';
+        const input = document.getElementById('coach-chat-input');
+        if (input) input.value = '';
+        coachChatSession?.clear();
+        return;
+    }
     if (action === 'recovery')
         return openModal('recovery');
     if (action === 'local-coach-check-in' && localCoachModule && !state.active) {
@@ -2386,6 +2587,10 @@ window.addEventListener('click', (evt) => {
     }
 });
 window.addEventListener('input', evt => {
+    if (evt.target?.id === 'coach-chat-input' && coachChatOpen) {
+        coachChatDraft = evt.target.value;
+        return;
+    }
     if(evt.target?.id==='swap-search'){
       swapSearch=evt.target.value;
       const pos=evt.target.selectionStart;
@@ -2460,6 +2665,14 @@ window.addEventListener('submit', evt => {
     if (!form?.id)
         return;
     evt.preventDefault();
+    if (form.id === 'coach-chat-form') {
+        const input = form.elements.question;
+        if (coachChatOpen && coachChatSession?.send('question', localization.language, input.value)) {
+            coachChatDraft = '';
+            input.value = '';
+        }
+        return;
+    }
     if (form.id === 'local-coach-check-in-form') {
         const now = new Date(), day = localDate(now), observedAt = now.toISOString();
         if (form.dataset.day !== day) {
@@ -2559,14 +2772,44 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
       }catch(e){console.info('Offline-välimuisti ei käynnistynyt',e)}
     });
 }
-window.addEventListener('pageshow',()=>{ensureTrainingWeeks();refreshLocalCoach();setTimeout(()=>void autoSyncIfDue(),1500)});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){ensureTrainingWeeks();render();void autoSyncIfDue()}});
-window.addEventListener('online',()=>{void autoSyncIfDue(true)});
+window.addEventListener('pageshow',()=>{
+    ensureTrainingWeeks();
+    refreshLocalCoach();
+    refreshCoachChatLocal();
+    coachChatSession?.refresh();
+    updateCoachChatConversation();
+    setTimeout(()=>void autoSyncIfDue(),1500);
+});
+window.addEventListener('pagehide',()=>coachChatSession?.cancel());
+document.addEventListener('visibilitychange',()=>{
+    coachChatSession?.refresh();
+    if(document.visibilityState==='visible'){
+        ensureTrainingWeeks();
+        if (coachChatOpen) {
+            refreshCoachChatLocal();
+            updateCoachChatConversation();
+        } else render();
+        void autoSyncIfDue();
+    }
+});
+window.addEventListener('offline',()=>{
+    coachChatSession?.refresh();
+    updateCoachChatConversation();
+});
+window.addEventListener('online',()=>{
+    coachChatSession?.refresh();
+    if (coachChatOpen) loadCoachChat();
+    updateCoachChatConversation();
+    void autoSyncIfDue(true);
+});
 setInterval(()=>void autoSyncIfDue(),30*60e3);
 render();
 void import('./src/coach/today.mjs').then(module => {
     localCoachModule = typeof module.evaluateTodayCoach === 'function' && Number.isFinite(module.CHECK_IN_MAX_AGE_MS) ? module : null;
-}, () => { localCoachModule = null; }).then(refreshLocalCoach);
+}, () => { localCoachModule = null; }).then(() => {
+    refreshLocalCoach();
+    refreshCoachChatLocal();
+});
 void deviceReadyPromise.then(()=>{if(tab==='settings')render();void autoSyncIfDue(true)});
 if(new URLSearchParams(location.search).has('oura')){
   const status=new URLSearchParams(location.search).get('oura');
