@@ -323,12 +323,15 @@ const __i18n = (() => {
             chatConversation: 'Conversation', chatEmpty: 'Choose a quick action or type a question.',
             chatYou: 'You', chatProposal: 'Read-only test proposal',
             chatProposalScope: 'Your workout stays as shown in Today.',
+            chatDecisionInLocal: 'See Local assessment for today’s training decision.',
             'chatStatus-idle': '', 'chatStatus-loading': 'Preparing a test response…',
             'chatStatus-answered': 'Test response ready.', 'chatStatus-offline': 'You’re offline. You can read this session’s conversation.',
             'chatStatus-cancelled': 'Request cancelled.', 'chatStatus-timeout': 'The test response took too long. Try again.',
             'chatStatus-invalid': 'The test response was invalid. Try again.',
             'chatStatus-error': 'The test request failed. Try again.',
-            'chatStatus-stale': 'The local day changed. Send a new request.',
+            'chatStatus-stale': 'The day, workout or check-in changed. Send a new request.',
+            'chatStatus-conflict': 'The response disagreed with the Local assessment. Follow the Local assessment.',
+            'chatStatus-local-unavailable': 'The Local assessment is unavailable. You can still ask a general training question.',
             'chatStatus-starting': 'Loading test chat…', 'chatStatus-unavailable': 'Test chat is unavailable. Reload Stride to try again.',
             coachAssessingPlan: 'Planned workout under review', coachResult: 'Coach suggestion',
             coachLoading: 'Loading Local Coach…',
@@ -429,12 +432,15 @@ const __i18n = (() => {
             chatConversation: 'Keskustelu', chatEmpty: 'Valitse pikatoiminto tai kirjoita kysymys.',
             chatYou: 'Sinä', chatProposal: 'Vain luettava testiehdotus',
             chatProposalScope: 'Harjoitus säilyy Tänään-näkymässä esitetyssä muodossa.',
+            chatDecisionInLocal: 'Katso päivän treenipäätös Paikallinen arvio -osiosta.',
             'chatStatus-idle': '', 'chatStatus-loading': 'Muodostetaan testivastausta…',
             'chatStatus-answered': 'Testivastaus on valmis.', 'chatStatus-offline': 'Olet offline-tilassa. Voit lukea tämän istunnon keskustelua.',
             'chatStatus-cancelled': 'Pyyntö keskeytettiin.', 'chatStatus-timeout': 'Testivastaus kesti liian kauan. Yritä uudelleen.',
             'chatStatus-invalid': 'Testivastaus oli virheellinen. Yritä uudelleen.',
             'chatStatus-error': 'Testipyyntö epäonnistui. Yritä uudelleen.',
-            'chatStatus-stale': 'Vuorokausi vaihtui. Lähetä uusi pyyntö.',
+            'chatStatus-stale': 'Päivä, harjoitus tai check-in muuttui. Lähetä uusi pyyntö.',
+            'chatStatus-conflict': 'Vastaus oli ristiriidassa paikallisen arvion kanssa. Noudata paikallista arviota.',
+            'chatStatus-local-unavailable': 'Paikallinen arvio ei ole käytettävissä. Voit silti kysyä yleisestä harjoittelusta.',
             'chatStatus-starting': 'Ladataan testikeskustelua…', 'chatStatus-unavailable': 'Testikeskustelu ei ole käytettävissä. Kokeile lataamalla Stride uudelleen.',
             coachAssessingPlan: 'Arvioitava suunnitelma', coachResult: 'Coachin ehdotus',
             coachLoading: 'Paikallista Coachia ladataan…',
@@ -1634,10 +1640,7 @@ function localCoachResult(plan, now) {
     if (!plan) return `<p class="soft mt">${esc(translate('coachNoPlan'))}</p>`;
     let assessment;
     try {
-        assessment = localCoachModule.evaluateTodayCoach(state, {
-            now: now.toISOString(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-            checkIn: localCoachCheckIn, timeBudget: coachBudget, planId: plan.id
-        });
+        assessment = evaluateLocalCoach(plan, now);
     } catch {
         return `<p class="soft mt">${esc(translate('coachReviewFailed'))}</p>`;
     }
@@ -1645,12 +1648,7 @@ function localCoachResult(plan, now) {
     const confirmed = observations.some(item => item.id === 'today-symptoms');
     const safety = decision.safety === 'routine' && !confirmed ? 'unconfirmed' : decision.safety;
     const tone = decision.safety !== 'routine' ? 'coach-hold' : decision.action === 'ease' ? 'coach-adjust' : '';
-    let suggestion = '';
-    if (proposal?.type === 'shorten_session') {
-        suggestion = `${translate('coachProposalDuration')} · ${workoutMinutes(proposal.durationMinutes)}`;
-    } else if (proposal?.type === 'replace_with_easy') {
-        suggestion = `${translate('coachProposalWorkout')} · ${translate('coach-proposal-' + proposal.targetKind)}`;
-    }
+    const suggestion = coachProposalText(proposal);
     return `<div class="coach-insight mt ${tone}">
       <p class="soft mb">${esc(translate('coachAssessingPlan'))} · ${esc(plan.title)} · ${esc(workoutMinutes(plan.duration))}</p>
       <p class="eyebrow">${esc(translate('coachResult'))}</p>
@@ -1666,6 +1664,22 @@ function localCoachResult(plan, now) {
       ${confirmed ? `<p class="micro mt">${esc(translate('coachRecent'))} · ${esc(formatDateTime(localCoachCheckIn.observedAt))}</p>`
           : localCoachCheckIn ? `<p class="soft mt">${esc(translate('coachCheckInExpired'))}</p>` : ''}
     </div>`;
+}
+function localCoachOptions(now) {
+    return {
+        now: now.toISOString(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        checkIn: localCoachCheckIn, timeBudget: coachBudget
+    };
+}
+function evaluateLocalCoach(plan, now) {
+    return localCoachModule.evaluateTodayCoach(state, { ...localCoachOptions(now), planId: plan?.id });
+}
+function coachProposalText(proposal) {
+    if (proposal?.type === 'shorten_session')
+        return `${translate('coachProposalDuration')} · ${workoutMinutes(proposal.durationMinutes)}`;
+    if (proposal?.type === 'replace_with_easy')
+        return `${translate('coachProposalWorkout')} · ${translate('coach-proposal-' + proposal.targetKind)}`;
+    return '';
 }
 function localCoachCard(planned, day) {
     const plan = planned?.date === day ? planned : null;
@@ -1748,9 +1762,9 @@ function coachChatThread(turns) {
     return turns.length ? turns.map(turn => `<article class="coach-chat-turn">
       <h3>${esc(translate('chatYou'))}</h3>
       <p class="coach-chat-text">${esc(turn.text || translate('chatQuick-' + turn.intent))}</p>
-      ${turn.reply ? `<div class="coach-chat-reply">
+      ${turn.reply !== null ? `<div class="coach-chat-reply">
         ${pill(translate('chatTestReply'), 'warn')}
-        <p class="coach-chat-text" lang="${esc(turn.locale)}">${esc(turn.reply)}</p>
+        <p class="coach-chat-text" ${turn.intent === 'question' ? `lang="${esc(turn.locale)}"` : ''}>${esc(turn.intent === 'question' ? turn.reply : translate('chatDecisionInLocal'))}</p>
       </div>` : ''}
     </article>`).join('') : `<p class="soft mt">${esc(translate('chatEmpty'))}</p>`;
 }
@@ -1759,6 +1773,18 @@ function coachChatEnvironment() {
     const day = localDate(now);
     return { day, endOfDay: now.setHours(24, 0, 0, 0), online: navigator.onLine !== false,
         visible: document.visibilityState !== 'hidden' };
+}
+function coachChatAssessment() {
+    if (!localCoachModule) return null;
+    const now = new Date();
+    const day = localDate(now);
+    const suggested = coachRecommendation(state, day).plan;
+    const plan = suggested?.date === day ? suggested : null;
+    try {
+        return localCoachModule.evaluateChatAssessment(state, { ...localCoachOptions(now), plan, startBlock: workoutStartBlock(day) });
+    } catch {
+        return null;
+    }
 }
 function updateCoachChatConversation() {
     if (!coachChatOpen) return;
@@ -1774,7 +1800,7 @@ function updateCoachChatConversation() {
     form.querySelector('#coach-chat-status').textContent = translate('chatStatus-' + status);
     document.getElementById('coach-chat-thread').innerHTML = coachChatThread(snapshot?.turns ?? []);
     document.getElementById('coach-chat-proposal').hidden = !snapshot?.proposal;
-    document.getElementById('coach-chat-proposal-text').textContent = snapshot?.proposal ?? '';
+    document.getElementById('coach-chat-proposal-text').textContent = coachProposalText(snapshot?.proposal);
 }
 function refreshCoachChatLocal() {
     const result = document.getElementById('coach-chat-local-result');
@@ -1784,6 +1810,7 @@ function refreshCoachChatLocal() {
     const plan = state.active ? null : coachRecommendation(state, day).plan;
     result.innerHTML = localCoachResult(plan?.date === day ? plan : null, now);
     scheduleLocalCoachRefresh(now);
+    coachChatSession?.refresh();
 }
 function loadCoachChat() {
     if (coachChatSession || coachChatLoading || navigator.onLine === false) return;
@@ -1793,7 +1820,7 @@ function loadCoachChat() {
     void Promise.all([import('./src/coach/chat-session.mjs'), import('./src/coach/chat-mock.mjs')])
         .then(([{ createChatSession }, { syntheticChatTransport }]) => {
             coachChatSession = createChatSession({ transport: syntheticChatTransport,
-                environment: coachChatEnvironment, onChange: updateCoachChatConversation });
+                environment: coachChatEnvironment, localAssessment: coachChatAssessment, onChange: updateCoachChatConversation });
         }).catch(() => { coachChatSession = null; }).finally(() => {
             coachChatLoading = false;
             updateCoachChatConversation();

@@ -1,27 +1,6 @@
-export const CHAT_VERSION = 1;
-export const CHAT_TEXT_LIMIT = 500;
-const intents = ['today', 'question', 'adapt'];
-const locales = ['fi', 'en'];
-const fields = (value, keys) => value !== null && typeof value === 'object' && !Array.isArray(value)
-  && Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
-const textWithin = (value, limit) => typeof value === 'string' && value.length <= limit && value.trim().length > 0;
+import { CHAT_INTENTS, CHAT_LOCALES, CHAT_VERSION, checkChatReply, isChatRequest, sameDecision, sameProposal } from './chat-contract.mjs';
 
-export function isChatRequest(request) {
-  return fields(request, ['version', 'requestId', 'intent', 'locale', 'text'])
-    && request.version === CHAT_VERSION && textWithin(request.requestId, 64)
-    && intents.includes(request.intent) && locales.includes(request.locale)
-    && (request.text === '' ? request.intent !== 'question' : textWithin(request.text, CHAT_TEXT_LIMIT));
-}
-
-export function isChatReply(reply, requestId) {
-  return fields(reply, ['version', 'requestId', 'source', 'text', 'proposal'])
-    && reply.version === CHAT_VERSION && reply.requestId === requestId && reply.source === 'synthetic'
-    && textWithin(reply.text, 1600)
-    && (reply.proposal === null || (fields(reply.proposal, ['kind', 'text'])
-      && reply.proposal.kind === 'read_only' && textWithin(reply.proposal.text, 700)));
-}
-
-export function createChatSession({ transport, environment, onChange, now = Date.now,
+export function createChatSession({ transport, environment, localAssessment = () => null, onChange, now = Date.now,
   timeoutMs = 8000, proposalAgeMs = 5 * 60_000 }) {
   let nextId = 0;
   let turns = [];
@@ -30,19 +9,32 @@ export function createChatSession({ transport, environment, onChange, now = Date
   let proposalTimer;
   let status = 'idle';
 
+  function currentAssessment(binding, env) {
+    const requested = binding.request.assessment;
+    if (requested === null) return true;
+    if (requested.decision.day !== env.day) return false;
+    const current = localAssessment();
+    return current !== null && current.revision === binding.revision && sameDecision(current.decision, requested.decision)
+      && (binding.request.intent !== CHAT_INTENTS.adapt || sameProposal(current.allowedProposal, requested.allowedProposal));
+  }
+
   function refresh() {
     const env = environment();
     if (env.online && status === 'offline') {
       status = 'idle';
       onChange();
     }
-    if (proposal && (!env.online || proposal.day !== env.day || now() >= proposal.expiresAt)) {
-      clearProposal();
-      onChange();
+    if (proposal) {
+      const expired = !env.online || now() >= proposal.expiresAt;
+      if (expired || !currentAssessment(proposal, env)) {
+        clearProposal();
+        if (!expired) status = 'stale';
+        onChange();
+      }
     }
     if (!pending) return;
     if (!env.online) finish('offline');
-    else if (pending.day !== env.day) finish('stale');
+    else if (!currentAssessment(pending, env)) finish('stale');
     else if (now() >= pending.deadline) finish('timeout');
     else if (!env.visible) finish('cancelled');
   }
@@ -60,10 +52,11 @@ export function createChatSession({ transport, environment, onChange, now = Date
     if (!reply) {
       job.controller.abort();
     } else {
-      job.turn.reply = reply.text;
-      if (reply.proposal) {
+      // A daily answer is rendered from the local decision, never the adapter's prose.
+      job.turn.reply = job.request.assessment === null ? reply.answer : '';
+      if (reply.proposedAction) {
         const expiresAt = Math.min(now() + proposalAgeMs, environment().endOfDay);
-        proposal = { day: job.day, expiresAt, text: reply.proposal.text };
+        proposal = { request: job.request, revision: job.revision, expiresAt, value: job.request.assessment.allowedProposal };
         proposalTimer = setTimeout(() => {
           clearProposal();
           onChange();
@@ -77,14 +70,27 @@ export function createChatSession({ transport, environment, onChange, now = Date
     refresh();
     const env = environment();
     if (pending || !env.online || !env.visible || typeof text !== 'string') return false;
-    const request = Object.freeze({ version: CHAT_VERSION, requestId: String(++nextId), intent, locale, text: text.trim() });
+    const needsAssessment = intent === 'today' || intent === 'adapt';
+    const local = needsAssessment ? localAssessment() : null;
+    if (needsAssessment && (!local || local.decision.day !== env.day)) {
+      clearProposal();
+      status = 'local-unavailable';
+      onChange();
+      return false;
+    }
+    const assessment = local && Object.freeze({
+      decision: Object.freeze({ ...local.decision }),
+      allowedProposal: intent === 'adapt' && local.allowedProposal ? Object.freeze({ ...local.allowedProposal }) : null
+    });
+    const request = Object.freeze({ schemaVersion: CHAT_VERSION, requestId: String(++nextId),
+      intent: CHAT_INTENTS[intent], locale: CHAT_LOCALES[locale], message: text.trim(), assessment });
     if (!isChatRequest(request)) return false;
-    const turn = { intent, locale, text: request.text, reply: null };
+    const turn = { intent, locale, text: request.message, reply: null };
     turns = [...turns.slice(-11), turn];
     clearProposal();
     const controller = new AbortController();
     const deadline = now() + timeoutMs;
-    const job = { controller, day: env.day, deadline, turn };
+    const job = { controller, request, revision: local?.revision, deadline, turn };
     job.timer = setTimeout(() => {
       refresh();
       if (pending === job) finish('timeout');
@@ -98,8 +104,9 @@ export function createChatSession({ transport, environment, onChange, now = Date
       if (pending !== job) return;
       refresh();
       if (pending === job) {
-        if (isChatReply(reply, request.requestId)) finish('answered', reply);
-        else finish('invalid');
+        const rejection = checkChatReply(reply, request);
+        if (rejection) finish(rejection);
+        else finish('answered', reply);
       }
     }).catch(() => {
       if (pending !== job) return;
@@ -123,9 +130,9 @@ export function createChatSession({ transport, environment, onChange, now = Date
     },
     snapshot() {
       const env = environment();
-      const current = proposal && env.online && proposal.day === env.day && now() < proposal.expiresAt;
+      const current = proposal && env.online && now() < proposal.expiresAt && currentAssessment(proposal, env);
       return { status: env.online ? status : 'offline', turns: turns.map(turn => ({ ...turn })),
-        proposal: current ? proposal.text : null };
+        proposal: current ? { ...proposal.value } : null };
     }
   };
 }

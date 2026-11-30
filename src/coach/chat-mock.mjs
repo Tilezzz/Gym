@@ -1,17 +1,15 @@
-import { CHAT_VERSION, isChatRequest } from './chat-session.mjs';
+import { CHAT_VERSION, isChatRequest } from './chat-contract.mjs';
 
 const fixtures = {
-  fi: {
-    today: { text: 'Tässä testissä päivän harjoitus on esimerkkilenkki. Näet oman päivän arvion erillisessä Paikallinen arvio -osiossa.', proposal: null },
-    question: { text: 'Tämä on kiinteä esimerkkivastaus. Kevyessä peruskestävyystreenissä puhuminen onnistuu yleensä kokonaisilla lauseilla.', proposal: null },
-    adapt: { text: 'Alla on kuvitteellisen harjoituksen kevennysehdotus käyttöliittymän kokeiluun.',
-      proposal: { kind: 'read_only', text: 'Esimerkki · 30 minuutin lenkin tilalle 20 minuuttia rauhallista kävelyä.' } }
+  'fi-FI': {
+    daily_decision: 'Testipyyntö päivälle vastaanotettu.',
+    training_question: 'Tämä on kiinteä esimerkkivastaus. Kevyessä peruskestävyystreenissä puhuminen onnistuu yleensä kokonaisilla lauseilla.',
+    adapt_session: 'Testipyyntö mukautukselle vastaanotettu.'
   },
-  en: {
-    today: { text: 'Today’s fictional workout is an example run. Open Local assessment to see the separate assessment for your day.', proposal: null },
-    question: { text: 'This is a fixed example response. During easy endurance training you can usually speak in full sentences.', proposal: null },
-    adapt: { text: 'Here is a lighter version of a fictional workout for testing the interface.',
-      proposal: { kind: 'read_only', text: 'Example · replace a 30-minute run with a 20-minute easy walk.' } }
+  'en-GB': {
+    daily_decision: 'Daily test request received.',
+    training_question: 'This is a fixed example response. During easy endurance training you can usually speak in full sentences.',
+    adapt_session: 'Adaptation test request received.'
   }
 };
 
@@ -30,8 +28,9 @@ export const syntheticChatTransport = {
       }
       signal.addEventListener('abort', abort, { once: true });
     });
-    const fixture = fixtures[request.locale][request.intent];
-    return { version: CHAT_VERSION, requestId: request.requestId, source: 'synthetic',
-      text: fixture.text, proposal: fixture.proposal && { ...fixture.proposal } };
+    const { requestId, intent, locale, assessment } = request;
+    return { schemaVersion: CHAT_VERSION, requestId, intent, locale, source: 'synthetic',
+      answer: fixtures[locale][intent], decision: assessment ? { ...assessment.decision } : null,
+      proposedAction: assessment?.allowedProposal ? { ...assessment.allowedProposal } : null };
   }
 };
