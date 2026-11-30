@@ -49,6 +49,22 @@ export function evaluateTodayCoach(state, { now, timezone, checkIn, timeBudget, 
   const proposal = decision.proposal && validateProposal(decision.proposal, context, now).length === 0
     ? decision.proposal
     : null;
-  return { decision, plan, proposal, questionKeys: questionKeys(decision),
+  const symptomRevision = context.evidence.filter(e => e.metric === 'symptoms' && e.day === day)
+    .map(({ id, value, observedAt, freshness }) => [id, value, observedAt, freshness]);
+  return { day, decision, plan, proposal, symptomRevision, questionKeys: questionKeys(decision),
     observations: context.evidence.filter(e => e.freshness === 'fresh') };
+}
+
+/** Builds a bounded chat assessment and a separate local-only revision. */
+export function evaluateChatAssessment(state, { plan, startBlock, ...options }) {
+  const assessment = evaluateTodayCoach(state, { ...options, planId: plan?.id });
+  const { day, symptomRevision } = assessment;
+  const { ruleVersion, action, safety } = assessment.decision;
+  return {
+    decision: { day, planRef: assessment.plan?.ref ?? null, ruleVersion, action, safety },
+    allowedProposal: safety === 'routine' && action === 'ease' && !startBlock ? assessment.proposal : null,
+    revision: JSON.stringify([plan?.id, plan?.date, plan?.kind, plan?.sport, plan?.duration, plan?.status,
+      plan?.locked, plan?.title, plan?.priority, options.timeBudget?.day === day ? options.timeBudget.minutes : null,
+      symptomRevision, startBlock || null])
+  };
 }

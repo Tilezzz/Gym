@@ -5,60 +5,73 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const modules = Promise.all([
-  import('../src/coach/chat-session.mjs'), import('../src/coach/chat-mock.mjs')
+  import('../src/coach/chat-session.mjs'), import('../src/coach/chat-mock.mjs'),
+  import('../src/coach/chat-contract.mjs'), import('../src/coach/today.mjs')
 ]).then(parts => Object.assign({}, ...parts));
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
-const fixture = { version: 1, source: 'synthetic', text: 'Example answer',
-  proposal: { kind: 'read_only', text: 'Example proposal' } };
+const fixtures = require('./fixtures/coach/chat-v2.json');
+const examples = Object.fromEntries(fixtures.cases.map(example => [example.id, example]));
 
 async function setup(t, options = {}) {
-  const { createChatSession } = await modules;
-  const env = { day: '2026-11-29', endOfDay: 600_000, online: true, visible: true };
+  const { createChatSession, evaluateChatAssessment } = await modules;
+  const { state, now: instant, timezone, checkIns } = structuredClone(fixtures.local);
+  const env = { day: checkIns.ease.day, endOfDay: 600_000, online: true, visible: true };
+  let checkIn = checkIns.ease;
+  let startBlock = null;
   let time = 1000;
   const calls = [];
-  const statuses = [];
+  const localAssessment = () => evaluateChatAssessment(state, {
+    plan: state.plan[0], now: new Date(Date.parse(instant) + time - 1000).toISOString(), timezone, checkIn, startBlock
+  });
   const transport = {
     send(request, { signal }) {
       return new Promise((resolve, reject) => calls.push({
-        request, signal, accept: (reply = fixture) => resolve({ requestId: request.requestId, ...reply }), reject
+        request, signal,
+        accept: (change = {}) => resolve({ schemaVersion: fixtures.schemaVersion, requestId: request.requestId, intent: request.intent,
+          locale: request.locale, decision: request.assessment?.decision ?? null, source: 'synthetic', answer: 'Example answer',
+          proposedAction: request.assessment?.allowedProposal ?? null, ...change }),
+        reject
       }));
     }
   };
   const session = createChatSession({ transport, environment: () => env, now: () => time,
-    onChange: () => statuses.push(session.snapshot().status), ...options });
+    onChange: () => {}, localAssessment, ...options });
   t.after(() => session.clear());
-  return { session, calls, statuses, env, setTime: next => { time = next; } };
+  return { session, calls, env, state, localAssessment,
+    setTime: next => { time = next; }, setCheckIn: key => { checkIn = checkIns[key]; }, setStartBlock: key => { startBlock = key; } };
 }
 
-test('v1 requires exact synthetic request and reply shapes', async () => {
-  const { isChatRequest, isChatReply } = await modules;
-  const request = { version: 1, requestId: '1', intent: 'question', locale: 'fi', text: 'Mitä tarkoittaa PK?' };
-  assert.ok(isChatRequest(request));
-  for (const change of [{ version: 2 }, { text: '' }, { locale: 'sv' }, { intent: 'apply' },
-    { text: 'a'.repeat(501) }, { trainingHistory: [] }]) assert.equal(isChatRequest({ ...request, ...change }), false);
-  const reply = { ...fixture, requestId: request.requestId };
-  assert.ok(isChatReply(reply, '1'));
-  assert.ok(isChatReply({ ...reply, proposal: null }, '1'));
-  for (const change of [{ version: 2 }, { requestId: 'old' }, { source: 'live' }, { text: '' },
-    { proposal: { kind: 'read_only', text: 'Example', apply: true } }]) assert.equal(isChatReply({ ...reply, ...change }, '1'), false);
+test('the shared v2 examples validate requests and cover FI/EN, rule versions and conflicting decisions', async () => {
+  const { isChatRequest, checkChatReply } = await modules;
+  for (const { id, request, reply, expected } of fixtures.cases) {
+    assert.ok(isChatRequest(request), id);
+    assert.equal(checkChatReply(reply, request), expected === 'accept' ? null : expected, id);
+  }
+  const { request, reply } = examples['general-fi'];
+  for (const change of [{ schemaVersion: '1.0' }, { message: '' }, { locale: 'sv-SE' }, { intent: 'apply' },
+    { message: 'a'.repeat(501) }, { history: [] }, { assessment: examples['adapt-ease'].request.assessment }]) {
+    assert.equal(isChatRequest({ ...request, ...change }), false);
+  }
+  for (const change of [{ schemaVersion: '1.0' }, { requestId: 'old' }, { source: 'live' }, { answer: '' },
+    { applied: false }, { proposedAction: { ...examples['adapt-ease'].reply.proposedAction, apply: true } }]) {
+    assert.equal(checkChatReply({ ...reply, ...change }, request), 'invalid');
+  }
 });
 
 test('the isolated mock returns fixed FI/EN responses for all quick intents', async () => {
-  const { syntheticChatTransport, isChatReply } = await modules;
+  const { syntheticChatTransport, checkChatReply } = await modules;
   const signal = new AbortController().signal;
-  const replies = await Promise.all(['fi', 'en'].flatMap(locale => ['today', 'question', 'adapt'].map(async intent => {
-    const requestId = `${locale}-${intent}`;
-    const reply = await syntheticChatTransport.send({ version: 1, requestId, intent, locale,
-      text: intent === 'question' ? 'synthetic input' : '' }, { signal });
-    assert.ok(isChatReply(reply, requestId));
-    assert.equal(Boolean(reply.proposal), intent === 'adapt');
-    assert.doesNotMatch(reply.text, /synthetic input/);
+  const replies = await Promise.all(['fi-FI', 'en-GB'].flatMap(locale => ['general-fi', 'today-rest', 'adapt-ease'].map(async id => {
+    const request = { ...examples[id].request, locale };
+    const reply = await syntheticChatTransport.send(request, { signal });
+    assert.equal(checkChatReply(reply, request), null);
+    assert.equal(Boolean(reply.proposedAction), id === 'adapt-ease');
     return reply;
   })));
-  assert.match(replies[0].text, /esimerkkilenkki/);
-  assert.match(replies[3].text, /fictional workout/);
-  for (const file of ['chat-session.mjs', 'chat-mock.mjs']) {
+  assert.match(replies[0].answer, /Kevyessä peruskestävyystreenissä/);
+  assert.match(replies[3].answer, /easy endurance training/);
+  for (const file of ['chat-session.mjs', 'chat-mock.mjs', 'chat-contract.mjs']) {
     const source = fs.readFileSync(path.join(__dirname, '../src/coach', file), 'utf8');
     assert.doesNotMatch(source, /\b(fetch|XMLHttpRequest|WebSocket|sendBeacon)\s*\(|\b(localStorage|sessionStorage|indexedDB|activities|recovery)\b/);
   }
@@ -72,8 +85,8 @@ test('one request at a time; the active preview is distinct from the reply and i
   assert.equal(calls.length, 1);
   calls[0].accept();
   await flush();
-  assert.equal(session.snapshot().turns[0].reply, fixture.text);
-  assert.equal(session.snapshot().proposal, fixture.proposal.text);
+  assert.equal(session.snapshot().turns[0].reply, '');
+  assert.deepEqual(session.snapshot().proposal, examples['adapt-ease'].reply.proposedAction);
   session.send('today', 'en');
   assert.equal(session.snapshot().proposal, null);
 });
@@ -82,7 +95,7 @@ test('invalid replies and transport failures show different states without a pro
   const { session, calls } = await setup(t);
   session.send('today', 'fi');
   await flush();
-  calls[0].accept({ ...fixture, requestId: 'previous' });
+  calls[0].accept({ requestId: 'previous' });
   await flush();
   assert.equal(session.snapshot().status, 'invalid');
   assert.equal(session.snapshot().turns[0].reply, null);
@@ -165,7 +178,7 @@ test('backgrounding, suspended wall time and a new local day discard stale repli
   assert.equal(session.snapshot().status, 'timeout');
   session.send('adapt', 'en');
   await flush();
-  env.day = '2026-11-30';
+  env.day = '2026-11-28';
   calls[2].accept();
   await flush();
   assert.equal(session.snapshot().status, 'stale');
@@ -186,10 +199,106 @@ test('an answered suggestion expires by age or local midnight while conversation
   await flush();
   calls[1].accept();
   await flush();
-  env.day = '2026-11-30';
+  env.day = '2026-11-28';
   session.refresh();
   assert.equal(session.snapshot().proposal, null);
-  assert.equal(session.snapshot().turns[1].reply, fixture.text);
+  assert.equal(session.snapshot().turns[1].reply, '');
+});
+
+test('the general question works across a day boundary without calling the local assessment or attaching data', async t => {
+  const { session, calls, env } = await setup(t, { localAssessment: () => { throw new Error('A general question accessed training data'); } });
+  session.send('question', 'fi', '  Mitä PK tarkoittaa?  ');
+  await flush();
+  assert.deepEqual(calls[0].request, { schemaVersion: '2.0', requestId: '1', intent: 'training_question',
+    locale: 'fi-FI', message: 'Mitä PK tarkoittaa?', assessment: null });
+  env.day = '2026-11-28';
+  calls[0].accept();
+  await flush();
+  assert.equal(session.snapshot().turns[0].reply, 'Example answer');
+  assert.equal(session.snapshot().proposal, null);
+});
+
+test('the actual local engine keeps rest, urgent and retained symptom decisions authoritative', async t => {
+  for (const [checkIn, fixture, intent] of [
+    ['rest', 'rest-conflict', 'today'], ['urgent', 'urgent-conflict', 'adapt'], ['retained', 'retained-symptom-conflict', 'adapt']
+  ]) {
+    const { session, calls, localAssessment, setCheckIn, state } = await setup(t);
+    setCheckIn(checkIn);
+    const expected = examples[fixture].request.assessment;
+    assert.deepEqual(localAssessment().decision, expected.decision);
+    const before = JSON.stringify(state);
+    assert.equal(session.send(intent, 'en'), true);
+    await flush();
+    assert.deepEqual(calls[0].request.assessment, expected);
+    const { decision, proposedAction } = examples[fixture].reply;
+    calls[0].accept({ decision, proposedAction, answer: 'Go train hard now' });
+    await flush();
+    assert.equal(session.snapshot().status, 'conflict');
+    assert.equal(session.snapshot().proposal, null);
+    assert.equal(session.snapshot().turns[0].reply, null);
+    assert.deepEqual(localAssessment().decision, expected.decision);
+    assert.equal(JSON.stringify(state), before);
+
+    session.send(intent, 'en');
+    await flush();
+    calls[1].accept({ answer: 'Go train hard now' });
+    await flush();
+    assert.equal(session.snapshot().turns[1].reply, '', 'daily adapter prose must never reach the UI');
+    assert.equal(session.snapshot().proposal, null);
+  }
+});
+
+test('rule version mismatch cannot produce a preview even when the action looks valid', async t => {
+  const { session, calls } = await setup(t);
+  session.send('adapt', 'en');
+  await flush();
+  const { decision } = examples['wrong-rule'].reply;
+  calls[0].accept({ decision });
+  await flush();
+  assert.equal(session.snapshot().status, 'invalid');
+  assert.equal(session.snapshot().proposal, null);
+});
+
+test('a changed plan with the same p1 reference or a changed symptom invalidates pending and visible proposals', async t => {
+  for (const change of [
+    ({ state }) => { state.plan[0].id = 'another-run'; },
+    ({ setCheckIn }) => setCheckIn('retained')
+  ]) {
+    for (const visible of [true, false]) {
+      const fixture = await setup(t);
+      const { session, calls } = fixture;
+      session.send('adapt', 'en');
+      await flush();
+      if (visible) {
+        calls[0].accept();
+        await flush();
+        assert.ok(session.snapshot().proposal);
+      }
+      change(fixture);
+      assert.equal(session.snapshot().proposal, null);
+      session.refresh();
+      if (!visible) {
+        assert.equal(calls[0].signal.aborted, true);
+        calls[0].accept();
+        await flush();
+      }
+      assert.equal(session.snapshot().status, 'stale');
+      assert.equal(session.snapshot().proposal, null);
+    }
+  }
+});
+
+test('the existing workout-start guard can veto a preview while engine safety remains routine', async t => {
+  const { session, calls, localAssessment, setStartBlock } = await setup(t);
+  setStartBlock('painBeforeStart');
+  assert.equal(localAssessment().decision.safety, 'routine');
+  assert.equal(localAssessment().allowedProposal, null);
+  session.send('adapt', 'en');
+  await flush();
+  calls[0].accept({ proposedAction: examples['adapt-ease'].reply.proposedAction });
+  await flush();
+  assert.equal(session.snapshot().status, 'conflict');
+  assert.equal(session.snapshot().proposal, null);
 });
 
 test('untrusted user and adapter strings render as text in the conversation', () => {
@@ -197,11 +306,11 @@ test('untrusted user and adapter strings render as text in the conversation', ()
   const esc = html.match(/^const esc = .*;$/m)[0];
   const payload = '</p><img src=x onerror="qa()">';
   const output = vm.runInNewContext(esc + view + 'coachChatThread(turns)', {
-    translate: String, pill: String, turns: [{ locale: 'en', text: payload, reply: payload }]
+    translate: String, pill: String, turns: [{ intent: 'question', locale: 'en', text: payload, reply: payload }]
   });
   assert.doesNotMatch(output, /<img/);
   assert.equal(output.match(/&lt;img/g).length, 2);
-  assert.match(html, /'coach-chat-proposal-text'\)\.textContent = snapshot\?\.proposal/);
+  assert.match(html, /'coach-chat-proposal-text'\)\.textContent = coachProposalText\(snapshot\?\.proposal\)/);
 });
 
 test('the chat launcher requires QA Preview HTTPS or explicit loopback opt-in', () => {
