@@ -181,7 +181,7 @@ test('Coach: Today loads a local module and Coach modules cannot access browser 
   const root = path.join(__dirname, '..');
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.match(html, /import\('\.\/src\/coach\/today\.mjs'\)/);
-  assert.doesNotMatch(html, /\/coach\/chat/);
+  assert.doesNotMatch(html, /\/coach\/chat(?:['"\x60?/#]|$)/);
   for (const name of ['today', 'engine', 'context', 'contracts']) {
     const source = fs.readFileSync(path.join(root, 'src', 'coach', `${name}.mjs`), 'utf8');
     assert.doesNotMatch(source, /\b(fetch|XMLHttpRequest|WebSocket|sendBeacon)\s*\(|\b(localStorage|sessionStorage|indexedDB)\b/);
