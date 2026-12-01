@@ -1666,7 +1666,7 @@ function nav() {
         `<button data-action="tab" data-tab="${key}" class="${tab === key ? 'active' : ''}" aria-current="${tab === key ? 'page' : 'false'}"><span class="symbol" aria-hidden="true">${icon}</span><span>${esc(translate(key))}</span></button>`).join('')}</div></nav>`;
 }
 function header() { return `<header class="top"><div class="brand"><div class="brand-icon"><img src="symbol.svg" alt="" width="39" height="39"></div><div><strong>STRIDE</strong><span>HYBRID TRAINING SYSTEM · 6.6.0</span></div></div><div class="top-right"><div class="meta-date">${esc(formatDate(new Date(), { day: 'numeric', month: 'short' }))}<br><span style="color:#cdd6d6">${esc(formatDate(new Date(), { weekday: 'long' }))}</span></div><div class="avatar">HYB</div></div></header>`; }
-function localCoachResult(plan, now) {
+function localCoachResult(plan, now, showProposal = true) {
     if (!localCoachModule) {
         const key = localCoachModule === null ? 'coachUnavailable' : 'coachLoading';
         return `<p class="soft mt">${esc(translate(key))}</p>`;
@@ -1682,7 +1682,7 @@ function localCoachResult(plan, now) {
     const confirmed = observations.some(item => item.id === 'today-symptoms');
     const safety = decision.safety === 'routine' && !confirmed ? 'unconfirmed' : decision.safety;
     const tone = decision.safety !== 'routine' ? 'coach-hold' : decision.action === 'ease' ? 'coach-adjust' : '';
-    const suggestion = coachProposalText(proposal);
+    const suggestion = showProposal ? coachProposalText(proposal) : '';
     return `<div class="coach-insight mt ${tone}">
       <p class="soft mb">${esc(translate('coachAssessingPlan'))} · ${esc(plan.title)} · ${esc(workoutMinutes(plan.duration))}</p>
       <p class="eyebrow">${esc(translate('coachResult'))}</p>
@@ -1855,6 +1855,13 @@ function updateCoachChatConversation() {
     form.querySelector('#coach-chat-cancel').disabled = !loading;
     document.querySelectorAll('[data-action="coach-chat-quick"]').forEach(button => { button.disabled = blocked; });
     const feedback = form.querySelector('#coach-chat-status');
+    const latest = snapshot?.turns.at(-1);
+    if (feedback.dataset.status !== status && latest && latest.intent !== 'question'
+        && ['needs-consent', 'limited-consent', 'missing-device'].includes(status)) {
+        const local = document.querySelector('.coach-chat-local');
+        if (local) local.open = true;
+    }
+    feedback.dataset.status = status;
     feedback.textContent = translate('chatStatus-' + status);
     feedback.classList.toggle('warning', status.startsWith('server-'));
     document.getElementById('coach-chat-thread').innerHTML = coachChatThread(snapshot?.turns ?? []);
@@ -1867,7 +1874,7 @@ function refreshCoachChatLocal() {
     const now = new Date();
     const day = localDate(now);
     const plan = state.active ? null : coachRecommendation(state, day).plan;
-    result.innerHTML = localCoachResult(plan?.date === day ? plan : null, now);
+    result.innerHTML = localCoachResult(plan?.date === day ? plan : null, now, !coachWireEnabled);
     scheduleLocalCoachRefresh(now);
     coachChatSession?.refresh();
 }

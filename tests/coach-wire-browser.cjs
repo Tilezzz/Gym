@@ -170,6 +170,7 @@ function verifyWire(call) {
     await quick(p, 'adapt').click();
     await status(p, /Suostumus ei kata/);
     assert.equal(fi.sent.length, 0);
+    await p.locator('#coach-chat-local-result').getByText('Harkitse kevennystä').waitFor();
     await ask(p, 'Mitä PK tarkoittaa?');
     await p.locator('#coach-chat-thread').getByText('Synteettinen staging-vastaus.').waitFor();
     assert.equal(fi.sent.length, 1);
@@ -254,6 +255,8 @@ function verifyWire(call) {
     await quick(e, 'adapt').click();
     await status(e, /requires a new assessment/);
     assert.equal(await proposal(e).isVisible(), false);
+    await e.locator('.coach-chat-local summary').click();
+    assert.doesNotMatch(await e.locator('#coach-chat-local-result').innerText(), /Suggested duration|20 min/);
     verifyWire(edge.sent[0]);
     assert.equal(edge.sent[0].body.assessment.decision.action, 'ease');
     assert.equal(edge.sent[0].result.decision.action, 'ask');
