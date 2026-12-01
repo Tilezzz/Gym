@@ -1,12 +1,13 @@
 import { CHAT_INTENTS, CHAT_LOCALES, CHAT_VERSION, checkChatReply, isChatRequest, sameDecision, sameProposal } from './chat-contract.mjs';
 
-export function createChatSession({ transport, environment, localAssessment = () => null, onChange, now = Date.now,
+export function createChatSession({ transport, signedTransport, environment, localAssessment = () => null, onChange, now = Date.now,
   timeoutMs = 8000, proposalAgeMs = 5 * 60_000 }) {
   let nextId = 0;
   let turns = [];
   let pending = null;
   let proposal = null;
   let proposalTimer;
+  let noticeBinding = null;
   let status = 'idle';
 
   function currentAssessment(binding, env) {
@@ -32,6 +33,11 @@ export function createChatSession({ transport, environment, localAssessment = ()
         onChange();
       }
     }
+    if (noticeBinding && !currentAssessment(noticeBinding, env)) {
+      noticeBinding = null;
+      status = 'stale';
+      onChange();
+    }
     if (!pending) return;
     if (!env.online) finish('offline');
     else if (!currentAssessment(pending, env)) finish('stale');
@@ -49,6 +55,7 @@ export function createChatSession({ transport, environment, localAssessment = ()
     pending = null;
     clearTimeout(job.timer);
     status = next;
+    if (next.startsWith('server-')) noticeBinding = { request: job.request, revision: job.revision };
     if (!reply) {
       job.controller.abort();
     } else {
@@ -70,6 +77,7 @@ export function createChatSession({ transport, environment, localAssessment = ()
     refresh();
     const env = environment();
     if (pending || !env.online || !env.visible || typeof text !== 'string') return false;
+    noticeBinding = null;
     const needsAssessment = intent === 'today' || intent === 'adapt';
     const local = needsAssessment ? localAssessment() : null;
     if (needsAssessment && (!local || local.decision.day !== env.day)) {
@@ -99,11 +107,17 @@ export function createChatSession({ transport, environment, localAssessment = ()
     status = 'loading';
     onChange();
     void Promise.resolve().then(() => {
-      if (pending === job) return transport.send(request, { signal: controller.signal });
-    }).then(reply => {
+      if (pending !== job) return;
+      return signedTransport
+        ? signedTransport.send(request, { context: local?.context ?? null, signal: controller.signal,
+            isCurrent: () => currentAssessment(job, environment()) })
+        : Promise.resolve(transport.send(request, { signal: controller.signal })).then(reply => ({ reply }));
+    }).then(outcome => {
       if (pending !== job) return;
       refresh();
       if (pending === job) {
+        const { status, reply } = outcome;
+        if (status) return finish(status);
         const rejection = checkChatReply(reply, request);
         if (rejection) finish(rejection);
         else finish('answered', reply);
@@ -121,6 +135,8 @@ export function createChatSession({ transport, environment, localAssessment = ()
     cancel() { if (pending) finish('cancelled'); },
     clear() {
       turns = [];
+      noticeBinding = null;
+      signedTransport?.reset();
       clearProposal();
       if (pending) finish('idle');
       else {
@@ -131,7 +147,8 @@ export function createChatSession({ transport, environment, localAssessment = ()
     snapshot() {
       const env = environment();
       const current = proposal && env.online && now() < proposal.expiresAt && currentAssessment(proposal, env);
-      return { status: env.online ? status : 'offline', turns: turns.map(turn => ({ ...turn })),
+      const currentStatus = noticeBinding && !currentAssessment(noticeBinding, env) ? 'stale' : status;
+      return { status: env.online ? currentStatus : 'offline', turns: turns.map(turn => ({ ...turn })),
         proposal: current ? { ...proposal.value } : null };
     }
   };

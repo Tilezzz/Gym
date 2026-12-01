@@ -1,0 +1,183 @@
+{
+  "schemaVersion": "2.0",
+  "now": "2026-11-27T09:00:00Z",
+  "appOrigin": "https://coach-b3.stride-66-qa.pages.dev",
+  "apiOrigin": "https://coach-b3-api.stride.invalid",
+  "cases": [
+    {
+      "id": "general-fi",
+      "request": {
+        "schemaVersion": "2.0",
+        "requestId": "00000000-0000-4000-8000-000000000001",
+        "intent": "training_question",
+        "locale": "fi-FI",
+        "message": "Mitä kevyt peruskestävyys tarkoittaa?",
+        "assessment": null,
+        "sessionId": "00000000-0000-4000-8000-000000000099",
+        "timezone": "America/Los_Angeles",
+        "history": [],
+        "consent": {"version":"coach-privacy-1","provider":"mock","scopes":["chat"],"confirmedAt":"2026-11-27T09:00:00.000Z"},
+        "contextVersion": null,
+        "context": null
+      },
+      "status": 200,
+      "response": {
+        "schemaVersion": "2.0",
+        "requestId": "00000000-0000-4000-8000-000000000001",
+        "intent": "training_question",
+        "locale": "fi-FI",
+        "contextVersion": null,
+        "decision": null,
+        "decisionMatches": null,
+        "reply": {"answer":"Synteettinen staging-vastaus.","evidenceIds":[],"proposedAction":null,"needsClarification":false},
+        "source": "synthetic",
+        "safetyGate": "routine",
+        "provider": "mock",
+        "model": "fixed-fi-en",
+        "promptVersion": "stride-coach-2",
+        "requiresApproval": false,
+        "applied": false
+      }
+    },
+    {
+      "id": "general-en",
+      "request": {
+        "schemaVersion": "2.0",
+        "requestId": "00000000-0000-4000-8000-000000000002",
+        "intent": "training_question",
+        "locale": "en-GB",
+        "message": "What is easy endurance training?",
+        "assessment": null,
+        "sessionId": "00000000-0000-4000-8000-000000000099",
+        "timezone": "Asia/Tokyo",
+        "history": [],
+        "consent": {"version":"coach-privacy-1","provider":"mock","scopes":["chat"],"confirmedAt":"2026-11-27T09:00:00.000Z"},
+        "contextVersion": null,
+        "context": null
+      },
+      "status": 200,
+      "response": {
+        "schemaVersion": "2.0",
+        "requestId": "00000000-0000-4000-8000-000000000002",
+        "intent": "training_question",
+        "locale": "en-GB",
+        "contextVersion": null,
+        "decision": null,
+        "decisionMatches": null,
+        "reply": {"answer":"Synthetic staging response.","evidenceIds":[],"proposedAction":null,"needsClarification":false},
+        "source": "synthetic",
+        "safetyGate": "routine",
+        "provider": "mock",
+        "model": "fixed-fi-en",
+        "promptVersion": "stride-coach-2",
+        "requiresApproval": false,
+        "applied": false
+      }
+    },
+    {
+      "id": "adapt-approved",
+      "request": {
+        "schemaVersion": "2.0",
+        "requestId": "00000000-0000-4000-8000-000000000003",
+        "intent": "adapt_session",
+        "locale": "en-GB",
+        "message": "",
+        "assessment": {"decision":{"day":"2026-11-27","planRef":"p1","ruleVersion":"7.0.0-preview.1","action":"ease","safety":"routine"},"allowedProposal":{"type":"shorten_session","planRef":"p1","targetDate":null,"durationMinutes":20,"targetKind":null}},
+        "sessionId": "00000000-0000-4000-8000-000000000099",
+        "timezone": "Europe/Helsinki",
+        "history": [],
+        "consent": {"version":"coach-privacy-1","provider":"mock","scopes":["chat","plan","check_in","load_summary","wearables"],"confirmedAt":"2026-11-27T09:00:00.000Z"},
+        "contextVersion": "gym-04b2-1",
+        "context": {"schemaVersion":"1.0","asOf":"2026-11-27T09:00:00Z","timezone":"Europe/Helsinki","plans":[{"ref":"p1","date":"2026-11-27","sport":"run","kind":"run-easy","durationMinutes":40,"status":"planned","locked":false}],"evidence":[{"id":"today-energy","metric":"energy","value":2,"origin":"self_reported","source":"check_in","day":"2026-11-27","observedAt":"2026-11-27T09:00:00Z","fetchedAt":null,"freshness":"fresh"},{"id":"today-legs","metric":"legs","value":1,"origin":"self_reported","source":"check_in","day":"2026-11-27","observedAt":"2026-11-27T09:00:00Z","fetchedAt":null,"freshness":"fresh"},{"id":"today-symptoms","metric":"symptoms","value":"none","origin":"self_reported","source":"check_in","day":"2026-11-27","observedAt":"2026-11-27T09:00:00Z","fetchedAt":null,"freshness":"fresh"},{"id":"today-sleep_hours","metric":"sleep_hours","value":4.7,"origin":"self_reported","source":"check_in","day":"2026-11-27","observedAt":"2026-11-27T09:00:00Z","fetchedAt":null,"freshness":"fresh"},{"id":"today-sleep_pattern","metric":"sleep_pattern","value":"single_night","origin":"self_reported","source":"check_in","day":"2026-11-27","observedAt":"2026-11-27T09:00:00Z","fetchedAt":null,"freshness":"fresh"}],"hasActiveSession":false,"activePlanRef":null,"planCoverage":{"from":"2026-11-27","through":"2026-12-04","complete":true},"loadSummaries":[{"windowDays":2,"knownSrpeLoad":0,"knownSrpeLoadUpper":0,"unknownRpeMinutes":0,"runMinutes":0,"strengthSets":0,"coverageKnown":false,"possibleDuplicateCount":0},{"windowDays":7,"knownSrpeLoad":0,"knownSrpeLoadUpper":0,"unknownRpeMinutes":0,"runMinutes":0,"strengthSets":0,"coverageKnown":false,"possibleDuplicateCount":0},{"windowDays":28,"knownSrpeLoad":0,"knownSrpeLoadUpper":0,"unknownRpeMinutes":0,"runMinutes":0,"strengthSets":0,"coverageKnown":false,"possibleDuplicateCount":0}]}
+      },
+      "status": 200,
+      "response": {
+        "schemaVersion": "2.0",
+        "requestId": "00000000-0000-4000-8000-000000000003",
+        "intent": "adapt_session",
+        "locale": "en-GB",
+        "contextVersion": "gym-04b2-1",
+        "decision": {"day":"2026-11-27","planRef":"p1","ruleVersion":"7.0.0-preview.1","action":"ease","safety":"routine","schemaVersion":"1.0","uncertainty":"high","reasons":[{"code":"combined_fatigue_or_time_constraint","evidenceIds":["today-energy","today-sleep_hours"]},{"code":"incomplete_load_history","evidenceIds":[]}],"missingFields":[]},
+        "decisionMatches": true,
+        "reply": {"answer":"Synthetic staging response.","evidenceIds":[],"proposedAction":{"type":"shorten_session","planRef":"p1","targetDate":null,"durationMinutes":20,"targetKind":null},"needsClarification":false},
+        "source": "synthetic",
+        "safetyGate": "routine",
+        "provider": "mock",
+        "model": "fixed-fi-en",
+        "promptVersion": "stride-coach-2",
+        "requiresApproval": true,
+        "applied": false
+      }
+    },
+    {
+      "id": "adapt-server-veto",
+      "request": {
+        "schemaVersion": "2.0",
+        "requestId": "00000000-0000-4000-8000-000000000004",
+        "intent": "adapt_session",
+        "locale": "en-GB",
+        "message": "",
+        "assessment": {"decision":{"day":"2026-11-27","planRef":"p1","ruleVersion":"7.0.0-preview.1","action":"ease","safety":"routine"},"allowedProposal":{"type":"shorten_session","planRef":"p1","targetDate":null,"durationMinutes":20,"targetKind":null}},
+        "sessionId": "00000000-0000-4000-8000-000000000099",
+        "timezone": "Europe/Helsinki",
+        "history": [{"role":"user","content":"I feel chest pain."}],
+        "consent": {"version":"coach-privacy-1","provider":"mock","scopes":["chat","plan","check_in","load_summary","wearables"],"confirmedAt":"2026-11-27T09:00:00.000Z"},
+        "contextVersion": "gym-04b2-1",
+        "context": {"schemaVersion":"1.0","asOf":"2026-11-27T09:00:00Z","timezone":"Europe/Helsinki","plans":[{"ref":"p1","date":"2026-11-27","sport":"run","kind":"run-easy","durationMinutes":40,"status":"planned","locked":false}],"evidence":[{"id":"today-energy","metric":"energy","value":2,"origin":"self_reported","source":"check_in","day":"2026-11-27","observedAt":"2026-11-27T09:00:00Z","fetchedAt":null,"freshness":"fresh"},{"id":"today-legs","metric":"legs","value":1,"origin":"self_reported","source":"check_in","day":"2026-11-27","observedAt":"2026-11-27T09:00:00Z","fetchedAt":null,"freshness":"fresh"},{"id":"today-symptoms","metric":"symptoms","value":"none","origin":"self_reported","source":"check_in","day":"2026-11-27","observedAt":"2026-11-27T09:00:00Z","fetchedAt":null,"freshness":"fresh"},{"id":"today-sleep_hours","metric":"sleep_hours","value":4.7,"origin":"self_reported","source":"check_in","day":"2026-11-27","observedAt":"2026-11-27T09:00:00Z","fetchedAt":null,"freshness":"fresh"},{"id":"today-sleep_pattern","metric":"sleep_pattern","value":"single_night","origin":"self_reported","source":"check_in","day":"2026-11-27","observedAt":"2026-11-27T09:00:00Z","fetchedAt":null,"freshness":"fresh"}],"hasActiveSession":false,"activePlanRef":null,"planCoverage":{"from":"2026-11-27","through":"2026-12-04","complete":true},"loadSummaries":[{"windowDays":2,"knownSrpeLoad":0,"knownSrpeLoadUpper":0,"unknownRpeMinutes":0,"runMinutes":0,"strengthSets":0,"coverageKnown":false,"possibleDuplicateCount":0},{"windowDays":7,"knownSrpeLoad":0,"knownSrpeLoadUpper":0,"unknownRpeMinutes":0,"runMinutes":0,"strengthSets":0,"coverageKnown":false,"possibleDuplicateCount":0},{"windowDays":28,"knownSrpeLoad":0,"knownSrpeLoadUpper":0,"unknownRpeMinutes":0,"runMinutes":0,"strengthSets":0,"coverageKnown":false,"possibleDuplicateCount":0}]}
+      },
+      "status": 200,
+      "response": {
+        "schemaVersion": "2.0",
+        "requestId": "00000000-0000-4000-8000-000000000004",
+        "intent": "adapt_session",
+        "locale": "en-GB",
+        "contextVersion": "gym-04b2-1",
+        "decision": {"day":"2026-11-27","planRef":"p1","ruleVersion":"7.0.0-preview.1","action":"ease","safety":"routine","schemaVersion":"1.0","uncertainty":"high","reasons":[{"code":"combined_fatigue_or_time_constraint","evidenceIds":["today-energy","today-sleep_hours"]},{"code":"incomplete_load_history","evidenceIds":[]}],"missingFields":[]},
+        "decisionMatches": true,
+        "reply": {"answer":"Review your symptoms before exercising. What symptoms do you have, when did they begin and are they still present?","evidenceIds":["today-energy","today-sleep_hours"],"proposedAction":null,"needsClarification":true},
+        "source": "local_safety",
+        "safetyGate": "clarify",
+        "provider": null,
+        "model": null,
+        "promptVersion": "stride-coach-2",
+        "requiresApproval": false,
+        "applied": false
+      }
+    },
+    {
+      "id": "adapt-local-veto",
+      "request": {
+        "schemaVersion": "2.0",
+        "requestId": "00000000-0000-4000-8000-000000000005",
+        "intent": "adapt_session",
+        "locale": "en-GB",
+        "message": "",
+        "assessment": {"decision":{"day":"2026-11-27","planRef":"p1","ruleVersion":"7.0.0-preview.1","action":"ease","safety":"routine"},"allowedProposal":null},
+        "sessionId": "00000000-0000-4000-8000-000000000099",
+        "timezone": "Europe/Helsinki",
+        "history": [],
+        "consent": {"version":"coach-privacy-1","provider":"mock","scopes":["chat","plan","check_in","load_summary","wearables"],"confirmedAt":"2026-11-27T09:00:00.000Z"},
+        "contextVersion": "gym-04b2-1",
+        "context": {"schemaVersion":"1.0","asOf":"2026-11-27T09:00:00Z","timezone":"Europe/Helsinki","plans":[{"ref":"p1","date":"2026-11-27","sport":"run","kind":"run-easy","durationMinutes":40,"status":"planned","locked":false}],"evidence":[{"id":"today-energy","metric":"energy","value":2,"origin":"self_reported","source":"check_in","day":"2026-11-27","observedAt":"2026-11-27T09:00:00Z","fetchedAt":null,"freshness":"fresh"},{"id":"today-legs","metric":"legs","value":1,"origin":"self_reported","source":"check_in","day":"2026-11-27","observedAt":"2026-11-27T09:00:00Z","fetchedAt":null,"freshness":"fresh"},{"id":"today-symptoms","metric":"symptoms","value":"none","origin":"self_reported","source":"check_in","day":"2026-11-27","observedAt":"2026-11-27T09:00:00Z","fetchedAt":null,"freshness":"fresh"},{"id":"today-sleep_hours","metric":"sleep_hours","value":4.7,"origin":"self_reported","source":"check_in","day":"2026-11-27","observedAt":"2026-11-27T09:00:00Z","fetchedAt":null,"freshness":"fresh"},{"id":"today-sleep_pattern","metric":"sleep_pattern","value":"single_night","origin":"self_reported","source":"check_in","day":"2026-11-27","observedAt":"2026-11-27T09:00:00Z","fetchedAt":null,"freshness":"fresh"}],"hasActiveSession":false,"activePlanRef":null,"planCoverage":{"from":"2026-11-27","through":"2026-12-04","complete":true},"loadSummaries":[{"windowDays":2,"knownSrpeLoad":0,"knownSrpeLoadUpper":0,"unknownRpeMinutes":0,"runMinutes":0,"strengthSets":0,"coverageKnown":false,"possibleDuplicateCount":0},{"windowDays":7,"knownSrpeLoad":0,"knownSrpeLoadUpper":0,"unknownRpeMinutes":0,"runMinutes":0,"strengthSets":0,"coverageKnown":false,"possibleDuplicateCount":0},{"windowDays":28,"knownSrpeLoad":0,"knownSrpeLoadUpper":0,"unknownRpeMinutes":0,"runMinutes":0,"strengthSets":0,"coverageKnown":false,"possibleDuplicateCount":0}]}
+      },
+      "status": 200,
+      "response": {
+        "schemaVersion": "2.0",
+        "requestId": "00000000-0000-4000-8000-000000000005",
+        "intent": "adapt_session",
+        "locale": "en-GB",
+        "contextVersion": "gym-04b2-1",
+        "decision": {"day":"2026-11-27","planRef":"p1","ruleVersion":"7.0.0-preview.1","action":"ease","safety":"routine","schemaVersion":"1.0","uncertainty":"high","reasons":[{"code":"combined_fatigue_or_time_constraint","evidenceIds":["today-energy","today-sleep_hours"]},{"code":"incomplete_load_history","evidenceIds":[]}],"missingFields":[]},
+        "decisionMatches": true,
+        "reply": {"answer":"Review the local assessment in the app before exercising.","evidenceIds":[],"proposedAction":null,"needsClarification":false},
+        "source": "local_decision",
+        "safetyGate": "routine",
+        "provider": null,
+        "model": null,
+        "promptVersion": "stride-coach-2",
+        "requiresApproval": false,
+        "applied": false
+      }
+    }
+  ]
+}

@@ -293,6 +293,7 @@ summary {
 .coach-chat-controls .btn { margin: 0; }
 #coach-chat-status:empty { margin: 0; }
 .coach-chat-proposal { border-color: #67533d; }
+.coach-consent-scope { display: flex; align-items: center; gap: var(--space-2); min-block-size: var(--tap-size); }
 </style>
   <title>Stride 6.6.0 — Adaptive Coach</title>
 </head>
@@ -324,6 +325,21 @@ const __i18n = (() => {
             chatYou: 'You', chatProposal: 'Read-only test proposal',
             chatProposalScope: 'Your workout stays as shown in Today.',
             chatDecisionInLocal: 'See Local assessment for today’s training decision.',
+            chatConsentTitle: 'Signed QA connection',
+            chatConsentScope: 'This session can send your current question to the QA mock. Every request carries a test device signature and new request ID. Earlier messages stay in this session.',
+            chatConsentOptional: 'Optional data for today’s decision',
+            chatConsentGrant: 'Allow for this session', chatConsentRevoke: 'Revoke consent',
+            chatConsentActive: 'The QA connection is allowed in this session.',
+            chatConsentLocal: 'The local assessment is available while the connection is off.',
+            'chatScope-plan': 'Planned workouts for today and the next seven days', 'chatScope-check_in': 'Check-in and symptoms',
+            'chatScope-load_summary': 'Training load summaries for 2, 7 and 28 days', 'chatScope-wearables': 'Garmin or Oura observations, when used',
+            'chatStatus-needs-consent': 'Give consent before sending a QA request. The local assessment is available.',
+            'chatStatus-limited-consent': 'Some data required for this decision is outside your consent. Use the local assessment.',
+            'chatStatus-missing-device': 'A paired test device is required. The local assessment is available.',
+            'chatStatus-server-clarify': 'The QA service asks you to review your symptoms before exercising.',
+            'chatStatus-server-stop': 'The QA service advises stopping exercise and seeking urgent medical assessment for severe or sudden symptoms.',
+            'chatStatus-server-rest': 'The QA service advises rest. The workout suggestion is withheld.',
+            'chatStatus-server-review': 'The QA service requires a new assessment. Check the local assessment.',
             'chatStatus-idle': '', 'chatStatus-loading': 'Preparing a test response…',
             'chatStatus-answered': 'Test response ready.', 'chatStatus-offline': 'You’re offline. You can read this session’s conversation.',
             'chatStatus-cancelled': 'Request cancelled.', 'chatStatus-timeout': 'The test response took too long. Try again.',
@@ -433,6 +449,21 @@ const __i18n = (() => {
             chatYou: 'Sinä', chatProposal: 'Vain luettava testiehdotus',
             chatProposalScope: 'Harjoitus säilyy Tänään-näkymässä esitetyssä muodossa.',
             chatDecisionInLocal: 'Katso päivän treenipäätös Paikallinen arvio -osiosta.',
+            chatConsentTitle: 'Allekirjoitettu QA-yhteys',
+            chatConsentScope: 'Voit lähettää tämän istunnon kysymyksen QA-mockille. Pyyntö sisältää testilaitteen allekirjoituksen ja uuden pyyntötunnisteen. Aiemmat viestit pysyvät tässä istunnossa.',
+            chatConsentOptional: 'Valinnaiset tiedot päivän päätökseen',
+            chatConsentGrant: 'Salli tässä istunnossa', chatConsentRevoke: 'Peru suostumus',
+            chatConsentActive: 'QA-yhteys on sallittu tässä istunnossa.',
+            chatConsentLocal: 'Paikallinen arvio on käytettävissä yhteyden ollessa pois päältä.',
+            'chatScope-plan': 'Tämän ja seuraavan seitsemän päivän suunnitellut harjoitukset', 'chatScope-check_in': 'Check-in ja oireet',
+            'chatScope-load_summary': 'Harjoituskuorman yhteenvedot 2, 7 ja 28 päivältä', 'chatScope-wearables': 'Garmin- tai Oura-havainnot, kun niitä käytetään',
+            'chatStatus-needs-consent': 'Hyväksy suostumus ennen QA-pyyntöä. Paikallinen arvio on käytettävissä.',
+            'chatStatus-limited-consent': 'Suostumus ei kata kaikkia päätöksessä tarvittavia tietoja. Käytä paikallista arviota.',
+            'chatStatus-missing-device': 'Tarvitset paritetun testilaitteen. Paikallinen arvio on käytettävissä.',
+            'chatStatus-server-clarify': 'QA-palvelu pyytää selvittämään oireet ennen harjoittelua.',
+            'chatStatus-server-stop': 'QA-palvelu suosittelee keskeyttämään harjoittelun ja hakeutumaan kiireelliseen arvioon, jos oire on vakava tai äkillinen.',
+            'chatStatus-server-rest': 'QA-palvelu suosittelee lepoa. Harjoitusehdotus on piilotettu.',
+            'chatStatus-server-review': 'QA-palvelu tarvitsee uuden arvion. Tarkista paikallinen arvio.',
             'chatStatus-idle': '', 'chatStatus-loading': 'Muodostetaan testivastausta…',
             'chatStatus-answered': 'Testivastaus on valmis.', 'chatStatus-offline': 'Olet offline-tilassa. Voit lukea tämän istunnon keskustelua.',
             'chatStatus-cancelled': 'Pyyntö keskeytettiin.', 'chatStatus-timeout': 'Testivastaus kesti liian kauan. Yritä uudelleen.',
@@ -1428,6 +1459,9 @@ const coachChatEnabled = (location.protocol === 'https:' && /^[a-z0-9-]+\.stride
     || (['http:', 'https:'].includes(location.protocol) && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
         && new URLSearchParams(location.search).get('coach-chat') === 'mock');
 let coachChatOpen = false;
+const coachWireEnabled = location.origin === 'https://coach-b3.stride-66-qa.pages.dev'
+    && new URLSearchParams(location.search).get('coach-chat') === 'wire-mock';
+let coachConsent = null, createCoachConsent;
 let coachChatReturn;
 let coachChatDraft = '';
 let coachChatSession;
@@ -1726,7 +1760,8 @@ function coachChatView() {
     return `<section class="coach-chat" aria-labelledby="coach-chat-title">
       <button class="btn ghost coach-chat-back" data-action="coach-chat-back"><span aria-hidden="true">←</span> ${esc(translate('chatBack'))}</button>
       <div class="row between wrap"><h1 id="coach-chat-title" tabindex="-1">${esc(translate('chatHeading'))}</h1>${pill(translate('chatBadge'), 'warn')}</div>
-      <p class="soft">${esc(translate('chatScope'))}</p>
+      ${coachWireEnabled ? `<section class="card" id="coach-consent" aria-labelledby="coach-consent-title">${coachConsentView()}</section>`
+          : `<p class="soft">${esc(translate('chatScope'))}</p>`}
       <details class="card coach-chat-local">
         <summary>${esc(translate('chatLocal'))}</summary>
         <p class="soft">${esc(translate('chatLocalScope'))}</p>
@@ -1757,6 +1792,28 @@ function coachChatView() {
         <p id="coach-chat-proposal-text" class="coach-chat-text mt"></p>
       </section>
     </section>`;
+}
+function coachConsentView() {
+    const scopes = coachConsent?.scopes ?? [];
+    return `<h2 id="coach-consent-title" tabindex="-1">${esc(translate('chatConsentTitle'))}</h2>
+      <p class="soft mt">${esc(translate('chatConsentScope'))}</p>
+      ${coachConsent ? `<p class="soft mt">${esc(translate('chatConsentActive'))}</p>
+        <ul class="soft">${scopes.filter(scope => scope !== 'chat').map(scope => `<li>${esc(translate('chatScope-' + scope))}</li>`).join('')}</ul>
+        ${btn('coach-consent-revoke', translate('chatConsentRevoke'), 'ghost mt')}`
+      : `<form id="coach-consent-form" class="mt">
+          <fieldset><legend>${esc(translate('chatConsentOptional'))}</legend>
+            ${['plan', 'check_in', 'load_summary', 'wearables'].map(scope => `<label class="coach-consent-scope">
+            <input type="checkbox" name="scope" value="${scope}"> ${esc(translate('chatScope-' + scope))}</label>`).join('')}
+          </fieldset>
+          <button type="submit" class="btn ghost" ${createCoachConsent ? '' : 'disabled'}>${esc(translate('chatConsentGrant'))}</button>
+        </form>
+        <p class="micro mt">${esc(translate('chatConsentLocal'))}</p>`}`;
+}
+function updateCoachConsent(focus = false) {
+    const panel = document.getElementById('coach-consent');
+    if (!panel) return;
+    panel.innerHTML = coachConsentView();
+    if (focus) document.getElementById('coach-consent-title')?.focus({ preventScroll: true });
 }
 function coachChatThread(turns) {
     return turns.length ? turns.map(turn => `<article class="coach-chat-turn">
@@ -1797,7 +1854,9 @@ function updateCoachChatConversation() {
     form.querySelector('#coach-chat-send').disabled = blocked;
     form.querySelector('#coach-chat-cancel').disabled = !loading;
     document.querySelectorAll('[data-action="coach-chat-quick"]').forEach(button => { button.disabled = blocked; });
-    form.querySelector('#coach-chat-status').textContent = translate('chatStatus-' + status);
+    const feedback = form.querySelector('#coach-chat-status');
+    feedback.textContent = translate('chatStatus-' + status);
+    feedback.classList.toggle('warning', status.startsWith('server-'));
     document.getElementById('coach-chat-thread').innerHTML = coachChatThread(snapshot?.turns ?? []);
     document.getElementById('coach-chat-proposal').hidden = !snapshot?.proposal;
     document.getElementById('coach-chat-proposal-text').textContent = coachProposalText(snapshot?.proposal);
@@ -1817,13 +1876,22 @@ function loadCoachChat() {
     coachChatLoading = true;
     coachChatSession = undefined;
     updateCoachChatConversation();
-    void Promise.all([import('./src/coach/chat-session.mjs'), import('./src/coach/chat-mock.mjs')])
-        .then(([{ createChatSession }, { syntheticChatTransport }]) => {
-            coachChatSession = createChatSession({ transport: syntheticChatTransport,
+    const adapter = coachWireEnabled ? import('./src/coach/chat-wire.mjs') : import('./src/coach/chat-mock.mjs');
+    void Promise.all([import('./src/coach/chat-session.mjs'), adapter])
+        .then(([{ createChatSession }, module]) => {
+            let signedTransport;
+            if (coachWireEnabled) {
+                createCoachConsent = module.makeChatConsent;
+                signedTransport = module.createSignedCoachTransport({ getConsent: () => coachConsent,
+                    getCredential: async () => { await deviceReadyPromise; return deviceCredential; },
+                    getTimezone: () => Intl.DateTimeFormat().resolvedOptions().timeZone });
+            }
+            coachChatSession = createChatSession({ transport: module.syntheticChatTransport, signedTransport,
                 environment: coachChatEnvironment, localAssessment: coachChatAssessment, onChange: updateCoachChatConversation });
         }).catch(() => { coachChatSession = null; }).finally(() => {
             coachChatLoading = false;
             updateCoachChatConversation();
+            updateCoachConsent();
         });
 }
 function openCoachChat() {
@@ -2397,6 +2465,15 @@ window.addEventListener('click', (evt) => {
         return;
     }
     if (action === 'coach-chat-cancel' && coachChatOpen) return coachChatSession?.cancel();
+    if (action === 'coach-consent-revoke' && coachChatOpen && coachWireEnabled) {
+        coachConsent = null;
+        coachChatDraft = '';
+        const input = document.getElementById('coach-chat-input');
+        if (input) input.value = '';
+        coachChatSession?.clear();
+        updateCoachConsent(true);
+        return;
+    }
     if (action === 'coach-chat-clear' && coachChatOpen) {
         coachChatDraft = '';
         const input = document.getElementById('coach-chat-input');
@@ -2692,6 +2769,12 @@ window.addEventListener('submit', evt => {
     if (!form?.id)
         return;
     evt.preventDefault();
+    if (form.id === 'coach-consent-form' && coachChatOpen && coachWireEnabled && createCoachConsent) {
+        coachConsent = createCoachConsent(new FormData(form).getAll('scope'));
+        coachChatSession?.clear();
+        updateCoachConsent(true);
+        return;
+    }
     if (form.id === 'coach-chat-form') {
         const input = form.elements.question;
         if (coachChatOpen && coachChatSession?.send('question', localization.language, input.value)) {

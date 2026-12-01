@@ -51,7 +51,7 @@ export function evaluateTodayCoach(state, { now, timezone, checkIn, timeBudget, 
     : null;
   const symptomRevision = context.evidence.filter(e => e.metric === 'symptoms' && e.day === day)
     .map(({ id, value, observedAt, freshness }) => [id, value, observedAt, freshness]);
-  return { day, decision, plan, proposal, symptomRevision, questionKeys: questionKeys(decision),
+  return { day, context, decision, plan, proposal, symptomRevision, questionKeys: questionKeys(decision),
     observations: context.evidence.filter(e => e.freshness === 'fresh') };
 }
 
@@ -61,6 +61,7 @@ export function evaluateChatAssessment(state, { plan, startBlock, ...options }) 
   const { day, symptomRevision } = assessment;
   const { ruleVersion, action, safety } = assessment.decision;
   return {
+    context: assessment.context,
     decision: { day, planRef: assessment.plan?.ref ?? null, ruleVersion, action, safety },
     allowedProposal: safety === 'routine' && action === 'ease' && !startBlock ? assessment.proposal : null,
     revision: JSON.stringify([plan?.id, plan?.date, plan?.kind, plan?.sport, plan?.duration, plan?.status,
