@@ -40,7 +40,7 @@ test('BR04: legacy migration and old saved labels stay compatible',()=>{
 });
 test('BR05: SW pre-caches the new branding assets',()=>{
  for(const n of ['symbol.svg','icon.svg','icon-32.png','icon-180.png','icon-192.png','icon-512.png'])assert.ok(sw.includes("'./"+n+"'"),n);
- assert.match(sw,/CACHE_NAME='ultra-performance-v6\.6\.0-stride-coach-signed'/);
+ assert.match(sw,/CACHE_NAME='ultra-performance-v6\.6\.0-stride-coach-pilot'/);
 });
 function mockSW({online=false,cacheContents={},coachUnavailable=false,chatUnavailable=false,origin='https://tilezzz.github.io'}={}){
  const handlers={};const deleted=[];const entries=new Map(Object.entries(cacheContents));
@@ -87,15 +87,26 @@ test('QA and loopback also cache the synthetic transport, independently of the l
  let task;handlers.install({waitUntil:p=>task=p});await task;
  assert.equal(batches.length,2);
 });
-test('only the exact mock QA origin pre-caches the signed adapter',async()=>{
+test('the mock QA origin pre-caches its signed adapter',async()=>{
  const origin='https://coach-b3.stride-66-qa.pages.dev';
  const {handlers,batches}=mockSW({origin});let task;handlers.install({waitUntil:p=>task=p});await task;
  assert.equal(batches.length,4);
  assert.deepEqual(batches[3].map(request=>new URL(request.url).pathname),['/Gym/src/coach/chat-wire.mjs']);
 });
+test('the pilot bundle is cached only on the exact pilot QA origin',async()=>{
+ const {handlers,batches}=mockSW({origin:'https://coach-pilot.stride-66-qa.pages.dev'});
+ let task;handlers.install({waitUntil:p=>task=p});await task;
+ assert.deepEqual(batches[3].map(request=>new URL(request.url).pathname),[
+  '/Gym/src/coach/chat-wire.mjs','/Gym/src/coach/pilot-view.mjs','/Gym/src/coach/pilot-device.mjs',
+  '/Gym/src/coach/pilot-fixtures.mjs','/Gym/src/coach/pilot-transport.mjs'
+ ]);
+ const other=mockSW({origin:'https://another.stride-66-qa.pages.dev'});
+ other.handlers.install({waitUntil:p=>task=p});await task;
+ assert.equal(other.batches.length,3);
+});
 test('BR06: SW activation deletes only this app’s previous cache, not other apps',async()=>{
  const {handlers,deleted}=mockSW();let task;handlers.activate({waitUntil:p=>task=p});await task;
- assert.deepEqual(deleted,['ultra-performance-v6.4.1','ultra-performance-v6.5.0-stride','ultra-performance-v6.6.0-stride','ultra-performance-v6.6.0-stride-coach','ultra-performance-v6.6.0-stride-coach-safety','ultra-performance-v6.6.0-stride-coach-chat-shell','ultra-performance-v6.6.0-stride-coach-chat-contract']);
+ assert.deepEqual(deleted,['ultra-performance-v6.4.1','ultra-performance-v6.5.0-stride','ultra-performance-v6.6.0-stride','ultra-performance-v6.6.0-stride-coach','ultra-performance-v6.6.0-stride-coach-safety','ultra-performance-v6.6.0-stride-coach-chat-shell','ultra-performance-v6.6.0-stride-coach-chat-contract','ultra-performance-v6.6.0-stride-coach-signed']);
 });
 test('BR07: offline navigation uses cached HTML, but missing icons do not',async()=>{
  const htmlUrl='https://tilezzz.github.io/Gym/index.html';

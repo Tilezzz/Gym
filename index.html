@@ -314,6 +314,7 @@ const __i18n = (() => {
             autoAdjustments: 'Automatic minor adjustments', autoSync: 'Automatic sync',
             localCoach: 'Local Coach assessment',
             localCoachScope: 'The assessment is advisory. Start workout uses the workout shown above.',
+            pilotOpen: 'Open Coach pilot', pilotTitle: 'Coach pilot', pilotRemoteDisabled: 'Device integrations are disabled in this pilot.',
             chatOpen: 'Open Coach chat', chatHeading: 'Coach',
             chatBack: 'Back to Today', chatBadge: 'Test mode', chatTestReply: 'Test response',
             chatScope: 'Try a synthetic conversation. Your messages stay in this session.',
@@ -438,6 +439,7 @@ const __i18n = (() => {
             autoAdjustments: 'Automaattiset pienet mukautukset', autoSync: 'Automaattinen synkronointi',
             localCoach: 'Paikallisen Coachin arvio',
             localCoachScope: 'Arvio on neuvo. Aloita harjoitus käynnistää yllä näkyvän harjoituksen.',
+            pilotOpen: 'Avaa Coach-pilotti', pilotTitle: 'Coach-pilotti', pilotRemoteDisabled: 'Laiteyhteydet ovat tässä pilotissa pois käytöstä.',
             chatOpen: 'Avaa Coach-keskustelu', chatHeading: 'Coach',
             chatBack: 'Takaisin Tänään-näkymään', chatBadge: 'Testitila', chatTestReply: 'Testivastaus',
             chatScope: 'Kokeile synteettistä keskustelua. Viestisi säilyvät tässä istunnossa.',
@@ -1459,6 +1461,8 @@ const coachChatEnabled = (location.protocol === 'https:' && /^[a-z0-9-]+\.stride
     || (['http:', 'https:'].includes(location.protocol) && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
         && new URLSearchParams(location.search).get('coach-chat') === 'mock');
 let coachChatOpen = false;
+const coachPilotEnabled = location.origin === 'https://coach-pilot.stride-66-qa.pages.dev';
+let disposeCoachPilot;
 const coachWireEnabled = location.origin === 'https://coach-b3.stride-66-qa.pages.dev'
     && new URLSearchParams(location.search).get('coach-chat') === 'wire-mock';
 let coachConsent = null, createCoachConsent;
@@ -1509,7 +1513,7 @@ async function deleteDevice(){
     tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>reject(tx.error);
   });
 }
-const deviceReadyPromise=readDevice().then(value=>{deviceCredential=value}).catch(e=>{console.info('Laitteen paritus ei ole käytettävissä:',e.message)});
+const deviceReadyPromise=coachPilotEnabled ? Promise.resolve() : readDevice().then(value=>{deviceCredential=value}).catch(e=>{console.info('Laitteen paritus ei ole käytettävissä:',e.message)});
 function storeRemoteInputs(){
   const address=String(document.querySelector('#worker-url')?.value||'').trim();
   const token=String(document.querySelector('#worker-admin')?.value||'').trim();
@@ -1525,6 +1529,7 @@ function storeRemoteInputs(){
   }
 }
 function configuredRemote(){
+  if(coachPilotEnabled)throw Error(translate('pilotRemoteDisabled'));
   if(!workerUrl)throw Error('Worker-osoite puuttuu. Syötä HTTPS-osoite Settings-näkymässä.');
   const u=new URL(workerUrl);
   if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('Worker-osoitteen pitää olla tavallinen HTTPS-osoite ilman muita kenttiä.');
@@ -1626,7 +1631,7 @@ async function synchronizeRemote({automatic=false}={}){
   finally{syncBusy=false;render()}
 }
 async function autoSyncIfDue(force=false){
-  if(!autoSyncEnabled||!workerUrl||state.active||document.visibilityState==='hidden'||!navigator.onLine)return;
+  if(coachPilotEnabled||!autoSyncEnabled||!workerUrl||state.active||document.visibilityState==='hidden'||!navigator.onLine)return;
   await deviceReadyPromise;
   if(!workerAdmin&&!deviceCredential)return;
   if(!force&&Date.now()-lastAutoAttempt<30*60e3)return;
@@ -1725,7 +1730,7 @@ function localCoachCard(planned, day) {
         ${btn('local-coach-check-in', translate('coachOpenCheckIn'), 'ghost', plan ? '' : 'hidden')}
         ${btn('local-coach-refresh', translate('coachRefresh'), 'ghost')}
       </div></div>
-      ${coachChatEnabled ? btn('coach-chat-open', translate('chatOpen'), 'ghost block mt', 'id="coach-chat-entry"') : ''}
+      ${coachChatEnabled ? btn('coach-chat-open', translate(coachPilotEnabled ? 'pilotOpen' : 'chatOpen'), 'ghost block mt', 'id="coach-chat-entry"') : ''}
     </section>`;
 }
 function scheduleLocalCoachRefresh(now) {
@@ -1757,6 +1762,10 @@ function refreshLocalCoach() {
     scheduleLocalCoachRefresh(now);
 }
 function coachChatView() {
+    if (coachPilotEnabled) return `<section class="coach-chat" aria-labelledby="coach-chat-title">
+      <button class="btn ghost coach-chat-back" data-action="coach-chat-back"><span aria-hidden="true">←</span> ${esc(translate('chatBack'))}</button>
+      <h1 id="coach-chat-title" tabindex="-1">${esc(translate('pilotTitle'))}</h1>
+      <section id="coach-pilot" class="card">${esc(translate('chatStatus-starting'))}</section></section>`;
     return `<section class="coach-chat" aria-labelledby="coach-chat-title">
       <button class="btn ghost coach-chat-back" data-action="coach-chat-back"><span aria-hidden="true">←</span> ${esc(translate('chatBack'))}</button>
       <div class="row between wrap"><h1 id="coach-chat-title" tabindex="-1">${esc(translate('chatHeading'))}</h1>${pill(translate('chatBadge'), 'warn')}</div>
@@ -1879,7 +1888,7 @@ function refreshCoachChatLocal() {
     coachChatSession?.refresh();
 }
 function loadCoachChat() {
-    if (coachChatSession || coachChatLoading || navigator.onLine === false) return;
+    if (coachPilotEnabled || coachChatSession || coachChatLoading || navigator.onLine === false) return;
     coachChatLoading = true;
     coachChatSession = undefined;
     updateCoachChatConversation();
@@ -2352,6 +2361,8 @@ function modalView() {
     return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true" aria-label="Muokkaa suunnitelmaa"><div class="row between"><h2>Muokkaa harjoitusta</h2><button class="btn sm ghost" data-action="close">${esc(translate('close'))} <span aria-hidden="true">✕</span></button></div><form id="plan-form"><div class="field"><label>Harjoitus</label><select name="kind">${Object.entries(TEMPLATES).map(([k, t]) => `<option value="${k}" ${p.kind === k ? 'selected' : ''}>${esc(t.title)} · ${ACTIVITIES[t.sport]}</option>`).join('')}</select></div><div class="split"><div class="field"><label>Päivä</label><input type="date" name="date" value="${p.date}" required></div><div class="field"><label>Aika · min</label><input type="number" name="duration" min="20" max="240" value="${p.duration}" required></div></div><p class="soft">Harjoittelulajin vaihtaminen vaatii aina erillisen vahvistuksen. Lukitun harjoituksen saa muuttaa vain itse.</p><button class="btn primary block mt" type="submit">Tallenna muutos</button></form></section></div>`;
 }
 function render() {
+    disposeCoachPilot?.();
+    disposeCoachPilot = undefined;
     const app = el();
     const openPanels = new Set(Array.from(app.querySelectorAll('details[data-workout-panel][open]'), panel => panel.dataset.workoutPanel));
     const focusId = app.querySelector('details[data-workout-panel] :focus')?.id;
@@ -2362,7 +2373,12 @@ function render() {
     app.querySelectorAll('details[data-workout-panel]').forEach(panel => { panel.open = openPanels.has(panel.dataset.workoutPanel); });
     if (focusId && !activeModal) document.getElementById(focusId)?.focus({ preventScroll: true });
     updateTimer();
-    if (coachChatOpen) {
+    if (coachChatOpen && coachPilotEnabled) {
+        const panel = document.getElementById('coach-pilot');
+        void import('./src/coach/pilot-view.mjs').then(({ mountPilot }) => {
+            if (panel.isConnected) disposeCoachPilot = mountPilot(panel, localization.language);
+        }).catch(() => { if (panel.isConnected) panel.textContent = translate('chatStatus-unavailable'); });
+    } else if (coachChatOpen) {
         refreshCoachChatLocal();
         updateCoachChatConversation();
     } else scheduleLocalCoachRefresh(new Date());

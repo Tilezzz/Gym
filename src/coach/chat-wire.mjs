@@ -83,7 +83,7 @@ export function reviewWireReply(result, request, wire) {
     source: 'synthetic', answer: reply.answer.trim().slice(0, 1600), decision: expected ?? null, proposedAction: action } };
 }
 
-async function boundedJSON(response) {
+export async function boundedJSON(response) {
   if (!response.body || !/^application\/json(?:\s*;|$)/i.test(response.headers.get('Content-Type') ?? '')) return null;
   const reader = response.body.getReader(), decoder = new TextDecoder('utf-8', { fatal: true });
   let length = 0, text = '';
