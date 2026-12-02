@@ -130,12 +130,56 @@ test('a late signed reply is discarded if the symptom or plan snapshot has chang
 
 test('wire mode requires the exact QA origin and the explicit mock flag', () => {
   const html = fs.readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8');
-  const gate = html.slice(html.indexOf('const coachWireEnabled ='), html.indexOf('let coachConsent'));
+  const gate = html.slice(html.indexOf('const coachWireMockEnabled ='), html.indexOf('let coachConsent'));
   for (const [url, allowed] of [
     ['https://coach-b3.stride-66-qa.pages.dev/Gym/?coach-chat=wire-mock', true],
     ['https://coach-b3.stride-66-qa.pages.dev/Gym/', false],
     ['https://tilezzz.github.io/Gym/?coach-chat=wire-mock', false],
     ['https://pr-14.stride-66-qa.pages.dev/Gym/?coach-chat=wire-mock', false],
     ['http://coach-b3.stride-66-qa.pages.dev/Gym/?coach-chat=wire-mock', false]
-  ]) assert.equal(vm.runInNewContext(gate + 'coachWireEnabled', { location: new URL(url), URLSearchParams }), allowed);
+  ]) assert.equal(vm.runInNewContext(gate + 'coachWireMockEnabled', { location: new URL(url), URLSearchParams }), allowed);
+});
+
+test('live Coach accepts only the Stride release path and pinned Worker origin', async () => {
+  const { liveCoachAllowed } = await modules;
+  const worker = 'https://ultra-performance-api.matti-tilvis.workers.dev';
+  for (const [url, endpoint, expected] of [
+    ['https://tilezzz.github.io/Gym/', worker, true],
+    ['https://tilezzz.github.io/Gym/index.html', worker, true],
+    ['https://tilezzz.github.io/other/', worker, false],
+    ['https://coach-pilot.stride-66-qa.pages.dev/Gym/', worker, false],
+    ['https://tilezzz.github.io/Gym/', worker + '.example.org', false],
+    ['https://tilezzz.github.io/Gym/', '', false],
+  ]) assert.equal(liveCoachAllowed(new URL(url), endpoint), expected);
+});
+
+test('live transport refuses QA responses and sends no history or workout context for a general question', async () => {
+  const { createSignedCoachTransport, makeChatConsent } = await modules;
+  const keys = await webcrypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
+  const item = fixture.cases.find(x => x.request.assessment === null && x.response.source === 'synthetic');
+  let consent = makeChatConsent([], instant), allowed = false, calls = 0, mock = false, fail = false;
+  const transport = createSignedCoachTransport({ mode: 'live', allowLive: () => allowed, getConsent: () => consent,
+    getCredential: () => ({ id: 'a'.repeat(32), privateKey: keys.privateKey }), getTimezone: () => 'Europe/Helsinki',
+    now: clock, cryptoApi: webcrypto,
+    fetcher: async (url, opts) => {
+      calls++;
+      assert.equal(url, 'https://ultra-performance-api.matti-tilvis.workers.dev/coach/chat');
+      const body = JSON.parse(opts.body);
+      assert.equal(body.consent.provider, 'openai');
+      assert.equal(body.context, null); assert.equal(body.assessment, null); assert.deepEqual(body.history, []);
+      if (fail) return Response.json({ error: { code: 'coach_disabled' } }, { status: 503 });
+      return Response.json({ ...item.response, requestId: body.requestId, ...(mock ? {}
+        : { source: 'ai', provider: 'openai', model: 'gpt-6.1-terra' }) });
+    } });
+  const send = () => transport.send(local(item.request), { signal: new AbortController().signal });
+  assert.deepEqual(await send(), { status: 'unavailable' });
+  allowed = true;
+  assert.deepEqual(await send(), { status: 'needs-consent' });
+  assert.equal(calls, 0);
+  consent = makeChatConsent([], instant, 'live');
+  assert.equal((await send()).reply.source, 'ai');
+  mock = true;
+  assert.deepEqual(await send(), { status: 'invalid' });
+  fail = true;
+  assert.deepEqual(await send(), { status: 'unavailable' });
 });

@@ -60,6 +60,7 @@ export function createChatSession({ transport, signedTransport, environment, loc
       job.controller.abort();
     } else {
       // A daily answer is rendered from the local decision, never the adapter's prose.
+      job.turn.replySource = reply.source;
       job.turn.reply = job.request.assessment === null ? reply.answer : '';
       if (reply.proposedAction) {
         const expiresAt = Math.min(now() + proposalAgeMs, environment().endOfDay);
@@ -118,7 +119,7 @@ export function createChatSession({ transport, signedTransport, environment, loc
       if (pending === job) {
         const { status, reply } = outcome;
         if (status) return finish(status);
-        const rejection = checkChatReply(reply, request);
+        const rejection = checkChatReply(reply, request, signedTransport?.replySource ?? 'synthetic');
         if (rejection) finish(rejection);
         else finish('answered', reply);
       }

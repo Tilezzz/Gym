@@ -317,6 +317,21 @@ const __i18n = (() => {
             pilotOpen: 'Open Coach pilot', pilotTitle: 'Coach pilot', pilotRemoteDisabled: 'Device integrations are disabled in this pilot.',
             chatOpen: 'Open Coach chat', chatHeading: 'Coach',
             chatBack: 'Back to Today', chatBadge: 'Test mode', chatTestReply: 'Test response',
+            chatLiveProposal: 'Read-only suggestion', chatLiveConsentTitle: 'Connect to AI Coach',
+            chatLiveConsentScope: 'Sends the current question to OpenAI through Stride’s server. Earlier messages are not sent. Today’s decision can include only the selected information. You can revoke access for this session at any time.',
+            chatLiveConsentActive: 'AI Coach is allowed for this session.',
+            'chatLiveStatus-needs-consent': 'Give consent before sending. The local assessment is available.',
+            'chatLiveStatus-missing-device': 'This device is not authorised for AI Coach. The local assessment is available.',
+            'chatLiveStatus-server-clarify': 'Clarify your symptoms before exercising.',
+            'chatLiveStatus-server-stop': 'Stop exercising and seek urgent medical assessment for severe or sudden symptoms.',
+            'chatLiveStatus-server-rest': 'Rest is recommended. The suggestion is withheld.',
+            'chatLiveStatus-server-review': 'Review the local assessment before changing your workout.',
+            'chatLiveStatus-loading': 'Preparing a response…', 'chatLiveStatus-answered': 'Response ready.',
+            'chatLiveStatus-timeout': 'The response took too long. Use the local assessment or try again.',
+            'chatLiveStatus-invalid': 'The response could not be verified. Use the local assessment.',
+            'chatLiveStatus-error': 'The request failed. The local assessment is still available.',
+            'chatLiveStatus-starting': 'Loading Coach…',
+            'chatLiveStatus-unavailable': 'The AI Coach connection is unavailable. Use the local assessment.',
             chatScope: 'Try a synthetic conversation. Your messages stay in this session.',
             chatLocal: 'Local assessment', chatLocalScope: 'The local Coach evaluates today separately from the chat.',
             chatQuick: 'Quick choices', 'chatQuick-today': 'Today’s workout decision',
@@ -442,6 +457,21 @@ const __i18n = (() => {
             pilotOpen: 'Avaa Coach-pilotti', pilotTitle: 'Coach-pilotti', pilotRemoteDisabled: 'Laiteyhteydet ovat tässä pilotissa pois käytöstä.',
             chatOpen: 'Avaa Coach-keskustelu', chatHeading: 'Coach',
             chatBack: 'Takaisin Tänään-näkymään', chatBadge: 'Testitila', chatTestReply: 'Testivastaus',
+            chatLiveProposal: 'Vain luettava ehdotus', chatLiveConsentTitle: 'Yhdistä AI Coachiin',
+            chatLiveConsentScope: 'Nykyinen kysymys lähetetään OpenAI:lle Striden palvelimen kautta. Aiemmat viestit eivät lähde mukaan. Päivän päätökseen voidaan lähettää vain valitsemasi tiedot. Voit perua suostumuksen milloin tahansa tämän istunnon aikana.',
+            chatLiveConsentActive: 'AI Coach on sallittu tässä istunnossa.',
+            'chatLiveStatus-needs-consent': 'Anna suostumus ennen lähetystä. Paikallinen arvio on käytettävissä.',
+            'chatLiveStatus-missing-device': 'Tällä laitteella ei ole lupaa käyttää AI Coachia. Paikallinen arvio on käytettävissä.',
+            'chatLiveStatus-server-clarify': 'Selvitä oireet ennen harjoittelua.',
+            'chatLiveStatus-server-stop': 'Keskeytä harjoittelu ja hakeudu kiireelliseen arvioon, jos oire on vakava tai äkillinen.',
+            'chatLiveStatus-server-rest': 'Lepo on suositeltavaa. Harjoitusehdotus on piilotettu.',
+            'chatLiveStatus-server-review': 'Tarkista paikallinen arvio ennen treenin muuttamista.',
+            'chatLiveStatus-loading': 'Muodostetaan vastausta…', 'chatLiveStatus-answered': 'Vastaus on valmis.',
+            'chatLiveStatus-timeout': 'Vastaus kesti liian kauan. Käytä paikallista arviota tai yritä uudelleen.',
+            'chatLiveStatus-invalid': 'Vastausta ei voitu varmistaa. Käytä paikallista arviota.',
+            'chatLiveStatus-error': 'Pyyntö epäonnistui. Paikallinen arvio on edelleen käytettävissä.',
+            'chatLiveStatus-starting': 'Ladataan Coachia…',
+            'chatLiveStatus-unavailable': 'Yhteys AI Coachiin ei ole käytettävissä. Käytä paikallista arviota.',
             chatScope: 'Kokeile synteettistä keskustelua. Viestisi säilyvät tässä istunnossa.',
             chatLocal: 'Paikallinen arvio', chatLocalScope: 'Paikallinen Coach arvioi päivän harjoituksen erillään keskustelusta.',
             chatQuick: 'Pikavalinnat', 'chatQuick-today': 'Päivän treenipäätös',
@@ -1457,13 +1487,13 @@ let coachBudget = null;
 let localCoachModule;
 let localCoachCheckIn = null;
 let localCoachRefreshTimer;
-const coachChatEnabled = (location.protocol === 'https:' && /^[a-z0-9-]+\.stride-66-qa\.pages\.dev$/.test(location.hostname))
+const coachQaChatEnabled = (location.protocol === 'https:' && /^[a-z0-9-]+\.stride-66-qa\.pages\.dev$/.test(location.hostname))
     || (['http:', 'https:'].includes(location.protocol) && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
         && new URLSearchParams(location.search).get('coach-chat') === 'mock');
 let coachChatOpen = false;
 const coachPilotEnabled = location.origin === 'https://coach-pilot.stride-66-qa.pages.dev';
 let disposeCoachPilot;
-const coachWireEnabled = location.origin === 'https://coach-b3.stride-66-qa.pages.dev'
+const coachWireMockEnabled = location.origin === 'https://coach-b3.stride-66-qa.pages.dev'
     && new URLSearchParams(location.search).get('coach-chat') === 'wire-mock';
 let coachConsent = null, createCoachConsent;
 let coachChatReturn;
@@ -1480,6 +1510,11 @@ const bp = (v) => `<div class="section-label">${v}</div>`;
 const btn = (action, title, variant = 'ghost', extra = '') => `<button class="btn ${variant}" data-action="${action}" ${extra}>${esc(title)}</button>`;
 // Remote bridge: credentials are never committed to GitHub or persistent app state.
 let workerUrl = localStorage.getItem('ultra-performance-worker-url') || '';
+const coachLivePage = location.origin === 'https://tilezzz.github.io'
+    && ['/Gym/', '/Gym/index.html'].includes(location.pathname);
+const coachLiveEnabled = () => coachLivePage && workerUrl === 'https://ultra-performance-api.matti-tilvis.workers.dev';
+const coachChatEnabled = () => coachQaChatEnabled || coachLiveEnabled();
+const coachWireEnabled = () => coachWireMockEnabled || coachLiveEnabled();
 let workerAdmin = sessionStorage.getItem('ultra-performance-worker-session') || '';
 let remoteStatus = null;
 let syncMessage = 'Automaattinen synkronointi käynnistyy, kun laite on paritettu ja yhteys on käytettävissä.';
@@ -1520,6 +1555,12 @@ function storeRemoteInputs(){
   if(address){
     const u=new URL(address);
     if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('Vain tavallinen HTTPS-osoite hyväksytään');
+    if (workerUrl !== u.origin) {
+      coachConsent = null;
+      coachChatDraft = '';
+      coachChatSession?.clear();
+      coachChatSession = undefined;
+    }
     workerUrl=u.origin;localStorage.setItem('ultra-performance-worker-url',workerUrl);
   }
   if(token){
@@ -1730,7 +1771,7 @@ function localCoachCard(planned, day) {
         ${btn('local-coach-check-in', translate('coachOpenCheckIn'), 'ghost', plan ? '' : 'hidden')}
         ${btn('local-coach-refresh', translate('coachRefresh'), 'ghost')}
       </div></div>
-      ${coachChatEnabled ? btn('coach-chat-open', translate(coachPilotEnabled ? 'pilotOpen' : 'chatOpen'), 'ghost block mt', 'id="coach-chat-entry"') : ''}
+      ${coachChatEnabled() ? btn('coach-chat-open', translate(coachPilotEnabled ? 'pilotOpen' : 'chatOpen'), 'ghost block mt', 'id="coach-chat-entry"') : ''}
     </section>`;
 }
 function scheduleLocalCoachRefresh(now) {
@@ -1768,8 +1809,8 @@ function coachChatView() {
       <section id="coach-pilot" class="card">${esc(translate('chatStatus-starting'))}</section></section>`;
     return `<section class="coach-chat" aria-labelledby="coach-chat-title">
       <button class="btn ghost coach-chat-back" data-action="coach-chat-back"><span aria-hidden="true">←</span> ${esc(translate('chatBack'))}</button>
-      <div class="row between wrap"><h1 id="coach-chat-title" tabindex="-1">${esc(translate('chatHeading'))}</h1>${pill(translate('chatBadge'), 'warn')}</div>
-      ${coachWireEnabled ? `<section class="card" id="coach-consent" aria-labelledby="coach-consent-title">${coachConsentView()}</section>`
+      <div class="row between wrap"><h1 id="coach-chat-title" tabindex="-1">${esc(translate('chatHeading'))}</h1>${coachLiveEnabled() ? '' : pill(translate('chatBadge'), 'warn')}</div>
+      ${coachWireEnabled() ? `<section class="card" id="coach-consent" aria-labelledby="coach-consent-title">${coachConsentView()}</section>`
           : `<p class="soft">${esc(translate('chatScope'))}</p>`}
       <details class="card coach-chat-local">
         <summary>${esc(translate('chatLocal'))}</summary>
@@ -1796,7 +1837,7 @@ function coachChatView() {
         <div id="coach-chat-thread"></div>
       </section>
       <section id="coach-chat-proposal" class="card coach-chat-proposal" aria-labelledby="coach-chat-proposal-title" hidden>
-        <h2 id="coach-chat-proposal-title">${esc(translate('chatProposal'))}</h2>
+        <h2 id="coach-chat-proposal-title">${esc(translate(coachLiveEnabled() ? 'chatLiveProposal' : 'chatProposal'))}</h2>
         <p class="soft mt">${esc(translate('chatProposalScope'))}</p>
         <p id="coach-chat-proposal-text" class="coach-chat-text mt"></p>
       </section>
@@ -1804,9 +1845,9 @@ function coachChatView() {
 }
 function coachConsentView() {
     const scopes = coachConsent?.scopes ?? [];
-    return `<h2 id="coach-consent-title" tabindex="-1">${esc(translate('chatConsentTitle'))}</h2>
-      <p class="soft mt">${esc(translate('chatConsentScope'))}</p>
-      ${coachConsent ? `<p class="soft mt">${esc(translate('chatConsentActive'))}</p>
+    return `<h2 id="coach-consent-title" tabindex="-1">${esc(translate(coachLiveEnabled() ? 'chatLiveConsentTitle' : 'chatConsentTitle'))}</h2>
+      <p class="soft mt">${esc(translate(coachLiveEnabled() ? 'chatLiveConsentScope' : 'chatConsentScope'))}</p>
+      ${coachConsent ? `<p class="soft mt">${esc(translate(coachLiveEnabled() ? 'chatLiveConsentActive' : 'chatConsentActive'))}</p>
         <ul class="soft">${scopes.filter(scope => scope !== 'chat').map(scope => `<li>${esc(translate('chatScope-' + scope))}</li>`).join('')}</ul>
         ${btn('coach-consent-revoke', translate('chatConsentRevoke'), 'ghost mt')}`
       : `<form id="coach-consent-form" class="mt">
@@ -1829,7 +1870,7 @@ function coachChatThread(turns) {
       <h3>${esc(translate('chatYou'))}</h3>
       <p class="coach-chat-text">${esc(turn.text || translate('chatQuick-' + turn.intent))}</p>
       ${turn.reply !== null ? `<div class="coach-chat-reply">
-        ${pill(translate('chatTestReply'), 'warn')}
+        ${turn.replySource === 'ai' ? '' : pill(translate('chatTestReply'), 'warn')}
         <p class="coach-chat-text" ${turn.intent === 'question' ? `lang="${esc(turn.locale)}"` : ''}>${esc(turn.intent === 'question' ? turn.reply : translate('chatDecisionInLocal'))}</p>
       </div>` : ''}
     </article>`).join('') : `<p class="soft mt">${esc(translate('chatEmpty'))}</p>`;
@@ -1871,7 +1912,10 @@ function updateCoachChatConversation() {
         if (local) local.open = true;
     }
     feedback.dataset.status = status;
-    feedback.textContent = translate('chatStatus-' + status);
+    const liveStatus = 'chatLiveStatus-' + status;
+    const liveOverrides = ['needs-consent', 'missing-device', 'server-clarify', 'server-stop', 'server-rest',
+        'server-review', 'loading', 'answered', 'timeout', 'invalid', 'error', 'starting', 'unavailable'];
+    feedback.textContent = translate(coachLiveEnabled() && liveOverrides.includes(status) ? liveStatus : 'chatStatus-' + status);
     feedback.classList.toggle('warning', status.startsWith('server-'));
     document.getElementById('coach-chat-thread').innerHTML = coachChatThread(snapshot?.turns ?? []);
     document.getElementById('coach-chat-proposal').hidden = !snapshot?.proposal;
@@ -1883,7 +1927,7 @@ function refreshCoachChatLocal() {
     const now = new Date();
     const day = localDate(now);
     const plan = state.active ? null : coachRecommendation(state, day).plan;
-    result.innerHTML = localCoachResult(plan?.date === day ? plan : null, now, !coachWireEnabled);
+    result.innerHTML = localCoachResult(plan?.date === day ? plan : null, now, !coachWireEnabled());
     scheduleLocalCoachRefresh(now);
     coachChatSession?.refresh();
 }
@@ -1892,13 +1936,14 @@ function loadCoachChat() {
     coachChatLoading = true;
     coachChatSession = undefined;
     updateCoachChatConversation();
-    const adapter = coachWireEnabled ? import('./src/coach/chat-wire.mjs') : import('./src/coach/chat-mock.mjs');
+    const adapter = coachWireEnabled() ? import('./src/coach/chat-wire.mjs') : import('./src/coach/chat-mock.mjs');
     void Promise.all([import('./src/coach/chat-session.mjs'), adapter])
         .then(([{ createChatSession }, module]) => {
             let signedTransport;
-            if (coachWireEnabled) {
-                createCoachConsent = module.makeChatConsent;
-                signedTransport = module.createSignedCoachTransport({ getConsent: () => coachConsent,
+            if (coachWireEnabled()) {
+                const mode = coachLiveEnabled() ? 'live' : 'mock';
+                createCoachConsent = scopes => module.makeChatConsent(scopes, Date.now(), mode);
+                signedTransport = module.createSignedCoachTransport({ mode, allowLive: () => module.liveCoachAllowed(location, workerUrl), getConsent: () => coachConsent,
                     getCredential: async () => { await deviceReadyPromise; return deviceCredential; },
                     getTimezone: () => Intl.DateTimeFormat().resolvedOptions().timeZone });
             }
@@ -1911,7 +1956,7 @@ function loadCoachChat() {
         });
 }
 function openCoachChat() {
-    if (!coachChatEnabled || coachChatOpen || tab !== 'today' || previewPlanId) return;
+    if (!coachChatEnabled() || coachChatOpen || tab !== 'today' || previewPlanId) return;
     coachChatReturn = { y: window.scrollY,
         panels: Array.from(document.querySelectorAll('details[data-workout-panel][open]'), panel => panel.dataset.workoutPanel) };
     coachChatOpen = true;
@@ -2488,7 +2533,7 @@ window.addEventListener('click', (evt) => {
         return;
     }
     if (action === 'coach-chat-cancel' && coachChatOpen) return coachChatSession?.cancel();
-    if (action === 'coach-consent-revoke' && coachChatOpen && coachWireEnabled) {
+    if (action === 'coach-consent-revoke' && coachChatOpen && coachWireEnabled()) {
         coachConsent = null;
         coachChatDraft = '';
         const input = document.getElementById('coach-chat-input');
@@ -2792,7 +2837,7 @@ window.addEventListener('submit', evt => {
     if (!form?.id)
         return;
     evt.preventDefault();
-    if (form.id === 'coach-consent-form' && coachChatOpen && coachWireEnabled && createCoachConsent) {
+    if (form.id === 'coach-consent-form' && coachChatOpen && coachWireEnabled() && createCoachConsent) {
         coachConsent = createCoachConsent(new FormData(form).getAll('scope'));
         coachChatSession?.clear();
         updateCoachConsent(true);
