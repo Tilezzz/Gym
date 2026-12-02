@@ -1,0 +1,31 @@
+name: Stride release upgrade
+on:
+  pull_request:
+    branches: [main, 'feature/7.0-*']
+    paths:
+      - 'index.html'
+      - 'manifest.webmanifest'
+      - 'sw.js'
+      - 'src/**'
+      - 'tests/release-upgrade-browser.cjs'
+      - '.github/workflows/release-upgrade.yml'
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Prepare isolated browser and previous release
+        run: |
+          npm install --no-save --package-lock=false playwright@1.62.1
+          npx playwright install --with-deps chromium --only-shell
+          git worktree add --detach "$RUNNER_TEMP/stride-66" f87bd9f9914ad934c8a4cae87640333c2cad5136
+      - name: Upgrade and run offline
+        run: node tests/release-upgrade-browser.cjs "$RUNNER_TEMP/stride-66"
