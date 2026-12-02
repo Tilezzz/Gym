@@ -295,7 +295,7 @@ summary {
 .coach-chat-proposal { border-color: #67533d; }
 .coach-consent-scope { display: flex; align-items: center; gap: var(--space-2); min-block-size: var(--tap-size); }
 </style>
-  <title>Stride 6.6.0 — Adaptive Coach</title>
+  <title>Stride 7.0.0-rc.1 — Adaptive Coach</title>
 </head>
 <body>
  <div id="app" aria-live="polite"></div>
@@ -1711,7 +1711,7 @@ function nav() {
     return `<nav class="nav" aria-label="${esc(translate('mainMenu'))}"><div class="nav-inner">${items.map(([key, icon]) =>
         `<button data-action="tab" data-tab="${key}" class="${tab === key ? 'active' : ''}" aria-current="${tab === key ? 'page' : 'false'}"><span class="symbol" aria-hidden="true">${icon}</span><span>${esc(translate(key))}</span></button>`).join('')}</div></nav>`;
 }
-function header() { return `<header class="top"><div class="brand"><div class="brand-icon"><img src="symbol.svg" alt="" width="39" height="39"></div><div><strong>STRIDE</strong><span>HYBRID TRAINING SYSTEM · 6.6.0</span></div></div><div class="top-right"><div class="meta-date">${esc(formatDate(new Date(), { day: 'numeric', month: 'short' }))}<br><span style="color:#cdd6d6">${esc(formatDate(new Date(), { weekday: 'long' }))}</span></div><div class="avatar">HYB</div></div></header>`; }
+function header() { return `<header class="top"><div class="brand"><div class="brand-icon"><img src="symbol.svg" alt="" width="39" height="39"></div><div><strong>STRIDE</strong><span>HYBRID TRAINING SYSTEM · 7.0.0-rc.1</span></div></div><div class="top-right"><div class="meta-date">${esc(formatDate(new Date(), { day: 'numeric', month: 'short' }))}<br><span style="color:#cdd6d6">${esc(formatDate(new Date(), { weekday: 'long' }))}</span></div><div class="avatar">HYB</div></div></header>`; }
 function localCoachResult(plan, now, showProposal = true) {
     if (!localCoachModule) {
         const key = localCoachModule === null ? 'coachUnavailable' : 'coachLoading';
@@ -2380,7 +2380,7 @@ function settingsView() {
   <p class="micro mt">Garmin-avaimet, Oura Client Secret ja OAuth-tokenit pysyvät Cloudflaressa. ADMIN_TOKEN on vain istuntomuistissa; laitteen paritus tallentaa selaimen IndexedDB:hen ei-vietävän allekirjoitusavaimen. Harjoituskirjaukset pysyvät paikallisessa selaimessa eivätkä synkronoidu laitteiden välillä.</p>
 </section>
  <div class="title-row"><h2>Backup & data portability</h2></div><section class="card"><p class="soft">Tiedot säilyvät tällä laitteella selaimen tallennustilassa. Ne eivät synkronoidu iPhonen, iPadin ja Macin välillä. Vie varmuuskopio ennen sovelluksen uudelleenasennusta tai Pages-sivun muutosta. Garmin/Oura-tuonti hyväksyy vain rajapintojen JSON-tietoja, ei FIT-tiedostoja.</p><div class="btn-row mt">${btn('export', 'Vie JSON', 'primary')}${btn('export-csv', 'Vie CSV')}${btn('import', 'Tuo JSON')}${btn('import-garmin', 'Tuo Garmin JSON')}${btn('import-oura', 'Tuo Oura JSON')}</div><input type="file" id="backup-file" accept=".json,application/json" hidden><input type="file" id="garmin-file" accept=".json,application/json" hidden><input type="file" id="oura-file" accept=".json,application/json" hidden><div class="divider"></div><div class="status">Uusi aloitus: vanhaa harjoitushistoriaa ei tuoda automaattisesti. Voit viedä uuden harjoitushistorian JSON-muodossa.</div><div class="btn-row mt">${btn('export', 'Vie uusi varmuuskopio')}${btn('reset', 'Nollaa paikalliset tiedot', 'danger')}</div></section>
- <p class="micro mt"><strong>Stride</strong> · by Oivallus · 6.6.0 · Offline-first PWA. Harjoitustiedot säilyvät tällä laitteella; Garmin- ja Oura-tiedot haetaan yhdistetyistä palveluista.</p>`;
+ <p class="micro mt"><strong>Stride</strong> · by Oivallus · 7.0.0-rc.1 · Offline-first PWA. Harjoitustiedot säilyvät tällä laitteella; Garmin- ja Oura-tiedot haetaan yhdistetyistä palveluista.</p>`;
 }
 function modalView() {
     if (activeModal === 'local-coach-check-in') return localCoachCheckInModal();

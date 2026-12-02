@@ -14,13 +14,13 @@ test('BR01: PWA technical identity remains unchanged',()=>{
  assert.match(html,/localStorage\.getItem\('ultra-performance-worker-url'\)/);
  assert.match(html,/indexedDB\.open\('ultra-performance-auth',1\)/);
 });
-test('BR02: visible version is 6.6.0 and the iOS title remains Stride',()=>{
+test('BR02: visible version is 7.0.0-rc.1 and the iOS title remains Stride',()=>{
  assert.equal(manifest.name,'Stride');assert.equal(manifest.short_name,'Stride');
- assert.match(html,/<title>Stride 6\.6\.0/);
+ assert.match(html,/<title>Stride 7\.0\.0-rc\.1/);
  assert.match(html,/apple-mobile-web-app-title" content="Stride"/);
  assert.match(html,/<strong>STRIDE<\/strong>/);
- assert.match(html,/HYBRID TRAINING SYSTEM · 6\.6\.0/);
- assert.match(html,/Stride<\/strong> · by Oivallus · 6\.6\.0/);
+ assert.match(html,/HYBRID TRAINING SYSTEM · 7\.0\.0-rc\.1/);
+ assert.match(html,/Stride<\/strong> · by Oivallus · 7\.0\.0-rc\.1/);
  assert.match(html,/<img src="symbol\.svg" alt="" width="39" height="39">/);
 });
 test('BR03: Apple icon and PWA icons reference original supplied asset names',()=>{
@@ -40,7 +40,7 @@ test('BR04: legacy migration and old saved labels stay compatible',()=>{
 });
 test('BR05: SW pre-caches the new branding assets',()=>{
  for(const n of ['symbol.svg','icon.svg','icon-32.png','icon-180.png','icon-192.png','icon-512.png'])assert.ok(sw.includes("'./"+n+"'"),n);
- assert.match(sw,/CACHE_NAME='ultra-performance-v6\.6\.0-stride-coach-pilot'/);
+ assert.match(sw,/CACHE_NAME='ultra-performance-v7\.0\.0-rc\.1-stride'/);
 });
 function mockSW({online=false,cacheContents={},coachUnavailable=false,chatUnavailable=false,origin='https://tilezzz.github.io'}={}){
  const handlers={};const deleted=[];const entries=new Map(Object.entries(cacheContents));
@@ -50,7 +50,7 @@ function mockSW({online=false,cacheContents={},coachUnavailable=false,chatUnavai
   if(chatUnavailable&&assets.some(request=>request.url.includes('/src/coach/chat-')))throw Error('Chat assets unavailable');
   batches.push(Array.from(assets));
  },put:async(k,v)=>entries.set(k,v),match:async k=>entries.get(k)};
- const caches={open:async()=>fakeCache,keys:async()=>['ultra-performance-v6.4.1','other-app-cache','ultra-performance-v6.5.0-stride','ultra-performance-v6.6.0-stride','ultra-performance-v6.6.0-stride-coach','ultra-performance-v6.6.0-stride-coach-safety','ultra-performance-v6.6.0-stride-coach-chat-shell','ultra-performance-v6.6.0-stride-coach-chat-contract','ultra-performance-v6.6.0-stride-coach-signed'],delete:async k=>{deleted.push(k);return true}};
+ const caches={open:async()=>fakeCache,keys:async()=>['ultra-performance-v6.4.1','other-app-cache','ultra-performance-v6.5.0-stride','ultra-performance-v6.6.0-stride','ultra-performance-v6.6.0-stride-coach','ultra-performance-v6.6.0-stride-coach-safety','ultra-performance-v6.6.0-stride-coach-chat-shell','ultra-performance-v6.6.0-stride-coach-chat-contract','ultra-performance-v6.6.0-stride-coach-signed','ultra-performance-v6.6.0-stride-coach-pilot'],delete:async k=>{deleted.push(k);return true}};
  const self={location:{origin},registration:{scope:origin+'/Gym/'},addEventListener:(name,cb)=>handlers[name]=cb,skipWaiting:()=>{},clients:{claim:async()=>{}}};
  const Response={error:()=>({kind:'network-error'})};
  const fetch=async req=>{if(!online)throw Error('offline');return {ok:true,type:'basic',clone(){return this},kind:'online'}};
@@ -106,7 +106,7 @@ test('the pilot bundle is cached only on the exact pilot QA origin',async()=>{
 });
 test('BR06: SW activation deletes only this app’s previous cache, not other apps',async()=>{
  const {handlers,deleted}=mockSW();let task;handlers.activate({waitUntil:p=>task=p});await task;
- assert.deepEqual(deleted,['ultra-performance-v6.4.1','ultra-performance-v6.5.0-stride','ultra-performance-v6.6.0-stride','ultra-performance-v6.6.0-stride-coach','ultra-performance-v6.6.0-stride-coach-safety','ultra-performance-v6.6.0-stride-coach-chat-shell','ultra-performance-v6.6.0-stride-coach-chat-contract','ultra-performance-v6.6.0-stride-coach-signed']);
+ assert.deepEqual(deleted,['ultra-performance-v6.4.1','ultra-performance-v6.5.0-stride','ultra-performance-v6.6.0-stride','ultra-performance-v6.6.0-stride-coach','ultra-performance-v6.6.0-stride-coach-safety','ultra-performance-v6.6.0-stride-coach-chat-shell','ultra-performance-v6.6.0-stride-coach-chat-contract','ultra-performance-v6.6.0-stride-coach-signed','ultra-performance-v6.6.0-stride-coach-pilot']);
 });
 test('BR07: offline navigation uses cached HTML, but missing icons do not',async()=>{
  const htmlUrl='https://tilezzz.github.io/Gym/index.html';
