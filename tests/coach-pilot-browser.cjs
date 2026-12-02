@@ -109,6 +109,11 @@ const mime = { '.html': 'text/html; charset=utf-8', '.mjs': 'application/javascr
       await page.locator('#pilot-answer').getByText(isFi ? '<b>Synteettinen vastaus</b>' : '<b>Synthetic response</b>').waitFor();
       assert.equal(await page.locator('#pilot-answer b').count(), 0);
       await page.locator('#pilot-usage').getByText(/gpt-6.1-terra.*1100 \/ 35/).waitFor();
+      if (isFi) {
+        const reply = await admin('confirm-gen', { requestId: calls[0].requestId });
+        assert.equal(reply.status, 200);
+        assert.equal((await reply.json()).firstGen.confirmed, true);
+      }
       await button('ease').click();
       await page.locator('#pilot-proposal').getByText(isFi ? /20 min.*vain luettava/ : /20 min.*read-only/).waitFor();
       assert.equal(await page.locator('#pilot-proposal button,#pilot-proposal a,#pilot-proposal input').count(), 0);
