@@ -46,10 +46,10 @@ export function isChatRequest(request) {
 }
 
 /** Returns the rejection status, or null if the reply agrees with the trusted request. */
-export function checkChatReply(reply, request) {
+export function checkChatReply(reply, request, expectedSource = 'synthetic') {
   if (!isChatRequest(request) || !fields(reply, ['schemaVersion', 'requestId', 'intent', 'locale', 'source', 'answer', 'decision', 'proposedAction'])
     || reply.schemaVersion !== CHAT_VERSION || reply.requestId !== request.requestId || reply.intent !== request.intent
-    || reply.locale !== request.locale || reply.source !== 'synthetic' || !textWithin(reply.answer, 1600)
+    || reply.locale !== request.locale || reply.source !== expectedSource || !['synthetic', 'ai'].includes(expectedSource) || !textWithin(reply.answer, 1600)
     || (reply.decision !== null && !isDecision(reply.decision))
     || (reply.proposedAction !== null && !isPreview(reply.proposedAction))) return 'invalid';
   if (request.assessment === null) {

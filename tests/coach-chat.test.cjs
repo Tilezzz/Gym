@@ -314,7 +314,7 @@ test('untrusted user and adapter strings render as text in the conversation', ()
 });
 
 test('the chat launcher requires QA Preview HTTPS or explicit loopback opt-in', () => {
-  const gate = html.slice(html.indexOf('const coachChatEnabled ='), html.indexOf('let coachChatOpen'));
+  const gate = html.slice(html.indexOf('const coachQaChatEnabled ='), html.indexOf('let coachChatOpen'));
   for (const [url, expected] of [
     ['https://pr-13.stride-66-qa.pages.dev/Gym/', true],
     ['https://abcd.stride-66-qa.pages.dev/Gym/', true],
@@ -323,5 +323,34 @@ test('the chat launcher requires QA Preview HTTPS or explicit loopback opt-in', 
     ['https://tilezzz.github.io/Gym/?coach-chat=mock', false],
     ['http://localhost:8088/Gym/', false],
     ['http://127.0.0.1:8088/Gym/?coach-chat=mock', true]
-  ]) assert.equal(vm.runInNewContext(gate + 'coachChatEnabled', { location: new URL(url), URLSearchParams }), expected, url);
+  ]) assert.equal(vm.runInNewContext(gate + 'coachQaChatEnabled', { location: new URL(url), URLSearchParams }), expected, url);
+});
+
+test('live Coach accepts a 24-second reply and aborts at 30 seconds without retrying', async t => {
+  const calls = [];
+  const { session, setTime } = await setup(t, { signedTransport: {
+    replySource: 'ai', reset() {},
+    send(request, { signal }) {
+      return new Promise(resolve => calls.push({ request, signal, resolve }));
+    }
+  } });
+  assert.equal(session.send('question', 'fi', 'Mikä on kevyt treeni?'), true);
+  await flush();
+  setTime(25_000);
+  session.refresh();
+  assert.equal(session.snapshot().status, 'loading');
+  const first = calls[0];
+  first.resolve({ reply: { schemaVersion: fixtures.schemaVersion, requestId: first.request.requestId,
+    intent: first.request.intent, locale: first.request.locale, decision: null, source: 'ai',
+    answer: 'Synteettinen testivastaus.', proposedAction: null } });
+  await flush();
+  assert.equal(session.snapshot().status, 'answered');
+  assert.equal(session.send('question', 'fi', 'Mikä on kevyt treeni?'), true);
+  await flush();
+  setTime(55_000);
+  session.refresh();
+  assert.equal(session.snapshot().status, 'timeout');
+  assert.equal(calls[1].signal.aborted, true);
+  await flush();
+  assert.equal(calls.length, 2);
 });
