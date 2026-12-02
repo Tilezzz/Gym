@@ -71,8 +71,9 @@ const mime = { '.html': 'text/html', '.js': 'application/javascript', '.mjs': 'a
       await page.waitForFunction(async () => {
         const names = await caches.keys();
         if (names.includes('ultra-performance-v6.6.0-stride')) return false;
-        const response = await caches.match(new URL('./src/coach/today.mjs', location.href).href);
-        return Boolean(response);
+        const [coach, privacy] = await Promise.all(['./src/coach/today.mjs', './privacy.html']
+          .map(path => caches.match(new URL(path, location.href).href)));
+        return Boolean(coach && privacy);
       });
       // Exercise the new SW in a real disconnected browser, not a route stub.
       await ctx.setOffline(true);
@@ -82,10 +83,13 @@ const mime = { '.html': 'text/html', '.js': 'application/javascript', '.mjs': 'a
       await nav.and(page.locator('[data-tab=train]')).click();
       assert.equal(await page.locator('nav [aria-current="page"]').getAttribute('data-tab'), 'train');
       assert.equal(await page.evaluate(key => localStorage.getItem(key), key), original);
+      const notice = locale === 'fi-FI' ? 'coach-fi' : 'coach-en';
+      await page.goto(app + 'privacy.html#' + notice, { waitUntil: 'domcontentloaded' });
+      await page.locator('#' + notice).getByText(/OpenAI.*Cloudflare/).waitFor();
       assert.deepEqual(errors, []);
       assert.deepEqual(external, []);
       await ctx.close();
-      console.log(locale + ': 6.6 upgrade, v6 data, default-off chat and offline navigation passed');
+      console.log(locale + ': 6.6 upgrade, v6 data, default-off chat, offline navigation and privacy passed');
     }
   } finally {
     await browser?.close();
