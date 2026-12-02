@@ -1,7 +1,9 @@
 import { CHAT_INTENTS, CHAT_LOCALES, CHAT_VERSION, checkChatReply, isChatRequest, sameDecision, sameProposal } from './chat-contract.mjs';
 
 export function createChatSession({ transport, signedTransport, environment, localAssessment = () => null, onChange, now = Date.now,
-  timeoutMs = 8000, proposalAgeMs = 5 * 60_000 }) {
+  timeoutMs = signedTransport?.replySource === 'ai' ? 30_000 : 8_000, proposalAgeMs = 5 * 60_000 }) {
+  // The live Worker may take up to 25 seconds. Keep five seconds for device
+  // signing and network overhead; demo and mock deadlines remain unchanged.
   let nextId = 0;
   let turns = [];
   let pending = null;

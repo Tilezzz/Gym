@@ -325,3 +325,32 @@ test('the chat launcher requires QA Preview HTTPS or explicit loopback opt-in', 
     ['http://127.0.0.1:8088/Gym/?coach-chat=mock', true]
   ]) assert.equal(vm.runInNewContext(gate + 'coachQaChatEnabled', { location: new URL(url), URLSearchParams }), expected, url);
 });
+
+test('live Coach accepts a 24-second reply and aborts at 30 seconds without retrying', async t => {
+  const calls = [];
+  const { session, setTime } = await setup(t, { signedTransport: {
+    replySource: 'ai', reset() {},
+    send(request, { signal }) {
+      return new Promise(resolve => calls.push({ request, signal, resolve }));
+    }
+  } });
+  assert.equal(session.send('question', 'fi', 'Mikä on kevyt treeni?'), true);
+  await flush();
+  setTime(25_000);
+  session.refresh();
+  assert.equal(session.snapshot().status, 'loading');
+  const first = calls[0];
+  first.resolve({ reply: { schemaVersion: fixtures.schemaVersion, requestId: first.request.requestId,
+    intent: first.request.intent, locale: first.request.locale, decision: null, source: 'ai',
+    answer: 'Synteettinen testivastaus.', proposedAction: null } });
+  await flush();
+  assert.equal(session.snapshot().status, 'answered');
+  assert.equal(session.send('question', 'fi', 'Mikä on kevyt treeni?'), true);
+  await flush();
+  setTime(55_000);
+  session.refresh();
+  assert.equal(session.snapshot().status, 'timeout');
+  assert.equal(calls[1].signal.aborted, true);
+  await flush();
+  assert.equal(calls.length, 2);
+});
