@@ -30,7 +30,7 @@ const mime = { '.html': 'text/html', '.mjs': 'application/javascript', '.js': 'a
       assert.deepEqual(input.history, []); assert.equal(input.allowedProposal, null);
       assert.equal(body.store, false);
       calls.push(input.message);
-      return Response.json({ status: 'completed', output: [{ type: 'message', role: 'assistant',
+      return Response.json({ model: 'gpt-6.1-terra', status: 'completed', output: [{ type: 'message', role: 'assistant',
         content: [{ type: 'output_text', text: JSON.stringify({ answer: 'Stubbed real-mode answer',
           evidenceIds: [], proposedAction: null, needsClarification: false }) }] }] });
     } });
