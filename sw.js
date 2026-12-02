@@ -1,5 +1,5 @@
 /* Stride 6.6.0 — network-first pages, offline fallback, update discovery. */
-const CACHE_NAME='ultra-performance-v6.6.0-stride-coach-signed';
+const CACHE_NAME='ultra-performance-v6.6.0-stride-coach-pilot';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./symbol.svg','./icon.svg','./icon-32.png','./icon-180.png','./icon-192.png','./icon-512.png'];
 const COACH_ASSETS=['./src/coach/today.mjs','./src/coach/context.mjs','./src/coach/contracts.mjs','./src/coach/engine.mjs'];
 const CHAT_ASSETS=['./src/coach/chat-session.mjs','./src/coach/chat-mock.mjs','./src/coach/chat-contract.mjs'];
@@ -16,6 +16,9 @@ self.addEventListener('install',event=>{
       await cache.addAll(requests(CHAT_ASSETS)).catch(()=>{});
     if(scope.origin==='https://coach-b3.stride-66-qa.pages.dev')
       await cache.addAll(requests(['./src/coach/chat-wire.mjs'])).catch(()=>{});
+    if(scope.origin==='https://coach-pilot.stride-66-qa.pages.dev')
+      await cache.addAll(requests(['./src/coach/chat-wire.mjs','./src/coach/pilot-view.mjs','./src/coach/pilot-device.mjs',
+        './src/coach/pilot-fixtures.mjs','./src/coach/pilot-transport.mjs'])).catch(()=>{});
   }));
   self.skipWaiting();
 });
