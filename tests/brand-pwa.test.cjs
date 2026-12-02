@@ -40,7 +40,7 @@ test('BR04: legacy migration and old saved labels stay compatible',()=>{
 });
 test('BR05: SW pre-caches the new branding assets',()=>{
  for(const n of ['symbol.svg','icon.svg','icon-32.png','icon-180.png','icon-192.png','icon-512.png'])assert.ok(sw.includes("'./"+n+"'"),n);
- assert.match(sw,/CACHE_NAME='ultra-performance-v7\.0\.0-rc\.2-stride'/);
+ assert.match(sw,/CACHE_NAME='ultra-performance-v7\.0\.0-rc\.2-stride-p1'/);
 });
 function mockSW({online=false,cacheContents={},coachUnavailable=false,chatUnavailable=false,origin='https://tilezzz.github.io'}={}){
  const handlers={};const deleted=[];const entries=new Map(Object.entries(cacheContents));
@@ -62,7 +62,7 @@ test('BR09: SW installation bypasses the HTTP cache for each offline asset',asyn
  const [assets,coachAssets]=batches;
  assert.equal(batches.length,2);
  assert.deepEqual(assets.map(request=>new URL(request.url).pathname),[
-  '/Gym/','/Gym/index.html','/Gym/manifest.webmanifest','/Gym/symbol.svg','/Gym/icon.svg',
+  '/Gym/','/Gym/index.html','/Gym/privacy.html','/Gym/manifest.webmanifest','/Gym/symbol.svg','/Gym/icon.svg',
   '/Gym/icon-32.png','/Gym/icon-180.png','/Gym/icon-192.png','/Gym/icon-512.png'
  ]);
  assert.deepEqual(coachAssets.map(request=>new URL(request.url).pathname),[
@@ -80,7 +80,7 @@ test('QA and loopback also cache the synthetic transport, independently of the l
   const {handlers,batches}=mockSW({origin});let task;handlers.install({waitUntil:p=>task=p});await task;
   assert.equal(batches.length,3);
   assert.deepEqual(batches[2].map(request=>new URL(request.url).pathname),[
-   '/Gym/src/coach/chat-session.mjs','/Gym/src/coach/chat-mock.mjs','/Gym/src/coach/chat-contract.mjs'
+   '/Gym/src/coach/chat-session.mjs','/Gym/src/coach/chat-mock.mjs','/Gym/src/coach/chat-contract.mjs','/Gym/src/coach/live-question.mjs'
   ]);
  }
  const {handlers,batches}=mockSW({origin:'https://pr-13.stride-66-qa.pages.dev',chatUnavailable:true});

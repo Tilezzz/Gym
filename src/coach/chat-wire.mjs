@@ -1,5 +1,6 @@
 import { CHAT_VERSION, isChatRequest, sameDecision, sameProposal } from './chat-contract.mjs';
 import { SCHEMA_VERSION, decisionSchema, localDay, modelReplySchema, validateContext, validateSchema } from './contracts.mjs';
+import { isGeneralTrainingQuestion } from './live-question.mjs';
 
 const profiles = Object.freeze({
   mock: Object.freeze({ origin: 'https://coach-b3-api.stride.invalid', provider: 'mock', model: 'fixed-fi-en', source: 'synthetic' }),
@@ -21,7 +22,7 @@ const failure = status => ({ status });
 export function makeChatConsent(scopes, now = Date.now(), mode = 'mock') {
   if (!Object.hasOwn(profiles, mode)) throw new TypeError('Unknown Coach connection');
   return Object.freeze({ version: 'coach-privacy-1', provider: profiles[mode].provider,
-    scopes: Object.freeze(['chat', ...plannedScopes.filter(scope => scopes.includes(scope))]),
+    scopes: Object.freeze(['chat', ...plannedScopes.filter(scope => mode === 'mock' && scopes.includes(scope))]),
     confirmedAt: new Date(now).toISOString() });
 }
 
@@ -72,7 +73,7 @@ export function reviewWireReply(result, request, wire, mode = 'mock') {
       || (decision.safety === 'stop' && decision.action !== 'rest')
       || (decision.safety === 'clarify' && decision.action !== 'ask')
       || decisionMatches !== sameDecision(decision, expected)) return failure('invalid');
-  } else if (decision !== null || decisionMatches !== null || source === 'local_decision') return failure('invalid');
+  } else if (decision !== null || decisionMatches !== null || (source === 'local_decision' && mode !== 'live')) return failure('invalid');
   const evidence = new Set(wire.context?.evidence.map(item => item.id) ?? []);
   if ([...reply.evidenceIds, ...(decision?.reasons.flatMap(item => item.evidenceIds) ?? [])].some(id => !evidence.has(id)))
     return failure('invalid');
@@ -84,9 +85,11 @@ export function reviewWireReply(result, request, wire, mode = 'mock') {
     if (source === 'local_safety') {
       return safetyGate !== 'routine' && reply.needsClarification ? failure('server-' + safetyGate) : failure('invalid');
     }
-    return safetyGate === 'routine' ? failure(decision.action === 'rest' ? 'server-rest' : 'server-review') : failure('invalid');
+    return safetyGate === 'routine'
+      ? failure(!decision ? 'local-review' : decision.action === 'rest' ? 'server-rest' : 'server-review') : failure('invalid');
   }
   if (result.provider !== profile.provider || result.model !== profile.model || safetyGate !== 'routine'
+    || (mode === 'live' && (expected || !isGeneralTrainingQuestion(request.message, request.locale)))
     || (expected && (!decisionMatches || ['rest', 'ask', 'move'].includes(decision.action)))
     || (action && (!expected || !sameProposal(action, request.assessment.allowedProposal)))) return failure('invalid');
   return { reply: { schemaVersion: CHAT_VERSION, requestId: request.requestId, intent: request.intent, locale: request.locale,
@@ -111,11 +114,17 @@ export async function boundedJSON(response) {
   } finally { reader.releaseLock(); }
 }
 
-export function createSignedCoachTransport({ getConsent, getCredential, getTimezone, now = Date.now,
+export function createSignedCoachTransport({ getConsent, getCredential, getTimezone, getLocalDecision = () => null, now = Date.now,
   fetcher = fetch, cryptoApi = crypto, mode = 'mock', allowLive = () => false }) {
   if (!Object.hasOwn(profiles, mode)) throw new TypeError('Unknown Coach connection');
   const profile = profiles[mode];
   const allowed = () => mode !== 'live' || allowLive();
+  function staysLocal(request) {
+    if (mode !== 'live') return false;
+    if (request.assessment || !isGeneralTrainingQuestion(request.message, request.locale)) return true;
+    const decision = getLocalDecision();
+    return Boolean(decision && (decision.safety !== 'routine' || decision.action === 'rest'));
+  }
   let sessionId;
   function hasConsent(consent) {
     const age = now() - Date.parse(consent?.confirmedAt);
@@ -128,6 +137,7 @@ export function createSignedCoachTransport({ getConsent, getCredential, getTimez
     async send(request, { context, signal, isCurrent = () => true }) {
       if (!allowed()) return failure('unavailable');
       if (!isChatRequest(request)) return failure('invalid');
+      if (staysLocal(request)) return failure('local-review');
       const consent = getConsent();
       if (!hasConsent(consent)) return failure('needs-consent');
       const daily = request.assessment !== null;
@@ -155,6 +165,7 @@ export function createSignedCoachTransport({ getConsent, getCredential, getTimez
       signal.throwIfAborted();
       if (!hasConsent(consent)) return failure('needs-consent');
       if (!allowed()) return failure('unavailable');
+      if (staysLocal(request)) return failure('local-review');
       if (!isCurrent() || (daily && localDay(new Date(now()).toISOString(), timezone) !== request.assessment.decision.day)) return failure('stale');
       const response = await fetcher(profile.origin + '/coach/chat', {
         method: 'POST', body: raw, signal, mode: 'cors', credentials: 'omit', cache: 'no-store', redirect: 'error',
@@ -171,6 +182,7 @@ export function createSignedCoachTransport({ getConsent, getCredential, getTimez
       const result = await boundedJSON(response);
       signal.throwIfAborted();
       if (!allowed()) return failure('unavailable');
+      if (staysLocal(request)) return failure('local-review');
       return hasConsent(consent) ? reviewWireReply(result, request, wire, mode) : failure('needs-consent');
     }
   };

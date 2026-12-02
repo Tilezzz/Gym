@@ -343,7 +343,10 @@ const __i18n = (() => {
             chatOpen: 'Open Coach chat', chatHeading: 'Coach',
             chatBack: 'Back to Today', chatBadge: 'Test mode', chatTestReply: 'Test response',
             chatLiveProposal: 'Read-only suggestion', chatLiveConsentTitle: 'Connect to AI Coach',
-            chatLiveConsentScope: 'Sends the current question to OpenAI through Stride’s server. Earlier messages are not sent. Today’s decision can include only the selected information. You can revoke access for this session at any time.',
+            chatLiveConsentScope: 'Permits sending recognised general training questions to OpenAI through Stride’s server. Personal questions and workout decisions use the local assessment. You can revoke consent for this session at any time.',
+            chatLivePrivacyLink: 'Coach privacy information', chatLivePrivacySection: 'coach-en',
+            chatLiveQuestionHint: 'For example, “What does RPE mean?” or “What is easy endurance training?”',
+            'chatLiveStatus-local-review': 'Use the local assessment for your own symptoms or workout decision. Record symptoms in Check-in.',
             chatLiveConsentActive: 'AI Coach is allowed for this session.',
             'chatLiveStatus-needs-consent': 'Give consent before sending. The local assessment is available.',
             'chatLiveStatus-missing-device': 'This device is not authorised for AI Coach. The local assessment is available.',
@@ -488,7 +491,10 @@ const __i18n = (() => {
             chatOpen: 'Avaa Coach-keskustelu', chatHeading: 'Coach',
             chatBack: 'Takaisin Tänään-näkymään', chatBadge: 'Testitila', chatTestReply: 'Testivastaus',
             chatLiveProposal: 'Vain luettava ehdotus', chatLiveConsentTitle: 'Yhdistä AI Coachiin',
-            chatLiveConsentScope: 'Nykyinen kysymys lähetetään OpenAI:lle Striden palvelimen kautta. Aiemmat viestit eivät lähde mukaan. Päivän päätökseen voidaan lähettää vain valitsemasi tiedot. Voit perua suostumuksen milloin tahansa tämän istunnon aikana.',
+            chatLiveConsentScope: 'Salli tunnistettujen yleisten harjoittelukysymysten lähetys OpenAI:lle Striden palvelimen kautta. Henkilökohtaiset kysymykset ja treenipäätökset käsitellään paikallisessa arviossa. Voit perua suostumuksen milloin tahansa istunnon aikana.',
+            chatLivePrivacyLink: 'Coachin tietosuoja', chatLivePrivacySection: 'coach-fi',
+            chatLiveQuestionHint: 'Kokeile esimerkiksi ”Mitä RPE tarkoittaa?” tai ”Mitä kevyt peruskestävyys tarkoittaa?”',
+            'chatLiveStatus-local-review': 'Käytä paikallista arviota, kun kysymys koskee omia oireitasi tai treenipäätöstäsi. Merkitse oireet Check-iniin.',
             chatLiveConsentActive: 'AI Coach on sallittu tässä istunnossa.',
             'chatLiveStatus-needs-consent': 'Anna suostumus ennen lähetystä. Paikallinen arvio on käytettävissä.',
             'chatLiveStatus-missing-device': 'Tällä laitteella ei ole lupaa käyttää AI Coachia. Paikallinen arvio on käytettävissä.',
@@ -1886,7 +1892,8 @@ function coachChatView() {
       </section>
       <form id="coach-chat-form" class="card" autocomplete="off">
         <label for="coach-chat-input">${esc(translate('chatInput'))}</label>
-        <textarea id="coach-chat-input" name="question" rows="2" maxlength="500" required>${esc(coachChatDraft)}</textarea>
+        ${coachLiveEnabled() ? `<p class="soft" id="coach-live-question-hint">${esc(translate('chatLiveQuestionHint'))}</p>` : ''}
+        <textarea id="coach-chat-input" name="question" rows="2" maxlength="500" ${coachLiveEnabled() ? 'aria-describedby="coach-live-question-hint"' : ''} required>${esc(coachChatDraft)}</textarea>
         <div class="btn-row coach-chat-controls mt">
           <button id="coach-chat-send" type="submit" class="btn primary" disabled>${esc(translate('chatSend'))}</button>
           ${btn('coach-chat-cancel', translate('chatCancel'), 'ghost', 'id="coach-chat-cancel" type="button" disabled')}
@@ -1907,16 +1914,18 @@ function coachChatView() {
 }
 function coachConsentView() {
     const scopes = coachConsent?.scopes ?? [];
+    const live = coachLiveEnabled();
     return `<h2 id="coach-consent-title" tabindex="-1">${esc(translate(coachLiveEnabled() ? 'chatLiveConsentTitle' : 'chatConsentTitle'))}</h2>
-      <p class="soft mt">${esc(translate(coachLiveEnabled() ? 'chatLiveConsentScope' : 'chatConsentScope'))}</p>
+      <p class="soft mt">${esc(translate(live ? 'chatLiveConsentScope' : 'chatConsentScope'))}</p>
+      ${live ? `<p><a id="coach-privacy-link" href="./privacy.html#${esc(translate('chatLivePrivacySection'))}" target="_blank" rel="noopener noreferrer">${esc(translate('chatLivePrivacyLink'))}</a></p>` : ''}
       ${coachConsent ? `<p class="soft mt">${esc(translate(coachLiveEnabled() ? 'chatLiveConsentActive' : 'chatConsentActive'))}</p>
-        <ul class="soft">${scopes.filter(scope => scope !== 'chat').map(scope => `<li>${esc(translate('chatScope-' + scope))}</li>`).join('')}</ul>
+        ${live ? '' : `<ul class="soft">${scopes.filter(scope => scope !== 'chat').map(scope => `<li>${esc(translate('chatScope-' + scope))}</li>`).join('')}</ul>`}
         ${btn('coach-consent-revoke', translate('chatConsentRevoke'), 'ghost mt')}`
       : `<form id="coach-consent-form" class="mt">
-          <fieldset><legend>${esc(translate('chatConsentOptional'))}</legend>
+          ${live ? '' : `<fieldset><legend>${esc(translate('chatConsentOptional'))}</legend>
             ${['plan', 'check_in', 'load_summary', 'wearables'].map(scope => `<label class="coach-consent-scope">
             <input type="checkbox" name="scope" value="${scope}"> ${esc(translate('chatScope-' + scope))}</label>`).join('')}
-          </fieldset>
+          </fieldset>`}
           <button type="submit" class="btn ghost" ${createCoachConsent ? '' : 'disabled'}>${esc(translate('chatConsentGrant'))}</button>
         </form>
         <p class="micro mt">${esc(translate('chatConsentLocal'))}</p>`}`;
@@ -1968,15 +1977,15 @@ function updateCoachChatConversation() {
     document.querySelectorAll('[data-action="coach-chat-quick"]').forEach(button => { button.disabled = blocked; });
     const feedback = form.querySelector('#coach-chat-status');
     const latest = snapshot?.turns.at(-1);
-    if (feedback.dataset.status !== status && latest && latest.intent !== 'question'
-        && ['needs-consent', 'limited-consent', 'missing-device'].includes(status)) {
+    if (feedback.dataset.status !== status && (status === 'local-review' || (latest && latest.intent !== 'question'
+        && ['needs-consent', 'limited-consent', 'missing-device'].includes(status)))) {
         const local = document.querySelector('.coach-chat-local');
         if (local) local.open = true;
     }
     feedback.dataset.status = status;
     const liveStatus = 'chatLiveStatus-' + status;
     const liveOverrides = ['needs-consent', 'missing-device', 'server-clarify', 'server-stop', 'server-rest',
-        'server-review', 'loading', 'answered', 'timeout', 'invalid', 'error', 'starting', 'unavailable'];
+        'server-review', 'local-review', 'loading', 'answered', 'timeout', 'invalid', 'error', 'starting', 'unavailable'];
     feedback.textContent = translate(coachLiveEnabled() && liveOverrides.includes(status) ? liveStatus : 'chatStatus-' + status);
     feedback.classList.toggle('warning', status.startsWith('server-'));
     document.getElementById('coach-chat-thread').innerHTML = coachChatThread(snapshot?.turns ?? []);
@@ -1989,7 +1998,8 @@ function refreshCoachChatLocal() {
     const now = new Date();
     const day = localDate(now);
     const plan = state.active ? null : coachRecommendation(state, day).plan;
-    result.innerHTML = localCoachResult(plan?.date === day ? plan : null, now, !coachWireEnabled());
+    result.innerHTML = localCoachResult(plan?.date === day ? plan : null, now,
+        !coachWireEnabled() || (coachLiveEnabled() && !workoutStartBlock(day)));
     scheduleLocalCoachRefresh(now);
     coachChatSession?.refresh();
 }
@@ -2007,7 +2017,8 @@ function loadCoachChat() {
                 createCoachConsent = scopes => module.makeChatConsent(scopes, Date.now(), mode);
                 signedTransport = module.createSignedCoachTransport({ mode, allowLive: () => module.liveCoachAllowed(location, workerUrl), getConsent: () => coachConsent,
                     getCredential: async () => { await deviceReadyPromise; return deviceCredential; },
-                    getTimezone: () => Intl.DateTimeFormat().resolvedOptions().timeZone });
+                    getTimezone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+                    getLocalDecision: () => workoutStartBlock(localDate(new Date())) ? { safety: 'stop' } : coachChatAssessment()?.decision });
             }
             coachChatSession = createChatSession({ transport: module.syntheticChatTransport, signedTransport,
                 environment: coachChatEnvironment, localAssessment: coachChatAssessment, onChange: updateCoachChatConversation });
