@@ -43,8 +43,28 @@
   --control-radius: 10px;
   --control-border: #465657;
   --focus-ring: #b7eccb;
+  --primary: #21694d;
+  --primary-hover: #287a58;
+  --accent-border: #479573;
+  --accent-active: #1b2e26;
+  --hero-glow: #1a382b;
+  --hero-base: #1b2323;
+  --hero-edge: #3b524a;
+  --eyebrow: #8cbda6;
 }
 
+[data-stride-theme="navy"] {
+  --bg: #0c111c; --panel: #151d2b; --panel2: #1c2738; --line: #33425a;
+  --muted: #aab8ca; --green: #81b0ea; --green2: #c6dfff; --focus-ring: #b1d4ff;
+  --primary: #2d528a; --primary-hover: #355e9c; --accent-border: #7195cb; --accent-active: #253753;
+  --hero-glow: #233d65; --hero-base: #1a2437; --hero-edge: #425b7f; --eyebrow: #a6c8f2;
+}
+[data-stride-theme="sand"] {
+  --bg: #15110e; --panel: #211a15; --panel2: #2b221a; --line: #4a3b2e;
+  --muted: #c2b4a7; --green: #c69a68; --green2: #f0d7b3; --focus-ring: #f0d7b3;
+  --primary: #76512e; --primary-hover: #835c36; --accent-border: #ad845d; --accent-active: #423022;
+  --hero-glow: #49331e; --hero-base: #2b231b; --hero-edge: #624833; --eyebrow: #d7b794;
+}
 * { box-sizing: border-box; }
 html {
   -webkit-text-size-adjust: 100%;
@@ -87,7 +107,7 @@ input, select, textarea {
   color: var(--text);
   padding: var(--space-2) var(--space-3);
 }
-input:focus, select:focus, textarea:focus { border-color: #74bd98; }
+input:focus, select:focus, textarea:focus { border-color: var(--focus-ring); }
 input[type=checkbox] {
   inline-size: 20px;
   min-block-size: 0;
@@ -134,10 +154,10 @@ summary {
   padding: 0 var(--page-gutter) var(--nav-clearance);
 }
 .top{padding:calc(19px + env(safe-area-inset-top)) 0 25px;display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{display:flex;align-items:center;gap:10px}.brand-icon{height:39px;width:39px;background:linear-gradient(145deg,#154a35,#20372e);border:1px solid #2c634a;border-radius:11px;display:grid;place-items:center;color:#b6e7cd;font-size:18px;font-weight:900}.brand strong{font-size:12px;letter-spacing:1.8px;display:block}.brand span{font-size:10px;letter-spacing:1.1px;color:var(--muted)}.top-right{display:flex;align-items:center;gap:9px}.avatar{height:34px;width:34px;border-radius:50%;border:1px solid #46504f;background:#2a3334;display:grid;place-items:center;font-size:11px;font-weight:800}.meta-date{font-size:10px;color:#a5b0b2;letter-spacing:1px;text-align:right}
-.eyebrow{font-size:10px;letter-spacing:2px;color:#8cbda6;font-weight:850;text-transform:uppercase}.lead { font-size: var(--text-sm); line-height: 1.6; color: var(--muted); max-width: 60ch; margin-top: var(--space-3); }
+.eyebrow{font-size:10px;letter-spacing:2px;color:var(--eyebrow);font-weight:850;text-transform:uppercase}.lead { font-size: var(--text-sm); line-height: 1.6; color: var(--muted); max-width: 60ch; margin-top: var(--space-3); }
 .title-row { display: flex; justify-content: space-between; align-items: center; margin: var(--space-5) 0 var(--space-3); gap: var(--space-3); }
 .stack { display: grid; gap: var(--space-3); }
-.card{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:var(--card-padding);overflow:hidden}.card-head{display:flex;align-items:start;justify-content:space-between;gap:10px;margin-bottom:15px}.card-head p{margin-top:4px;color:var(--muted);font-size:12px}.card.muted-bg{background:#111518}.hero{padding:var(--card-padding);background:radial-gradient(circle at 100% 0%,#1a382b 0%,transparent 55%),linear-gradient(125deg,#1b2323,#121719);border-color:#3b524a}.hero h1{margin:7px 0}.hero .headline { font-size: var(--text-hero); letter-spacing: -.03em; line-height: 1.15; font-weight: 750; margin: var(--space-3) 0; overflow-wrap: anywhere; }.hero .lead{margin:8px 0 17px}.hero-accent{display:inline-block;color:#9bdab8}.pill{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;border:1px solid #39484a;background:#1d2527;color:#b9c7c8;border-radius:6px;font-size:10px;font-weight:850;letter-spacing:.35px;padding:6px 8px}.pill.green{background:#1b3428;color:#9fe0b8;border-color:#376f52}.pill.blue{background:#253038;color:#b5ccdb;border-color:#455b66}.pill.warn{color:#ebc7a3;border-color:#67533d;background:#2d261e}.pill.red{color:#f1b0a9;border-color:#644641;background:#2d2121}.row { display: flex; gap: var(--space-3); align-items: center; }.between{justify-content:space-between}.wrap{flex-wrap:wrap}.mt { margin-top: var(--space-4); }
+.card{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:var(--card-padding);overflow:hidden}.card-head{display:flex;align-items:start;justify-content:space-between;gap:10px;margin-bottom:15px}.card-head p{margin-top:4px;color:var(--muted);font-size:12px}.card.muted-bg{background:#111518}.hero{padding:var(--card-padding);background:radial-gradient(circle at 100% 0%,var(--hero-glow) 0%,transparent 55%),linear-gradient(125deg,var(--hero-base),var(--bg));border-color:var(--hero-edge)}.hero h1{margin:7px 0}.hero .headline { font-size: var(--text-hero); letter-spacing: -.03em; line-height: 1.15; font-weight: 750; margin: var(--space-3) 0; overflow-wrap: anywhere; }.hero .lead{margin:8px 0 17px}.hero-accent{display:inline-block;color:#9bdab8}.pill{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;border:1px solid #39484a;background:#1d2527;color:#b9c7c8;border-radius:6px;font-size:10px;font-weight:850;letter-spacing:.35px;padding:6px 8px}.pill.green{background:#1b3428;color:#9fe0b8;border-color:#376f52}.pill.blue{background:#253038;color:#b5ccdb;border-color:#455b66}.pill.warn{color:#ebc7a3;border-color:#67533d;background:#2d261e}.pill.red{color:#f1b0a9;border-color:#644641;background:#2d2121}.row { display: flex; gap: var(--space-3); align-items: center; }.between{justify-content:space-between}.wrap{flex-wrap:wrap}.mt { margin-top: var(--space-4); }
 .mb { margin-bottom: var(--space-4); }
 .soft { font-size: var(--text-sm); color: var(--muted); line-height: 1.55; }
 .divider { height: 1px; background: var(--line); margin: var(--space-4) 0; }.btn, .choice {
@@ -150,19 +170,19 @@ summary {
   transition: background .15s, border-color .15s;
 }
 .btn { background: #242d30; color: var(--text); }
-.btn.primary { background: #21694d; border-color: #479573; color: #fff; }
+.btn.primary { background: var(--primary); border-color: var(--accent-border); color: #fff; }
 .btn.ghost { background: transparent; color: #cedadb; }
 .btn.danger { background: #342426; border-color: #815457; color: #f5c1bd; }
 .btn.sm { font-size: var(--text-xs); }
 .btn.block { width: 100%; }
 .btn-row, .choice-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .choice { min-inline-size: 55px; background: #161c1f; color: #c1ccce; }
-.choice.on { background: #1d3a2d; border-color: #60ab86; color: #b8f2d5; }
+.choice.on { background: var(--accent-active); border-color: var(--accent-border); color: var(--green2); }
 @media (hover: hover) {
   .btn:not(:disabled):hover, .choice:not(:disabled):hover { background: #303d3e; }
-  .btn.primary:not(:disabled):hover { background: #287a58; }
+  .btn.primary:not(:disabled):hover { background: var(--primary-hover); }
   .btn.danger:not(:disabled):hover { background: #492d30; }
-  .choice.on:not(:disabled):hover { background: #284c3c; }
+  .choice.on:not(:disabled):hover { background: var(--accent-active); border-color: var(--green2); }
 }
 
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.kpi{padding:14px;background:#1a2023;border:1px solid #2d363a;border-radius:10px;min-height:101px}.kpi .value{font-size:27px;font-weight:760;line-height:1.2;letter-spacing:-.7px;font-variant-numeric:tabular-nums}.kpi .tag{font-size:10px;color:#9aabad;margin-bottom:11px}.kpi .unit{font-size:10px;color:#a0acaf;margin-top:5px}.kpi .value.green{color:#8fd0ac}.kpi .value.blue{color:#acc3d1}.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.split.three{grid-template-columns:repeat(3,minmax(0,1fr))}.field { margin: var(--space-3) 0; }.tile{padding:13px;border:1px solid #313b3d;border-radius:10px;background:#181f22}.tile.active{border-color:#4b956f;background:#203127}.tile strong{display:block;margin:4px 0;font-size:14px}.tile .mini{font-size:10px;color:var(--muted)}.selected { box-shadow: inset 0 0 0 1px #3b9a6c; }.bar{height:6px;background:#30383c;overflow:hidden;border-radius:6px}.bar i{height:100%;display:block;background:#258c65;border-radius:6px}.bar.blue i{background:#8b9faa}.measure{display:grid;grid-template-columns:90px 1fr 34px;align-items:center;gap:10px;margin:10px 0;font-size:12px}.measure .number{text-align:right;font-variant-numeric:tabular-nums;font-weight:780}.events{display:grid;gap:9px}.event{display:grid;grid-template-columns:47px minmax(0,1fr) auto;gap:11px;align-items:center;padding:12px;background:#14191b;border:1px solid #2d373a;border-radius:10px}.event.complete{border-color:#375e4d}.event .day{border:1px solid #394244;background:#20282a;border-radius:8px;text-align:center;padding:7px 3px}.event .day b{display:block;font-size:15px}.event .day small{display:block;font-size:9px;letter-spacing:1px}.event .name{font-size:13px;font-weight:770}.event .detail{color:var(--muted);font-size:11px;margin-top:3px}.event .controls{display:flex;gap:5px}.event .type{font-size:10px;color:#9dceaf;letter-spacing:1px;font-weight:850}.event .type.endurance{color:#aec7d7}.event .type.other{color:#d4c59f}.empty{text-align:center;color:var(--muted);font-size:12px;border:1px dashed #404b4d;border-radius:9px;padding:22px}.nav {
@@ -195,7 +215,7 @@ summary {
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
-.nav button.active { background: #1b2e26; color: var(--green2); }
+.nav button.active { background: var(--accent-active); color: var(--green2); }
 .nav .symbol { font-size: var(--text-lg); line-height: 1.1; }
 .session-ex{padding:14px;margin:9px 0;border:1px solid #344143;border-radius:11px;background:#141a1c}.session-ex h3{font-size:15px}.session-ex .hint{color:#96a5a6;font-size:11px;margin:5px 0 13px}.set{display:grid;grid-template-columns:25px 1fr 1fr 1fr 32px;align-items:end;gap:7px;margin:8px 0}.set>span{color:#a3b0b2;padding-bottom:12px;text-align:center;font-size:12px}.set input{padding:8px 5px;text-align:center;font-variant-numeric:tabular-nums;min-width:0;font-size:13px}.set small{display:block;text-align:center;font-size:9px;color:#9aa9ab;margin-bottom:5px}.set .done{background:#254d3a;border-color:#4b996f;color:#baf2ce}.set .checked{background:#3c805b;color:#fff}.time-strip{display:flex;justify-content:space-between;gap:10px;align-items:center;position:sticky;top:0;z-index:5;background:#0f1414ed;border:1px solid #3b5047;border-radius:11px;padding:12px 13px;margin-bottom:12px;backdrop-filter:blur(15px)}.time-strip b{font-variant-numeric:tabular-nums;font-size:19px}.time-strip span{font-size:10px;color:#adbdbe}.select-card{border:1px solid #374245;background:#1a2224;border-radius:11px;padding:13px;margin:9px 0}.select-card.focus{border-color:#4b9b72;background:#1d2e26}.section-label{font-size:10px;color:#9badb0;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;margin:14px 0 7px}.explain{border-left:3px solid #388d63;background:#1c2b25;padding:11px 12px;font-size:12px;color:#cfdfd4;line-height:1.55;border-radius:0 8px 8px 0}.warning{background:#2b2421;color:#e8c1ad;border:1px solid #634b3b;border-radius:9px;padding:12px;font-size:12px}.status{font-size:12px;color:#b7c8c6;line-height:1.6}.history-row{border-bottom:1px solid var(--line);padding:11px 0;display:flex;justify-content:space-between;gap:15px}.history-row .date{font-size:10px;color:#96a5a9}.history-row b{font-size:13px}.history-row p{font-size:11px;color:var(--muted);margin-top:4px}.history-row:last-child{border-bottom:0}.dots{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.dot{height:37px;background:#252b30;border-radius:7px;display:grid;place-items:center;font-size:10px;color:#bac4c7;font-weight:700}.dot.active{background:#295a44;color:#d8f5e6}.checkin{background:#17201d;border:1px solid #416e54;border-radius:12px;padding:15px;margin-bottom:12px}.toast{position:fixed;bottom:calc(100px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:50;max-width:calc(100vw - 32px);padding:11px 17px;border-radius:8px;background:#286348;color:#fff;box-shadow:0 8px 22px #000a;font-size:12px;font-weight:750;text-align:center}.notice{margin:12px 0;padding:12px;border-radius:9px;border:1px solid #3d5a4a;color:#d1e0d9;background:#1b2721;font-size:12px}.badge-line{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.section-start{padding:12px 0 6px}.gridline{display:grid;gap:9px}.micro { font-size: var(--text-xs); line-height: 1.5; color: var(--muted); }.right{text-align:right}.unavailable{color:#d5b59a}
 @media(min-width:680px){.nav{left:50%;width:min(790px,100%);transform:translateX(-50%);border-left:1px solid #273438;border-right:1px solid #273438;border-radius:13px 13px 0 0}.kpi .value{font-size:30px}}@media(max-width:400px){.kpis{gap:6px}.kpi{padding:11px}.kpi .value{font-size:23px}.set{gap:5px;grid-template-columns:19px 1fr 1fr 1fr 31px}.set input{font-size:12px}.tile{padding:10px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
@@ -295,7 +315,7 @@ summary {
 .coach-chat-proposal { border-color: #67533d; }
 .coach-consent-scope { display: flex; align-items: center; gap: var(--space-2); min-block-size: var(--tap-size); }
 </style>
-  <title>Stride 7.0.0-rc.1 — Adaptive Coach</title>
+  <title>Stride 7.0.0-rc.2 — Adaptive Coach</title>
 </head>
 <body>
  <div id="app" aria-live="polite"></div>
@@ -310,6 +330,11 @@ const __i18n = (() => {
             mainMenu: 'Main menu', today: 'Today', plan: 'Plan', train: 'Train', analyze: 'Analyze', settings: 'Settings',
             planHeading: 'Weekly plan',
             workoutNotFound: 'Workout not found', language: 'Language',
+            theme: 'Colour theme', 'theme-forest': 'Forest', 'theme-navy': 'Midnight blue', 'theme-sand': 'Sand',
+            themeStorageError: 'The theme could not be saved. It will last until you close or reload Stride.',
+            calendarTitle: 'Add to Google Calendar', calendarTime: 'Start time on this device', calendarOpen: 'Open Google Calendar',
+            calendarHint: 'Google receives the workout title, time and planned duration only. Choose a calendar and save there. Changes in Stride do not update the event.',
+            calendarInvalid: 'Choose a valid local start time.', calendarOffline: 'Connect to the internet to open Google Calendar.',
             back: 'Back', close: 'Close', resumeWorkout: 'Resume workout', viewWorkout: 'View workout',
             autoAdjustments: 'Automatic minor adjustments', autoSync: 'Automatic sync',
             localCoach: 'Local Coach assessment',
@@ -450,6 +475,11 @@ const __i18n = (() => {
             mainMenu: 'Päävalikko', today: 'Tänään', plan: 'Ohjelma', train: 'Treeni', analyze: 'Kehitys', settings: 'Asetukset',
             planHeading: 'Viikkosuunnitelma',
             workoutNotFound: 'Harjoitusta ei löytynyt', language: 'Kieli',
+            theme: 'Väriteema', 'theme-forest': 'Metsänvihreä', 'theme-navy': 'Yönsininen', 'theme-sand': 'Hiekka',
+            themeStorageError: 'Väriteema ei tallentunut. Valinta säilyy vain, kunnes suljet tai lataat Striden uudelleen.',
+            calendarTitle: 'Lisää Google Kalenteriin', calendarTime: 'Aloitusaika laitteen ajassa', calendarOpen: 'Avaa Google Kalenteri',
+            calendarHint: 'Googlelle siirtyvät vain treenin nimi, kellonaika ja suunniteltu kesto. Valitse kalenteri ja tallenna siellä. Stridessä tehdyt muutokset eivät päivity tapahtumaan.',
+            calendarInvalid: 'Valitse kelvollinen paikallinen aloitusaika.', calendarOffline: 'Yhdistä verkkoon avataksesi Google Kalenterin.',
             back: 'Takaisin', close: 'Sulje', resumeWorkout: 'Jatka treeniä', viewWorkout: 'Näytä sisältö',
             autoAdjustments: 'Automaattiset pienet mukautukset', autoSync: 'Automaattinen synkronointi',
             localCoach: 'Paikallisen Coachin arvio',
@@ -1416,6 +1446,38 @@ const { csvExport, download, filenameDate, importBackup, load, save } = __store;
 const { importGarminJSON, importOuraJSON, importOuraWorkoutJSON } = __external;
 const { addDays, clamp, localDate, monday, num, today, uid } = __types;
 const localization = __i18n.create(navigator.language, () => localStorage);
+
+const themeColors = Object.freeze({ forest: '#0b0d0f', navy: '#0c111c', sand: '#15110e' });
+const themeKey = 'stride-theme';
+let activeTheme = 'forest';
+let themeSaveFailed = false;
+function applyTheme(value, persist = false) {
+    activeTheme = Object.hasOwn(themeColors, value) ? value : 'forest';
+    document.documentElement.dataset.strideTheme = activeTheme;
+    document.querySelector('meta[name="theme-color"]').content = themeColors[activeTheme];
+    if (persist) {
+        try { localStorage.setItem(themeKey, activeTheme); themeSaveFailed = false; }
+        catch { themeSaveFailed = true; }
+    }
+}
+try { applyTheme(localStorage.getItem(themeKey)); } catch { applyTheme('forest'); }
+
+// Generates a one-off event link, not a calendar connection.
+function googleCalendarUrl(plan, time, zone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
+    if (plan?.status !== 'planned' || !/^\d{4}-\d{2}-\d{2}$/.test(plan.date)
+        || !/^\d{2}:\d{2}$/.test(time) || !Number.isInteger(plan.duration)
+        || plan.duration < 1 || plan.duration > 1440 || typeof plan.title !== 'string' || !plan.title.trim()) return null;
+    const [year, month, day, hour, minute] = [...plan.date.split('-'), ...time.split(':')].map(Number);
+    const start = new Date(year, month - 1, day, hour, minute);
+    if (start.getFullYear() !== year || start.getMonth() + 1 !== month || start.getDate() !== day
+        || start.getHours() !== hour || start.getMinutes() !== minute) return null;
+    const end = new Date(start.getTime() + plan.duration * 60_000);
+    const utc = d => d.toISOString().replace(/[-:]|\.000/g, '');
+    const url = new URL('https://calendar.google.com/calendar/r/eventedit');
+    url.search = new URLSearchParams({ action: 'TEMPLATE', text: 'Stride: ' + plan.title.trim().slice(0, 120),
+        dates: utc(start) + '/' + utc(end), ...(zone ? { stz: zone, etz: zone } : {}) }).toString();
+    return url.href;
+}
 const { translate, formatDate, formatDay, formatDateTime, formatNumber: fmt } = localization;
 // Activities are classified by purpose, not by calories or pulse alone.
 // Daily life is important for recovery but is never treated as planned aerobic training.
@@ -1711,7 +1773,7 @@ function nav() {
     return `<nav class="nav" aria-label="${esc(translate('mainMenu'))}"><div class="nav-inner">${items.map(([key, icon]) =>
         `<button data-action="tab" data-tab="${key}" class="${tab === key ? 'active' : ''}" aria-current="${tab === key ? 'page' : 'false'}"><span class="symbol" aria-hidden="true">${icon}</span><span>${esc(translate(key))}</span></button>`).join('')}</div></nav>`;
 }
-function header() { return `<header class="top"><div class="brand"><div class="brand-icon"><img src="symbol.svg" alt="" width="39" height="39"></div><div><strong>STRIDE</strong><span>HYBRID TRAINING SYSTEM · 7.0.0-rc.1</span></div></div><div class="top-right"><div class="meta-date">${esc(formatDate(new Date(), { day: 'numeric', month: 'short' }))}<br><span style="color:#cdd6d6">${esc(formatDate(new Date(), { weekday: 'long' }))}</span></div><div class="avatar">HYB</div></div></header>`; }
+function header() { return `<header class="top"><div class="brand"><div class="brand-icon"><img src="symbol.svg" alt="" width="39" height="39"></div><div><strong>STRIDE</strong><span>HYBRID TRAINING SYSTEM · 7.0.0-rc.2</span></div></div><div class="top-right"><div class="meta-date">${esc(formatDate(new Date(), { day: 'numeric', month: 'short' }))}<br><span style="color:#cdd6d6">${esc(formatDate(new Date(), { weekday: 'long' }))}</span></div><div class="avatar">HYB</div></div></header>`; }
 function localCoachResult(plan, now, showProposal = true) {
     if (!localCoachModule) {
         const key = localCoachModule === null ? 'coachUnavailable' : 'coachLoading';
@@ -2098,6 +2160,14 @@ function previewView() {
       ${p.status !== 'planned' ? '<p class="soft mt">Tämä on suunnitelman esikatselu. Toteutunut harjoitus löytyy historiasta.</p>' : ''}</section>
       <section class="card mt"><h2>Harjoituksen sisältö</h2>${session.sport === 'strength' ? `<p class="soft mt">Alkulämmittely noin ${session.warmupMinutes} min.</p>` : ''}${sessionDetails(session)}</section>
       ${runningAdviceView(p.kind)}
+      ${p.status === 'planned' ? `<section class="card mt"><h2>${esc(translate('calendarTitle'))}</h2>
+      <p class="soft mt" id="calendar-hint">${esc(translate('calendarHint'))}</p>
+      <form id="calendar-export-form" data-id="${esc(p.id)}" aria-describedby="calendar-hint">
+        <div class="field"><label for="calendar-time">${esc(translate('calendarTime'))}</label>
+        <input id="calendar-time" name="startTime" type="time" required></div>
+        <button type="submit" class="btn ghost">${esc(translate('calendarOpen'))}</button>
+        <p id="calendar-status" class="soft" role="status"></p>
+      </form></section>` : ''}
       <p class="soft mt">Esikatselu ei käynnistä harjoitusta eikä muuta tallennettuja tietoja.</p>
       ${isToday && !state.active ? `${workoutStartWarning(block)}
         <button class="btn primary block mt" data-action="start-plan" data-id="${esc(p.id)}" data-workout="${esc(workoutSelectionKey(choice))}"
@@ -2359,6 +2429,10 @@ function settingsView() {
        <option value="en" lang="en" ${localization.language === 'en' ? 'selected' : ''}>English</option>
      </select>
    </div>
+   <div class="field"><label for="app-theme">${esc(translate('theme'))}</label>
+     <select id="app-theme">${Object.keys(themeColors).map(key => `<option value="${key}" ${key === activeTheme ? 'selected' : ''}>${esc(translate('theme-' + key))}</option>`).join('')}</select>
+   </div>
+   <p class="soft" id="theme-status" role="status">${themeSaveFailed ? esc(translate('themeStorageError')) : ''}</p>
    ${localization.storageError ? `<p class="save-warning" role="alert">${esc(translate(localization.storageError))}</p>` : ''}
  </section>
  <section class="card mt"><h2>Training profile</h2><div class="split mt"><div class="field"><label for="goalWeight">Painotavoite · kg</label><input id="goalWeight" data-setting="goalWeight" type="number" min="35" max="250" step="0.5" value="${p.goalWeight}"></div><div class="field"><label for="kettlebellKg">Kahvakuula · kg</label><input id="kettlebellKg" data-setting="kettlebellKg" type="number" min="2" max="60" step="2" value="${p.kettlebellKg}"></div></div><div class="field"><label>Voimaharjoittelun jako</label><div class="choice-row">${[['full', 'Full Body'], ['ul', 'Upper / Lower'], ['ppl', 'Push / Pull / Legs']].map(([v, l]) => `<button class="choice ${p.split === v ? 'on' : ''}" data-action="split" data-value="${v}">${l}</button>`).join('')}</div></div><div class="split"><div class="field"><label for="maxMinutes">Normaalin treenin aika</label><select id="maxMinutes" data-setting="maxMinutes">${[30, 45, 60, 75, 90].map(n => `<option ${p.maxMinutes === n ? 'selected' : ''} value="${n}">${n} min</option>`).join('')}</select></div><div class="field"><label for="capacitySelect">Viikon kapasiteetti</label><select id="capacitySelect" data-setting="capacity">${[['minimum', 'Minimum'], ['balanced', 'Balanced'], ['performance', 'Performance']].map(([v, l]) => `<option ${p.capacity === v ? 'selected' : ''} value="${v}">${l}</option>`).join('')}</select></div></div><p class="soft">Asetukset eivät pakota lisäämään viikkovolyymia. Päivän aika ja harjoituspaikka voidaan aina vaihtaa Train-näkymässä.</p></section>
@@ -2380,7 +2454,7 @@ function settingsView() {
   <p class="micro mt">Garmin-avaimet, Oura Client Secret ja OAuth-tokenit pysyvät Cloudflaressa. ADMIN_TOKEN on vain istuntomuistissa; laitteen paritus tallentaa selaimen IndexedDB:hen ei-vietävän allekirjoitusavaimen. Harjoituskirjaukset pysyvät paikallisessa selaimessa eivätkä synkronoidu laitteiden välillä.</p>
 </section>
  <div class="title-row"><h2>Backup & data portability</h2></div><section class="card"><p class="soft">Tiedot säilyvät tällä laitteella selaimen tallennustilassa. Ne eivät synkronoidu iPhonen, iPadin ja Macin välillä. Vie varmuuskopio ennen sovelluksen uudelleenasennusta tai Pages-sivun muutosta. Garmin/Oura-tuonti hyväksyy vain rajapintojen JSON-tietoja, ei FIT-tiedostoja.</p><div class="btn-row mt">${btn('export', 'Vie JSON', 'primary')}${btn('export-csv', 'Vie CSV')}${btn('import', 'Tuo JSON')}${btn('import-garmin', 'Tuo Garmin JSON')}${btn('import-oura', 'Tuo Oura JSON')}</div><input type="file" id="backup-file" accept=".json,application/json" hidden><input type="file" id="garmin-file" accept=".json,application/json" hidden><input type="file" id="oura-file" accept=".json,application/json" hidden><div class="divider"></div><div class="status">Uusi aloitus: vanhaa harjoitushistoriaa ei tuoda automaattisesti. Voit viedä uuden harjoitushistorian JSON-muodossa.</div><div class="btn-row mt">${btn('export', 'Vie uusi varmuuskopio')}${btn('reset', 'Nollaa paikalliset tiedot', 'danger')}</div></section>
- <p class="micro mt"><strong>Stride</strong> · by Oivallus · 7.0.0-rc.1 · Offline-first PWA. Harjoitustiedot säilyvät tällä laitteella; Garmin- ja Oura-tiedot haetaan yhdistetyistä palveluista.</p>`;
+ <p class="micro mt"><strong>Stride</strong> · by Oivallus · 7.0.0-rc.2 · Offline-first PWA. Harjoitustiedot säilyvät tällä laitteella; Garmin- ja Oura-tiedot haetaan yhdistetyistä palveluista.</p>`;
 }
 function modalView() {
     if (activeModal === 'local-coach-check-in') return localCoachCheckInModal();
@@ -2773,6 +2847,11 @@ window.addEventListener('input', evt => {
     }
 });
 window.addEventListener('change', evt => {
+    if (evt.target?.id === 'app-theme') {
+        applyTheme(evt.target.value, true);
+        document.getElementById('theme-status').textContent = themeSaveFailed ? translate('themeStorageError') : '';
+        return;
+    }
     if (evt.target?.id === 'app-language') {
         localization.select(evt.target.value);
         render();
@@ -2837,6 +2916,15 @@ window.addEventListener('submit', evt => {
     if (!form?.id)
         return;
     evt.preventDefault();
+    if (form.id === 'calendar-export-form') {
+        const status = document.getElementById('calendar-status');
+        const plan = state.plan.find(p => p.id === previewPlanId && p.id === form.dataset.id);
+        const url = googleCalendarUrl(plan, form.elements.startTime.value);
+        if (!url || !navigator.onLine) { status.textContent = translate(url ? 'calendarOffline' : 'calendarInvalid'); return; }
+        status.textContent = '';
+        window.open(url, '_blank', 'noopener,noreferrer');
+        return;
+    }
     if (form.id === 'coach-consent-form' && coachChatOpen && coachWireEnabled() && createCoachConsent) {
         coachConsent = createCoachConsent(new FormData(form).getAll('scope'));
         coachChatSession?.clear();
