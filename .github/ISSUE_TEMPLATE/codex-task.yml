@@ -1,0 +1,49 @@
+name: "Oivallus · Stride Codex task"
+description: "One approved product task with explicit acceptance and safety boundaries"
+title: "STR: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is the durable handoff from Stride Product HQ to Codex.
+        Do not paste private user reflections, API keys, or sensitive company data.
+  - type: textarea
+    id: decision
+    attributes:
+      label: HQ decision and user value
+      description: Explain what has been approved and why.
+      placeholder: "Northstar Product HQ approved..."
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List observable behavior and tests.
+      placeholder: |
+        - [ ] Given ..., when ..., then ...
+        - [ ] Automated regression covers ...
+        - [ ] iPhone check if needed ...
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and exclusions
+      placeholder: "Include ...; do not touch ..."
+    validations:
+      required: true
+  - type: textarea
+    id: safety
+    attributes:
+      label: Data, privacy, security and rollback
+      placeholder: "Existing stored data and app identity must remain unchanged..."
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Links and dependencies
+      description: Link existing PRs, design decisions, docs and relevant code. No duplicate implementations.
+    validations:
+      required: false
