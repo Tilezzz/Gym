@@ -1,7 +1,7 @@
-name: Stride 6.5 checks
+name: Stride checks
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'feature/7.0-*']
   push:
     branches: ['feature/6.5-stabilization']
 permissions:
@@ -9,16 +9,20 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ['22', '24']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-      - name: Engine regression tests
+          node-version: ${{ matrix.node }}
+      - name: Regression tests
         run: node --test tests/*.test.cjs
-      - name: Static JavaScript syntax check
+      - name: JavaScript syntax and manifest
         run: |
           node -e "const fs=require('fs');const s=fs.readFileSync('index.html','utf8');const m=s.match(/<script type=\"module\">([\\s\\S]*?)<\\/script>/);if(!m)throw Error('Missing script');fs.writeFileSync('/tmp/ultra-performance.mjs',m[1]);"
           node --check /tmp/ultra-performance.mjs
-      - name: Verify manifest
-        run: node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8'))"
+          node --check sw.js
+          find src -name '*.mjs' -exec node --check {} \;
+          node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8'))"

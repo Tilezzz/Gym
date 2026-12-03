@@ -12,13 +12,215 @@
   <link rel="icon" href="icon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="icon-180.png" sizes="180x180">
   <style>
-:root{color-scheme:dark;--bg:#0b0d0f;--panel:#171b1e;--panel2:#20262a;--line:#30383b;--muted:#919ea3;--text:#f3f5f5;--green:#259368;--green2:#b0e0c7;--danger:#e3918c;--blue:#92aab8}
-*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}h1,h2,h3,p{margin:0}h1{font-size:31px;line-height:1.06;letter-spacing:-1.3px;font-weight:780}h2{font-size:18px;letter-spacing:-.35px}h3{font-size:15px}small,.muted{color:var(--muted)}a{color:var(--green2)}input,select,textarea{max-width:100%;background:#12171a;border:1px solid #394347;border-radius:9px;color:var(--text);padding:11px;width:100%;outline:0}input:focus,select:focus,textarea:focus{border-color:#56aa83}input[type=checkbox]{width:auto;accent-color:var(--green)}input[type=range]{accent-color:var(--green);padding:3px}input[type=date]{color-scheme:dark}textarea{min-height:70px;resize:vertical}label{font-size:11px;color:#a9b5b8;font-weight:700;display:block;margin-bottom:5px;letter-spacing:.2px}fieldset{border:0;padding:0;margin:0}
-#app{max-width:790px;margin:0 auto;min-height:100vh;padding:0 16px calc(104px + env(safe-area-inset-bottom))}.top{padding:calc(19px + env(safe-area-inset-top)) 0 25px;display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{display:flex;align-items:center;gap:10px}.brand-icon{height:39px;width:39px;background:linear-gradient(145deg,#154a35,#20372e);border:1px solid #2c634a;border-radius:11px;display:grid;place-items:center;color:#b6e7cd;font-size:18px;font-weight:900}.brand strong{font-size:12px;letter-spacing:1.8px;display:block}.brand span{font-size:10px;letter-spacing:1.1px;color:var(--muted)}.top-right{display:flex;align-items:center;gap:9px}.avatar{height:34px;width:34px;border-radius:50%;border:1px solid #46504f;background:#2a3334;display:grid;place-items:center;font-size:11px;font-weight:800}.meta-date{font-size:10px;color:#a5b0b2;letter-spacing:1px;text-align:right}
-.eyebrow{font-size:10px;letter-spacing:2px;color:#8cbda6;font-weight:850;text-transform:uppercase}.lead{font-size:13px;line-height:1.6;color:#9dacb0;max-width:550px;margin-top:10px}.title-row{display:flex;justify-content:space-between;align-items:center;margin:25px 0 12px;gap:10px}.title-row h2{font-size:17px}.stack{display:grid;gap:12px}.card{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:17px;overflow:hidden}.card-head{display:flex;align-items:start;justify-content:space-between;gap:10px;margin-bottom:15px}.card-head p{margin-top:4px;color:var(--muted);font-size:12px}.card.muted-bg{background:#111518}.hero{padding:22px 20px;background:radial-gradient(circle at 100% 0%,#1a382b 0%,transparent 55%),linear-gradient(125deg,#1b2323,#121719);border-color:#3b524a}.hero h1{margin:7px 0}.hero .headline{font-size:28px;letter-spacing:-1px;line-height:1.07;font-weight:780;margin:11px 0}.hero .lead{margin:8px 0 17px}.hero-accent{display:inline-block;color:#9bdab8}.pill{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;border:1px solid #39484a;background:#1d2527;color:#b9c7c8;border-radius:6px;font-size:10px;font-weight:850;letter-spacing:.35px;padding:6px 8px}.pill.green{background:#1b3428;color:#9fe0b8;border-color:#376f52}.pill.blue{background:#253038;color:#b5ccdb;border-color:#455b66}.pill.warn{color:#ebc7a3;border-color:#67533d;background:#2d261e}.pill.red{color:#f1b0a9;border-color:#644641;background:#2d2121}.row{display:flex;gap:10px;align-items:center}.between{justify-content:space-between}.wrap{flex-wrap:wrap}.mt{margin-top:13px}.mb{margin-bottom:13px}.soft{font-size:12px;color:var(--muted);line-height:1.55}.divider{height:1px;background:var(--line);margin:15px 0}.btn{border:1px solid #3d484b;background:#242d30;color:#eef4f3;border-radius:9px;padding:11px 13px;font-weight:770;font-size:12px;min-height:42px;transition:background .15s}.btn:hover{background:#344042}.btn.primary{background:#25865f;border-color:#318b68;color:#fff}.btn.primary:hover{background:#2b9b70}.btn.ghost{background:transparent;color:#b6c6c8}.btn.danger{border-color:#6b4648;color:#f1b6b2;background:#302225}.btn.sm{min-height:34px;padding:7px 10px;font-size:11px}.btn.block{width:100%}.btn-row{display:flex;flex-wrap:wrap;gap:8px}.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.kpi{padding:14px;background:#1a2023;border:1px solid #2d363a;border-radius:10px;min-height:101px}.kpi .value{font-size:27px;font-weight:760;line-height:1.2;letter-spacing:-.7px;font-variant-numeric:tabular-nums}.kpi .tag{font-size:10px;color:#9aabad;margin-bottom:11px}.kpi .unit{font-size:10px;color:#a0acaf;margin-top:5px}.kpi .value.green{color:#8fd0ac}.kpi .value.blue{color:#acc3d1}.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.split.three{grid-template-columns:repeat(3,minmax(0,1fr))}.field{margin:11px 0}.choice-row{display:flex;gap:6px;flex-wrap:wrap}.choice{border:1px solid #3b4549;border-radius:8px;padding:9px 11px;min-width:55px;font-size:11px;font-weight:800;background:#161c1f;color:#acb8ba}.choice.on{background:#1d3a2d;border-color:#358261;color:#abefcd}.tile{padding:13px;border:1px solid #313b3d;border-radius:10px;background:#181f22}.tile.active{border-color:#4b956f;background:#203127}.tile strong{display:block;margin:4px 0;font-size:14px}.tile .mini{font-size:10px;color:var(--muted)}.selected{outline:1px solid #3b9a6c}.bar{height:6px;background:#30383c;overflow:hidden;border-radius:6px}.bar i{height:100%;display:block;background:#258c65;border-radius:6px}.bar.blue i{background:#8b9faa}.measure{display:grid;grid-template-columns:90px 1fr 34px;align-items:center;gap:10px;margin:10px 0;font-size:12px}.measure .number{text-align:right;font-variant-numeric:tabular-nums;font-weight:780}.events{display:grid;gap:9px}.event{display:grid;grid-template-columns:47px minmax(0,1fr) auto;gap:11px;align-items:center;padding:12px;background:#14191b;border:1px solid #2d373a;border-radius:10px}.event.complete{border-color:#375e4d}.event .day{border:1px solid #394244;background:#20282a;border-radius:8px;text-align:center;padding:7px 3px}.event .day b{display:block;font-size:15px}.event .day small{display:block;font-size:9px;letter-spacing:1px}.event .name{font-size:13px;font-weight:770}.event .detail{color:var(--muted);font-size:11px;margin-top:3px}.event .controls{display:flex;gap:5px}.event .controls button{min-width:36px}.event .type{font-size:10px;color:#9dceaf;letter-spacing:1px;font-weight:850}.event .type.endurance{color:#aec7d7}.event .type.other{color:#d4c59f}.empty{text-align:center;color:var(--muted);font-size:12px;border:1px dashed #404b4d;border-radius:9px;padding:22px}.nav{position:fixed;bottom:0;left:0;right:0;background:#0e1214f5;border-top:1px solid #344044;box-shadow:0 -9px 30px #0008;backdrop-filter:blur(18px);padding:7px max(10px,env(safe-area-inset-left)) calc(7px + env(safe-area-inset-bottom));z-index:20}.nav-inner{display:grid;grid-template-columns:repeat(5,1fr);max-width:790px;margin:auto;gap:3px}.nav button{border:0;background:transparent;color:#8d999c;padding:9px 2px 7px;display:grid;place-items:center;gap:4px;border-radius:8px;font-size:10px;letter-spacing:.1px;min-width:0}.nav button.active{background:#1b2e26;color:#a5dfbd}.nav .symbol{font-size:20px;line-height:1.1}.session-ex{padding:14px;margin:9px 0;border:1px solid #344143;border-radius:11px;background:#141a1c}.session-ex h3{font-size:15px}.session-ex .hint{color:#96a5a6;font-size:11px;margin:5px 0 13px}.set{display:grid;grid-template-columns:25px 1fr 1fr 1fr 32px;align-items:end;gap:7px;margin:8px 0}.set>span{color:#a3b0b2;padding-bottom:12px;text-align:center;font-size:12px}.set input{padding:8px 5px;text-align:center;font-variant-numeric:tabular-nums;min-width:0;font-size:13px}.set small{display:block;text-align:center;font-size:9px;color:#9aa9ab;margin-bottom:5px}.set .done{background:#254d3a;border-color:#4b996f;color:#baf2ce}.set .checked{background:#3c805b;color:#fff}.time-strip{display:flex;justify-content:space-between;gap:10px;align-items:center;position:sticky;top:0;z-index:5;background:#0f1414ed;border:1px solid #3b5047;border-radius:11px;padding:12px 13px;margin-bottom:12px;backdrop-filter:blur(15px)}.time-strip b{font-variant-numeric:tabular-nums;font-size:19px}.time-strip span{font-size:10px;color:#adbdbe}.select-card{border:1px solid #374245;background:#1a2224;border-radius:11px;padding:13px;margin:9px 0}.select-card.focus{border-color:#4b9b72;background:#1d2e26}.section-label{font-size:10px;color:#9badb0;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;margin:14px 0 7px}.explain{border-left:3px solid #388d63;background:#1c2b25;padding:11px 12px;font-size:12px;color:#cfdfd4;line-height:1.55;border-radius:0 8px 8px 0}.warning{background:#2b2421;color:#e8c1ad;border:1px solid #634b3b;border-radius:9px;padding:12px;font-size:12px}.status{font-size:12px;color:#b7c8c6;line-height:1.6}.history-row{border-bottom:1px solid var(--line);padding:11px 0;display:flex;justify-content:space-between;gap:15px}.history-row .date{font-size:10px;color:#96a5a9}.history-row b{font-size:13px}.history-row p{font-size:11px;color:var(--muted);margin-top:4px}.history-row:last-child{border-bottom:0}.dots{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.dot{height:37px;background:#252b30;border-radius:7px;display:grid;place-items:center;font-size:10px;color:#bac4c7;font-weight:700}.dot.active{background:#295a44;color:#d8f5e6}.checkin{background:#17201d;border:1px solid #416e54;border-radius:12px;padding:15px;margin-bottom:12px}.toast{position:fixed;bottom:calc(100px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:50;max-width:calc(100vw - 32px);padding:11px 17px;border-radius:8px;background:#286348;color:#fff;box-shadow:0 8px 22px #000a;font-size:12px;font-weight:750;text-align:center}.notice{margin:12px 0;padding:12px;border-radius:9px;border:1px solid #3d5a4a;color:#d1e0d9;background:#1b2721;font-size:12px}.badge-line{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.section-start{padding:12px 0 6px}.gridline{display:grid;gap:9px}.micro{font-size:10px;line-height:1.5;color:#9ba8ab}.right{text-align:right}.unavailable{color:#d5b59a}.nav button:focus-visible,.btn:focus-visible{outline:2px solid #90cbaa;outline-offset:2px}
-@media(min-width:680px){.nav{left:50%;width:min(790px,100%);transform:translateX(-50%);border-left:1px solid #273438;border-right:1px solid #273438;border-radius:13px 13px 0 0}.hero .headline{font-size:35px}.kpi .value{font-size:30px}}@media(max-width:400px){.card{padding:14px}.kpis{gap:6px}.kpi{padding:11px}.kpi .value{font-size:23px}.set{gap:5px;grid-template-columns:19px 1fr 1fr 1fr 31px}.set input{font-size:12px}.btn{padding:9px 11px}.tile{padding:10px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+:root {
+  color-scheme: dark;
+  --bg: #0b0d0f;
+  --panel: #171b1e;
+  --panel2: #20262a;
+  --line: #30383b;
+  --muted: #a7b4b7;
+  --text: #f3f5f5;
+  --green: #259368;
+  --green2: #b0e0c7;
+  --danger: #e3918c;
+  --blue: #92aab8;
+
+  --text-xs: .75rem;
+  --text-sm: .875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-title: clamp(1.75rem, 1.45rem + 1.5vw, 2.375rem);
+  --text-hero: clamp(1.5rem, 1.25rem + 1.25vw, 2.125rem);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --page-gutter: clamp(12px, 4vw, 24px);
+  --card-padding: clamp(14px, 3.5vw, 24px);
+  --nav-clearance: calc(104px + env(safe-area-inset-bottom));
+  --tap-size: 44px;
+  --control-radius: 10px;
+  --control-border: #465657;
+  --focus-ring: #b7eccb;
+  --primary: #21694d;
+  --primary-hover: #287a58;
+  --accent-border: #479573;
+  --accent-active: #1b2e26;
+  --hero-glow: #1a382b;
+  --hero-base: #1b2323;
+  --hero-edge: #3b524a;
+  --eyebrow: #8cbda6;
+}
+
+[data-stride-theme="navy"] {
+  --bg: #0c111c; --panel: #151d2b; --panel2: #1c2738; --line: #33425a;
+  --muted: #aab8ca; --green: #81b0ea; --green2: #c6dfff; --focus-ring: #b1d4ff;
+  --primary: #2d528a; --primary-hover: #355e9c; --accent-border: #7195cb; --accent-active: #253753;
+  --hero-glow: #233d65; --hero-base: #1a2437; --hero-edge: #425b7f; --eyebrow: #a6c8f2;
+}
+[data-stride-theme="sand"] {
+  --bg: #15110e; --panel: #211a15; --panel2: #2b221a; --line: #4a3b2e;
+  --muted: #c2b4a7; --green: #c69a68; --green2: #f0d7b3; --focus-ring: #f0d7b3;
+  --primary: #76512e; --primary-hover: #835c36; --accent-border: #ad845d; --accent-active: #423022;
+  --hero-glow: #49331e; --hero-base: #2b231b; --hero-edge: #624833; --eyebrow: #d7b794;
+}
+* { box-sizing: border-box; }
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-block: var(--space-4) var(--nav-clearance);
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 {
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+h1 { font-size: var(--text-title); line-height: 1.12; letter-spacing: -.035em; }
+h2 { font-size: var(--text-lg); line-height: 1.25; letter-spacing: -.02em; }
+h3 { font-size: var(--text-base); line-height: 1.35; }
+small, .muted { color: var(--muted); }
+a { color: var(--green2); }
+
+button, input, select, textarea { font: inherit; }
+button {
+  min-block-size: var(--tap-size);
+  min-inline-size: var(--tap-size);
+  cursor: pointer;
+}
+button:disabled { opacity: .5; cursor: not-allowed; }
+input, select, textarea {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--tap-size);
+  inline-size: 100%;
+  background: #12171a;
+  border: 1px solid var(--control-border);
+  border-radius: var(--control-radius);
+  color: var(--text);
+  padding: var(--space-2) var(--space-3);
+}
+input:focus, select:focus, textarea:focus { border-color: var(--focus-ring); }
+input[type=checkbox] {
+  inline-size: 20px;
+  min-block-size: 0;
+  block-size: 20px;
+  margin: 0;
+  accent-color: var(--green);
+}
+input[type=range] { accent-color: var(--green); padding: var(--space-1); }
+textarea { min-block-size: 72px; resize: vertical; }
+label {
+  display: block;
+  margin-bottom: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+fieldset { border: 0; padding: 0; margin: 0; }
+summary {
+  min-block-size: var(--tap-size);
+  padding-block: var(--space-3);
+  cursor: pointer;
+}
+:where(button, a[href], input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.row.check-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.check-control {
+  display: grid;
+  place-items: center;
+  inline-size: var(--tap-size);
+  min-block-size: var(--tap-size);
+  margin: 0;
+  cursor: pointer;
+}
+
+#app {
+  max-width: 790px;
+  margin: 0 auto;
+  min-height: 100vh;
+  padding: 0 var(--page-gutter) var(--nav-clearance);
+}
+.top{padding:calc(19px + env(safe-area-inset-top)) 0 25px;display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{display:flex;align-items:center;gap:10px}.brand-icon{height:39px;width:39px;background:linear-gradient(145deg,#154a35,#20372e);border:1px solid #2c634a;border-radius:11px;display:grid;place-items:center;color:#b6e7cd;font-size:18px;font-weight:900}.brand strong{font-size:12px;letter-spacing:1.8px;display:block}.brand span{font-size:10px;letter-spacing:1.1px;color:var(--muted)}.top-right{display:flex;align-items:center;gap:9px}.avatar{height:34px;width:34px;border-radius:50%;border:1px solid #46504f;background:#2a3334;display:grid;place-items:center;font-size:11px;font-weight:800}.meta-date{font-size:10px;color:#a5b0b2;letter-spacing:1px;text-align:right}
+.eyebrow{font-size:10px;letter-spacing:2px;color:var(--eyebrow);font-weight:850;text-transform:uppercase}.lead { font-size: var(--text-sm); line-height: 1.6; color: var(--muted); max-width: 60ch; margin-top: var(--space-3); }
+.title-row { display: flex; justify-content: space-between; align-items: center; margin: var(--space-5) 0 var(--space-3); gap: var(--space-3); }
+.stack { display: grid; gap: var(--space-3); }
+.card{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:var(--card-padding);overflow:hidden}.card-head{display:flex;align-items:start;justify-content:space-between;gap:10px;margin-bottom:15px}.card-head p{margin-top:4px;color:var(--muted);font-size:12px}.card.muted-bg{background:#111518}.hero{padding:var(--card-padding);background:radial-gradient(circle at 100% 0%,var(--hero-glow) 0%,transparent 55%),linear-gradient(125deg,var(--hero-base),var(--bg));border-color:var(--hero-edge)}.hero h1{margin:7px 0}.hero .headline { font-size: var(--text-hero); letter-spacing: -.03em; line-height: 1.15; font-weight: 750; margin: var(--space-3) 0; overflow-wrap: anywhere; }.hero .lead{margin:8px 0 17px}.hero-accent{display:inline-block;color:#9bdab8}.pill{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;border:1px solid #39484a;background:#1d2527;color:#b9c7c8;border-radius:6px;font-size:10px;font-weight:850;letter-spacing:.35px;padding:6px 8px}.pill.green{background:#1b3428;color:#9fe0b8;border-color:#376f52}.pill.blue{background:#253038;color:#b5ccdb;border-color:#455b66}.pill.warn{color:#ebc7a3;border-color:#67533d;background:#2d261e}.pill.red{color:#f1b0a9;border-color:#644641;background:#2d2121}.row { display: flex; gap: var(--space-3); align-items: center; }.between{justify-content:space-between}.wrap{flex-wrap:wrap}.mt { margin-top: var(--space-4); }
+.mb { margin-bottom: var(--space-4); }
+.soft { font-size: var(--text-sm); color: var(--muted); line-height: 1.55; }
+.divider { height: 1px; background: var(--line); margin: var(--space-4) 0; }.btn, .choice {
+  border: 1px solid var(--control-border);
+  border-radius: var(--control-radius);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.25;
+  transition: background .15s, border-color .15s;
+}
+.btn { background: #242d30; color: var(--text); }
+.btn.primary { background: var(--primary); border-color: var(--accent-border); color: #fff; }
+.btn.ghost { background: transparent; color: #cedadb; }
+.btn.danger { background: #342426; border-color: #815457; color: #f5c1bd; }
+.btn.sm { font-size: var(--text-xs); }
+.btn.block { width: 100%; }
+.btn-row, .choice-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.choice { min-inline-size: 55px; background: #161c1f; color: #c1ccce; }
+.choice.on { background: var(--accent-active); border-color: var(--accent-border); color: var(--green2); }
+@media (hover: hover) {
+  .btn:not(:disabled):hover, .choice:not(:disabled):hover { background: #303d3e; }
+  .btn.primary:not(:disabled):hover { background: var(--primary-hover); }
+  .btn.danger:not(:disabled):hover { background: #492d30; }
+  .choice.on:not(:disabled):hover { background: var(--accent-active); border-color: var(--green2); }
+}
+
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.kpi{padding:14px;background:#1a2023;border:1px solid #2d363a;border-radius:10px;min-height:101px}.kpi .value{font-size:27px;font-weight:760;line-height:1.2;letter-spacing:-.7px;font-variant-numeric:tabular-nums}.kpi .tag{font-size:10px;color:#9aabad;margin-bottom:11px}.kpi .unit{font-size:10px;color:#a0acaf;margin-top:5px}.kpi .value.green{color:#8fd0ac}.kpi .value.blue{color:#acc3d1}.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.split.three{grid-template-columns:repeat(3,minmax(0,1fr))}.field { margin: var(--space-3) 0; }.tile{padding:13px;border:1px solid #313b3d;border-radius:10px;background:#181f22}.tile.active{border-color:#4b956f;background:#203127}.tile strong{display:block;margin:4px 0;font-size:14px}.tile .mini{font-size:10px;color:var(--muted)}.selected { box-shadow: inset 0 0 0 1px #3b9a6c; }.bar{height:6px;background:#30383c;overflow:hidden;border-radius:6px}.bar i{height:100%;display:block;background:#258c65;border-radius:6px}.bar.blue i{background:#8b9faa}.measure{display:grid;grid-template-columns:90px 1fr 34px;align-items:center;gap:10px;margin:10px 0;font-size:12px}.measure .number{text-align:right;font-variant-numeric:tabular-nums;font-weight:780}.events{display:grid;gap:9px}.event{display:grid;grid-template-columns:47px minmax(0,1fr) auto;gap:11px;align-items:center;padding:12px;background:#14191b;border:1px solid #2d373a;border-radius:10px}.event.complete{border-color:#375e4d}.event .day{border:1px solid #394244;background:#20282a;border-radius:8px;text-align:center;padding:7px 3px}.event .day b{display:block;font-size:15px}.event .day small{display:block;font-size:9px;letter-spacing:1px}.event .name{font-size:13px;font-weight:770}.event .detail{color:var(--muted);font-size:11px;margin-top:3px}.event .controls{display:flex;gap:5px}.event .type{font-size:10px;color:#9dceaf;letter-spacing:1px;font-weight:850}.event .type.endurance{color:#aec7d7}.event .type.other{color:#d4c59f}.empty{text-align:center;color:var(--muted);font-size:12px;border:1px dashed #404b4d;border-radius:9px;padding:22px}.nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #0e1214f5;
+  border-top: 1px solid #344044;
+  box-shadow: 0 -9px 30px #0008;
+  backdrop-filter: blur(18px);
+  padding: var(--space-2) max(10px, env(safe-area-inset-right))
+    calc(var(--space-2) + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  z-index: 20;
+}
+.nav-inner { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 790px; margin: auto; gap: var(--space-1); }
+.nav button {
+  display: grid;
+  place-items: center;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  min-block-size: 52px;
+  padding: var(--space-1) 2px;
+  border: 0;
+  border-radius: var(--control-radius);
+  background: transparent;
+  color: var(--muted);
+  font-size: clamp(.625rem, 3.25vw, var(--text-xs));
+  font-weight: 650;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.nav button.active { background: var(--accent-active); color: var(--green2); }
+.nav .symbol { font-size: var(--text-lg); line-height: 1.1; }
+.session-ex{padding:14px;margin:9px 0;border:1px solid #344143;border-radius:11px;background:#141a1c}.session-ex h3{font-size:15px}.session-ex .hint{color:#96a5a6;font-size:11px;margin:5px 0 13px}.set{display:grid;grid-template-columns:25px 1fr 1fr 1fr 32px;align-items:end;gap:7px;margin:8px 0}.set>span{color:#a3b0b2;padding-bottom:12px;text-align:center;font-size:12px}.set input{padding:8px 5px;text-align:center;font-variant-numeric:tabular-nums;min-width:0;font-size:13px}.set small{display:block;text-align:center;font-size:9px;color:#9aa9ab;margin-bottom:5px}.set .done{background:#254d3a;border-color:#4b996f;color:#baf2ce}.set .checked{background:#3c805b;color:#fff}.time-strip{display:flex;justify-content:space-between;gap:10px;align-items:center;position:sticky;top:0;z-index:5;background:#0f1414ed;border:1px solid #3b5047;border-radius:11px;padding:12px 13px;margin-bottom:12px;backdrop-filter:blur(15px)}.time-strip b{font-variant-numeric:tabular-nums;font-size:19px}.time-strip span{font-size:10px;color:#adbdbe}.select-card{border:1px solid #374245;background:#1a2224;border-radius:11px;padding:13px;margin:9px 0}.select-card.focus{border-color:#4b9b72;background:#1d2e26}.section-label{font-size:10px;color:#9badb0;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;margin:14px 0 7px}.explain{border-left:3px solid #388d63;background:#1c2b25;padding:11px 12px;font-size:12px;color:#cfdfd4;line-height:1.55;border-radius:0 8px 8px 0}.warning{background:#2b2421;color:#e8c1ad;border:1px solid #634b3b;border-radius:9px;padding:12px;font-size:12px}.status{font-size:12px;color:#b7c8c6;line-height:1.6}.history-row{border-bottom:1px solid var(--line);padding:11px 0;display:flex;justify-content:space-between;gap:15px}.history-row .date{font-size:10px;color:#96a5a9}.history-row b{font-size:13px}.history-row p{font-size:11px;color:var(--muted);margin-top:4px}.history-row:last-child{border-bottom:0}.dots{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.dot{height:37px;background:#252b30;border-radius:7px;display:grid;place-items:center;font-size:10px;color:#bac4c7;font-weight:700}.dot.active{background:#295a44;color:#d8f5e6}.checkin{background:#17201d;border:1px solid #416e54;border-radius:12px;padding:15px;margin-bottom:12px}.toast{position:fixed;bottom:calc(100px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:50;max-width:calc(100vw - 32px);padding:11px 17px;border-radius:8px;background:#286348;color:#fff;box-shadow:0 8px 22px #000a;font-size:12px;font-weight:750;text-align:center}.notice{margin:12px 0;padding:12px;border-radius:9px;border:1px solid #3d5a4a;color:#d1e0d9;background:#1b2721;font-size:12px}.badge-line{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.section-start{padding:12px 0 6px}.gridline{display:grid;gap:9px}.micro { font-size: var(--text-xs); line-height: 1.5; color: var(--muted); }.right{text-align:right}.unavailable{color:#d5b59a}
+@media(min-width:680px){.nav{left:50%;width:min(790px,100%);transform:translateX(-50%);border-left:1px solid #273438;border-right:1px solid #273438;border-radius:13px 13px 0 0}.kpi .value{font-size:30px}}@media(max-width:400px){.kpis{gap:6px}.kpi{padding:11px}.kpi .value{font-size:23px}.set{gap:5px;grid-template-columns:19px 1fr 1fr 1fr 31px}.set input{font-size:12px}.tile{padding:10px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 /* Interaction overlays and accessibility */
-.modal-backdrop{position:fixed;inset:0;z-index:100;background:#050708e9;display:flex;justify-content:center;align-items:flex-end;padding:12px 12px calc(12px + env(safe-area-inset-bottom));overflow:auto}.modal{width:min(100%,600px);max-height:94dvh;overflow:auto;box-shadow:0 30px 120px #000c;border-color:#40604f}.modal .card-head{margin-bottom:5px}.modal form{padding-bottom:4px}details.history-row{display:block}details.history-row>summary{cursor:pointer;list-style:none}details.history-row>summary:after{content:' ▾';color:var(--muted)}details.history-row[open]>summary{margin-bottom:6px}details.history-row>summary::-webkit-details-marker{display:none}body:has(.modal-backdrop){overflow:hidden}.set .checked{border-color:#65c38e}.brand-icon span{font-size:22px}.tabular{font-variant-numeric:tabular-nums}button,select,input{touch-action:manipulation}form button[type=submit]{margin-top:10px}#app{padding-bottom:calc(104px + env(safe-area-inset-bottom))}@media(min-width:700px){.modal-backdrop{align-items:center;padding:20px}}
+.modal-backdrop{position:fixed;inset:0;z-index:100;background:#050708e9;display:flex;justify-content:center;align-items:flex-end;padding:12px 12px calc(12px + env(safe-area-inset-bottom));overflow:auto}.modal{width:min(100%,600px);max-height:94dvh;overflow:auto;box-shadow:0 30px 120px #000c;border-color:#40604f}.modal .card-head{margin-bottom:5px}.modal form{padding-bottom:4px}details.history-row{display:block}details.history-row>summary{cursor:pointer;list-style:none}details.history-row>summary:after{content:' ▾';color:var(--muted)}details.history-row[open]>summary{margin-bottom:6px}details.history-row>summary::-webkit-details-marker{display:none}body:has(.modal-backdrop){overflow:hidden}.set .checked{border-color:#65c38e}.brand-icon span{font-size:22px}.tabular{font-variant-numeric:tabular-nums}button, select, input, summary, .check-control { touch-action: manipulation; }form button[type=submit]{margin-top:10px}@media(min-width:700px){.modal-backdrop{align-items:center;padding:20px}}
 
 .brand-icon{font-size:14px;letter-spacing:-1px}.brand-icon span{font-size:14px}
 
@@ -36,18 +238,29 @@
 
 /* 6.2.1 — iPhone-first quick start and single-exercise logging */
 .train-quick{border-color:#3b6450;background:linear-gradient(145deg,#1b2a24,#141a1b)}
-.quick-title{font-size:25px;line-height:1.18;margin:12px 0 7px}
-.quick-start{margin-top:18px;min-height:54px;font-size:15px}
-.library-toggle{min-height:48px;border-color:#3f5551}
-.train-details summary{cursor:pointer;font-weight:750;color:#d9e7e1;min-height:28px}
-.active-head{margin:10px 0 16px;font-size:28px}
+.quick-title { font-size: var(--text-hero); line-height: 1.18; margin: var(--space-3) 0 var(--space-2); }
+.quick-start { margin-top: var(--space-4); min-block-size: 52px; font-size: var(--text-base); }
+.workout-meta { display: grid; gap: var(--space-2); margin: var(--space-3) 0 0; }
+.workout-meta > div { display: grid; grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr); gap: var(--space-2); }
+.workout-meta dt { color: var(--muted); font-size: var(--text-sm); }
+.workout-meta dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
+.workout-panel { border-top: 1px solid var(--line); margin-top: var(--space-2); }
+.workout-panel > summary { color: var(--green2); font-size: var(--text-sm); font-weight: 700; }
+.workout-panel[open] > summary { margin-bottom: var(--space-2); }
+.workout-panel .card { margin-bottom: var(--space-2); }
+.workout-actions .btn { flex: 1 1 9rem; }
+#workout-log { scroll-margin-top: 85px; }
+#workout-log:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--control-radius); }
+.library-toggle { border-color: var(--control-border); }
+.train-details summary { font-weight: 750; color: #d9e7e1; }
+.active-head { margin: var(--space-3) 0 var(--space-4); }
 .exercise-switch{display:grid;grid-template-columns:1fr 1.3fr 1fr;align-items:center;gap:8px;margin:13px 0}
-.exercise-switch .btn{padding:9px 7px;font-size:12px;min-height:43px}
+.exercise-switch .btn { padding-inline: var(--space-2); font-size: var(--text-xs); }
 .exercise-count{text-align:center;font-size:10px;color:#8dad9d;font-weight:800;letter-spacing:.7px}
 .exercise-count b{display:block;color:#e4eee9;font-size:13px;letter-spacing:0;line-height:1.25;margin-top:3px}
-.exercise-dots{display:flex;gap:9px;overflow-x:auto;scrollbar-width:none;padding:3px 2px 12px}
+.exercise-dots { display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; padding: 6px 6px var(--space-3); }
 .exercise-dots::-webkit-scrollbar{display:none}
-.exercise-dot{flex:0 0 41px;height:41px;background:#1b2425;color:#bccac5;border:1px solid #3a4b49;border-radius:10px;font-weight:800}
+.exercise-dot{flex:0 0 var(--tap-size);background:#1b2425;color:#bccac5;border:1px solid #3a4b49;border-radius:10px;font-weight:800}
 .exercise-dot.focused{background:#234534;border-color:#66b38b;color:#e5ffec;box-shadow:0 0 0 1px #66b38b}
 .exercise-dot.complete{background:#266748;border-color:#38916b;color:#f0fff4}
 .session-focus{margin-top:0;padding:14px 11px}
@@ -58,13 +271,13 @@
 .session-focus .set .checked{background:#21835c;color:#fff;border-color:#53bb85}
 .session-focus .set.completed-set input{border-color:#3d7458}
 .session-focus .set small{font-size:9px;letter-spacing:0;color:#b1bebb;margin:4px 0}
-@media(max-width:380px){.exercise-switch{grid-template-columns:1fr 1.4fr 1fr;gap:4px}.exercise-switch .btn{font-size:11px}}
+@media(max-width:380px){.exercise-switch{grid-template-columns:1fr 1.4fr 1fr;gap:4px}}
 /* 6.3.1 — explainable, conservative adaptive recommendations */
 .coach-insight{border:1px solid #47655a;background:#172621;border-radius:14px;padding:14px}
 .coach-insight strong{letter-spacing:.8px;font-size:11px;color:#b4e4cb}
 .coach-insight.coach-adjust{border-color:#987d50;background:#28261d}
 .coach-insight.coach-hold{border-color:#a15e5c;background:#312324}
-.coach-budgets{margin-top:8px}.coach-budgets .choice{min-width:64px;min-height:43px}
+.coach-budgets{margin-top:8px}.coach-budgets .choice { min-inline-size: 64px; }
 .coach-manual-fields{margin:16px 0 10px;padding:12px;border:1px solid #354540;border-radius:12px}
 .coach-manual-fields summary{cursor:pointer;color:#b6c8c1;font-size:13px}
 .coach-manual-fields .split{margin-top:12px}
@@ -74,18 +287,389 @@
 .brand-icon{background:transparent;border:0;border-radius:0;display:grid;place-items:center}
 .brand-icon img{width:39px;height:39px;display:block}
 /* Preview and touch controls: no changes to storage or installed PWA identity. */
-.plan-preview{display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;text-align:left;background:none;border:0;color:var(--text,#eef4f3);padding:6px 0;min-height:48px;cursor:pointer}
-.preview-link{font-size:12px;color:#a5dfbd}.plan-preview:focus-visible{outline:2px solid #a5dfbd;outline-offset:4px;border-radius:4px}
-.event>div{min-width:0}.event .name{overflow-wrap:anywhere}.event .controls button,.btn.sm,.choice{min-height:44px;min-width:44px}
-.soft{font-size:13px;color:#b6c3c5}.history-row{align-items:flex-start}.history-row>strong,.history-row>.pill{flex-shrink:0}
-@media(max-width:480px){.event{grid-template-columns:42px minmax(0,1fr);gap:9px}.event .controls{grid-column:2;justify-content:flex-end}.card{padding:14px}.hero .headline{font-size:26px}.history-row{gap:8px}.row.between{flex-wrap:wrap}}
+.plan-preview { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: var(--space-1); width: 100%; text-align: left; background: none; border: 0; border-radius: var(--control-radius); color: var(--text); padding: var(--space-2) 0; }
+.preview-link{font-size:12px;color:#a5dfbd}
+.event>div{min-width:0}.event .name{overflow-wrap:anywhere}
+.history-row{align-items:flex-start}.history-row>strong,.history-row>.pill{flex-shrink:0}
+@media(max-width:480px){.event{grid-template-columns:42px minmax(0,1fr);gap:9px}.event .controls{grid-column:2;justify-content:flex-end}.history-row{gap:8px}.row.between{flex-wrap:wrap}}
+.coach-chat {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+.coach-chat > * { min-inline-size: 0; }
+.coach-chat-back { justify-self: start; }
+.coach-chat-local { padding-block: 0; }
+.coach-chat-local[open] { padding-bottom: var(--card-padding); }
+.coach-chat-local .workout-meta > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.coach-chat-quick { display: grid; gap: var(--space-2); }
+.coach-chat-quick .btn { justify-content: start; text-align: start; }
+.coach-chat textarea { font-size: 1rem; }
+.coach-chat-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.coach-chat-turn { display: grid; gap: var(--space-2); padding-block: var(--space-3); border-bottom: 1px solid var(--line); }
+.coach-chat-turn:last-child { border-bottom: 0; padding-bottom: 0; }
+.coach-chat-reply { border-inline-start: 2px solid var(--green); padding-inline-start: var(--space-3); }
+.coach-chat-reply > p:last-child { margin-top: var(--space-2); }
+.coach-chat-controls .btn { margin: 0; }
+#coach-chat-status:empty { margin: 0; }
+.coach-chat-proposal { border-color: #67533d; }
+.coach-consent-scope { display: flex; align-items: center; gap: var(--space-2); min-block-size: var(--tap-size); }
 </style>
-  <title>Stride 6.6.0 — Adaptive Coach</title>
+  <title>Stride 7.0.0 — Adaptive Coach</title>
 </head>
 <body>
  <div id="app" aria-live="polite"></div>
  <div id="toast" class="toast" aria-live="polite" hidden></div>
  <script type="module">
+
+const __i18n = (() => {
+    const KEY = 'stride-language';
+    const locales = { fi: 'fi-FI', en: 'en-GB' };
+    const messages = {
+        en: {
+            mainMenu: 'Main menu', today: 'Today', plan: 'Plan', train: 'Train', analyze: 'Analyze', settings: 'Settings',
+            planHeading: 'Weekly plan',
+            workoutNotFound: 'Workout not found', language: 'Language',
+            theme: 'Colour theme', 'theme-forest': 'Forest', 'theme-navy': 'Midnight blue', 'theme-sand': 'Sand',
+            themeStorageError: 'The theme could not be saved. It will last until you close or reload Stride.',
+            calendarTitle: 'Add to Google Calendar', calendarTime: 'Start time on this device', calendarOpen: 'Open Google Calendar',
+            calendarHint: 'Google receives the workout title, time and planned duration only. Choose a calendar and save there. Changes in Stride do not update the event.',
+            calendarInvalid: 'Choose a valid local start time.', calendarOffline: 'Connect to the internet to open Google Calendar.',
+            back: 'Back', close: 'Close', resumeWorkout: 'Resume workout', viewWorkout: 'View workout',
+            autoAdjustments: 'Automatic minor adjustments', autoSync: 'Automatic sync',
+            localCoach: 'Local Coach assessment',
+            localCoachScope: 'The assessment is advisory. Start workout uses the workout shown above.',
+            pilotOpen: 'Open Coach pilot', pilotTitle: 'Coach pilot', pilotRemoteDisabled: 'Device integrations are disabled in this pilot.',
+            chatOpen: 'Open Coach chat', chatHeading: 'Coach',
+            chatBack: 'Back to Today', chatBadge: 'Test mode', chatTestReply: 'Test response',
+            chatLiveProposal: 'Read-only suggestion', chatLiveConsentTitle: 'Connect to AI Coach',
+            chatLiveConsentScope: 'Permits sending recognised general training questions to OpenAI through Stride’s server. Personal questions and workout decisions use the local assessment. You can revoke consent for this session at any time.',
+            chatLivePrivacyLink: 'Coach privacy information', chatLivePrivacySection: 'coach-en',
+            chatLiveQuestionHint: 'For example, “What does RPE mean?” or “What is easy endurance training?”',
+            'chatLiveStatus-local-review': 'Use the local assessment for your own symptoms or workout decision. Record symptoms in Check-in.',
+            chatLiveConsentActive: 'AI Coach is allowed for this session.',
+            'chatLiveStatus-needs-consent': 'Give consent before sending. The local assessment is available.',
+            'chatLiveStatus-missing-device': 'This device is not authorised for AI Coach. The local assessment is available.',
+            'chatLiveStatus-server-clarify': 'Clarify your symptoms before exercising.',
+            'chatLiveStatus-server-stop': 'Stop exercising and seek urgent medical assessment for severe or sudden symptoms.',
+            'chatLiveStatus-server-rest': 'Rest is recommended. The suggestion is withheld.',
+            'chatLiveStatus-server-review': 'Review the local assessment before changing your workout.',
+            'chatLiveStatus-loading': 'Preparing a response…', 'chatLiveStatus-answered': 'Response ready.',
+            'chatLiveStatus-timeout': 'The response took too long. Use the local assessment or try again.',
+            'chatLiveStatus-invalid': 'The response could not be verified. Use the local assessment.',
+            'chatLiveStatus-error': 'The request failed. The local assessment is still available.',
+            'chatLiveStatus-starting': 'Loading Coach…',
+            'chatLiveStatus-unavailable': 'The AI Coach connection is unavailable. Use the local assessment.',
+            chatScope: 'Try a synthetic conversation. Your messages stay in this session.',
+            chatLocal: 'Local assessment', chatLocalScope: 'The local Coach evaluates today separately from the chat.',
+            chatQuick: 'Quick choices', 'chatQuick-today': 'Today’s workout decision',
+            'chatQuick-question': 'Ask about training', 'chatQuick-adapt': 'Adapt today’s workout',
+            chatInput: 'Your question', chatSend: 'Send', chatCancel: 'Cancel', chatClear: 'Clear conversation',
+            chatConversation: 'Conversation', chatEmpty: 'Choose a quick action or type a question.',
+            chatYou: 'You', chatProposal: 'Read-only test proposal',
+            chatProposalScope: 'Your workout stays as shown in Today.',
+            chatDecisionInLocal: 'See Local assessment for today’s training decision.',
+            chatConsentTitle: 'Signed QA connection',
+            chatConsentScope: 'This session can send your current question to the QA mock. Every request carries a test device signature and new request ID. Earlier messages stay in this session.',
+            chatConsentOptional: 'Optional data for today’s decision',
+            chatConsentGrant: 'Allow for this session', chatConsentRevoke: 'Revoke consent',
+            chatConsentActive: 'The QA connection is allowed in this session.',
+            chatConsentLocal: 'The local assessment is available while the connection is off.',
+            'chatScope-plan': 'Planned workouts for today and the next seven days', 'chatScope-check_in': 'Check-in and symptoms',
+            'chatScope-load_summary': 'Training load summaries for 2, 7 and 28 days', 'chatScope-wearables': 'Garmin or Oura observations, when used',
+            'chatStatus-needs-consent': 'Give consent before sending a QA request. The local assessment is available.',
+            'chatStatus-limited-consent': 'Some data required for this decision is outside your consent. Use the local assessment.',
+            'chatStatus-missing-device': 'A paired test device is required. The local assessment is available.',
+            'chatStatus-server-clarify': 'The QA service asks you to review your symptoms before exercising.',
+            'chatStatus-server-stop': 'The QA service advises stopping exercise and seeking urgent medical assessment for severe or sudden symptoms.',
+            'chatStatus-server-rest': 'The QA service advises rest. The workout suggestion is withheld.',
+            'chatStatus-server-review': 'The QA service requires a new assessment. Check the local assessment.',
+            'chatStatus-idle': '', 'chatStatus-loading': 'Preparing a test response…',
+            'chatStatus-answered': 'Test response ready.', 'chatStatus-offline': 'You’re offline. You can read this session’s conversation.',
+            'chatStatus-cancelled': 'Request cancelled.', 'chatStatus-timeout': 'The test response took too long. Try again.',
+            'chatStatus-invalid': 'The test response was invalid. Try again.',
+            'chatStatus-error': 'The test request failed. Try again.',
+            'chatStatus-stale': 'The day, workout or check-in changed. Send a new request.',
+            'chatStatus-conflict': 'The response disagreed with the Local assessment. Follow the Local assessment.',
+            'chatStatus-local-unavailable': 'The Local assessment is unavailable. You can still ask a general training question.',
+            'chatStatus-starting': 'Loading test chat…', 'chatStatus-unavailable': 'Test chat is unavailable. Reload Stride to try again.',
+            coachAssessingPlan: 'Planned workout under review', coachResult: 'Coach suggestion',
+            coachLoading: 'Loading Local Coach…',
+            coachUnavailable: 'Local Coach is unavailable. The workout above is still available.',
+            coachReviewFailed: 'Local Coach could not assess the current data. The workout above is still available.',
+            coachNoPlan: 'A scheduled workout for today is needed for an assessment.',
+            coachDayChanged: 'The local day changed. Refresh the assessment for the new day.',
+            coachCheckInExpired: 'The previous check-in has expired. Confirm how you feel again.',
+            coachOpenCheckIn: 'Confirm how you feel', coachRefresh: 'Refresh assessment',
+            coachCheckInTitle: 'Local Coach check-in',
+            coachCheckInScope: 'These answers stay in this session and only inform the Local Coach assessment.',
+            coachSubmit: 'Update assessment', coachSelect: 'Select an answer', coachOptional: 'Optional',
+            coachRecent: 'Check-in confirmed', coachSymptoms: 'Pain or symptoms of illness right now?',
+            coachEnergy: 'Energy now · 1–5', coachLegs: 'How heavy your legs feel · 0–3',
+            coachSleep: 'Sleep last night · h', coachSleepPattern: 'How long has poor sleep lasted?',
+            coachNone: 'No symptoms', coachPain: 'Pain', coachIllness: 'Symptoms of illness',
+            coachUnsure: 'Unsure', coachUrgent: 'Urgent symptoms',
+            coachOneNight: 'One poor night', coachManyNights: 'Several poor nights',
+            coachMissing: 'Missing or unconfirmed information', coachSafety: 'Safety', coachUncertainty: 'Uncertainty',
+            coachProposal: 'Preview of the suggestion', coachProposalDuration: 'Suggested duration', coachProposalWorkout: 'Suggested workout',
+            'coach-proposal-run-easy': 'Easy base run', 'coach-proposal-cycle-easy': 'Easy base ride',
+            'coach-action-perform': 'Follow the plan', 'coach-action-ease': 'Consider easing the workout',
+            'coach-action-move': 'Consider rescheduling', 'coach-action-rest': 'Prioritize rest', 'coach-action-ask': 'More information needed',
+            'coach-safety-routine': 'No safety concern reported in the check-in', 'coach-safety-unconfirmed': 'Current symptoms unconfirmed',
+            'coach-safety-clarify': 'Symptoms need review before training', 'coach-safety-stop': 'Stop training and seek urgent assessment',
+            'coach-uncertainty-low': 'Low', 'coach-uncertainty-moderate': 'Moderate', 'coach-uncertainty-high': 'High',
+            'coach-reason-urgent_symptom': 'The reported symptom needs urgent assessment.',
+            'coach-reason-clarify_symptoms': 'A symptom was reported. Review it before training.',
+            'coach-reason-conflicting_observations': 'Observations for the same day conflict.',
+            'coach-reason-missing_check_in': 'The assessment needs a current check-in.',
+            'coach-reason-no_today_plan': 'There is no available workout for assessment today.',
+            'coach-reason-low_energy_missing_context': 'Energy is low and sleep information is missing.',
+            'coach-reason-clarify_sleep_pattern': 'Short sleep and low energy call for more information about recent nights.',
+            'coach-reason-accumulated_fatigue_or_very_low_energy': 'Accumulated fatigue or very low energy favors rest.',
+            'coach-reason-insufficient_time': 'Less than 20 minutes are available.',
+            'coach-reason-combined_fatigue_or_time_constraint': 'The combination of fatigue, short sleep, leg strain or a tighter time limit favors easing the workout.',
+            'coach-reason-clarify_fatigue': 'Fatigue, leg strain or short sleep needs clarification.',
+            'coach-reason-no_combined_reason_to_adjust': 'The check-in gives no combined reason to adjust the workout.',
+            'coach-reason-incomplete_load_history': 'Coverage of the last week of training history could not be confirmed.',
+            'coach-field-symptoms': 'Current symptoms', 'coach-field-energy': 'Current energy', 'coach-field-plan': 'Today’s workout',
+            'coach-field-sleep_hours': 'Last night’s sleep duration', 'coach-field-sleep_pattern': 'Duration of poor sleep',
+            'coach-question-symptoms': 'Do you currently have pain or symptoms of illness?',
+            'coach-question-energy': 'How is your energy right now on a scale of 1 to 5?',
+            'coach-question-symptoms-detail': 'What symptom did you have, and is it still present?',
+            'coach-question-conflict': 'The observations conflict. Can you confirm how you feel now and how you slept last night?',
+            'coach-question-plan': 'Which workout would you like to assess?',
+            'coach-question-sleep': 'How did you sleep last night, and have you felt tired for several days?',
+            'coach-question-sleep-pattern': 'Was this one poor night, or has poor sleep continued for several nights?',
+            'coach-question-fatigue': 'Is your training load or fatigue higher than usual today?',
+            'coach-question-general': 'Can you confirm your current check-in answers?',
+            todayWorkout: 'Today’s workout', ownWorkout: 'Your workout selection',
+            workoutInProgress: 'Workout in progress', continueWorkout: 'Continue workout', startWorkout: 'Start workout',
+            workoutDuration: 'Estimated duration', workoutGoal: 'Goal', workoutTimeLimit: 'Change time available',
+            workoutAvailable: 'Time available', workoutCustomTime: 'Other duration (20–180 min)', minutesShort: 'min',
+            workoutReasons: 'Why this workout?', finishWorkout: 'Finish and log', discardWorkout: 'Discard workout',
+            chooseWorkout: 'Choose a workout', chooseOtherWorkout: 'Choose another workout', viewSchedule: 'View schedule',
+            noWorkoutToday: 'No workout scheduled today', nextWorkout: 'Next scheduled workout',
+            restToday: 'You can rest or choose a workout.',
+            lighterDay: 'Keep it easy today if you decide to train.',
+            originalWorkout: 'Original plan', workoutAdjusted: 'Adjusted',
+            startChanged: 'Your workout selection changed. Check it and confirm the start again.',
+            painBeforeStart: 'Pain or illness was reported. Review your symptoms before starting.',
+            coachSymptomBeforeStart: 'Today’s Coach check-in flagged a symptom. Review it before starting a workout.',
+            coachUrgentBeforeStart: 'Today’s Coach check-in flagged an urgent symptom. Seek urgent assessment before training.',
+            assessment: 'Take a Smart Check-in', recoveryCheckIn: 'Today’s check-in', logActivity: 'Log an activity',
+            coachEvidence: 'Evidence', trendsChecked: 'Oura trends reviewed.',
+            collectingHistory: 'More history is needed to draw conclusions.',
+            approvalForChanges: 'You approve any change of sport or large change in training volume.',
+            hideWorkoutLibrary: 'Hide workout library', showWorkoutLibrary: 'Change sport or workout', workoutLibrary: 'Workout library',
+            gymStrength: 'Strength · gym', homeStrength: 'Strength · kettlebell', running: 'Running', cycling: 'Cycling',
+            'goal-gym-full-a': 'Full body · squat and push', 'goal-gym-full-b': 'Full body · hinge and pull',
+            'goal-gym-upper': 'Upper-body hypertrophy', 'goal-gym-lower': 'Lower-body hypertrophy',
+            'goal-gym-push': 'Pushing-muscle hypertrophy', 'goal-gym-pull': 'Pulling-muscle hypertrophy',
+            'goal-home-full': 'Full body · one kettlebell', 'goal-home-upper': 'Upper body · one kettlebell',
+            'goal-home-lower': 'Lower body · one kettlebell', 'goal-run-easy': 'Build an aerobic base',
+            'goal-run-quality': 'Improve threshold endurance', 'goal-run-long': 'Build endurance for longer runs',
+            'goal-cycle-easy': 'Build aerobic fitness', 'goal-cycle-quality': 'Build cycling tempo endurance',
+            'goal-cycle-long': 'Build endurance for longer rides',
+            languageLoadError: 'Could not read your language preference. The browser language is in use.',
+            languageSaveError: 'Could not save your language preference. This choice applies until you close or reload the app.',
+            unavailable: 'Text unavailable'
+        },
+        fi: {
+            mainMenu: 'Päävalikko', today: 'Tänään', plan: 'Ohjelma', train: 'Treeni', analyze: 'Kehitys', settings: 'Asetukset',
+            planHeading: 'Viikkosuunnitelma',
+            workoutNotFound: 'Harjoitusta ei löytynyt', language: 'Kieli',
+            theme: 'Väriteema', 'theme-forest': 'Metsänvihreä', 'theme-navy': 'Yönsininen', 'theme-sand': 'Hiekka',
+            themeStorageError: 'Väriteema ei tallentunut. Valinta säilyy vain, kunnes suljet tai lataat Striden uudelleen.',
+            calendarTitle: 'Lisää Google Kalenteriin', calendarTime: 'Aloitusaika laitteen ajassa', calendarOpen: 'Avaa Google Kalenteri',
+            calendarHint: 'Googlelle siirtyvät vain treenin nimi, kellonaika ja suunniteltu kesto. Valitse kalenteri ja tallenna siellä. Stridessä tehdyt muutokset eivät päivity tapahtumaan.',
+            calendarInvalid: 'Valitse kelvollinen paikallinen aloitusaika.', calendarOffline: 'Yhdistä verkkoon avataksesi Google Kalenterin.',
+            back: 'Takaisin', close: 'Sulje', resumeWorkout: 'Jatka treeniä', viewWorkout: 'Näytä sisältö',
+            autoAdjustments: 'Automaattiset pienet mukautukset', autoSync: 'Automaattinen synkronointi',
+            localCoach: 'Paikallisen Coachin arvio',
+            localCoachScope: 'Arvio on neuvo. Aloita harjoitus käynnistää yllä näkyvän harjoituksen.',
+            pilotOpen: 'Avaa Coach-pilotti', pilotTitle: 'Coach-pilotti', pilotRemoteDisabled: 'Laiteyhteydet ovat tässä pilotissa pois käytöstä.',
+            chatOpen: 'Avaa Coach-keskustelu', chatHeading: 'Coach',
+            chatBack: 'Takaisin Tänään-näkymään', chatBadge: 'Testitila', chatTestReply: 'Testivastaus',
+            chatLiveProposal: 'Vain luettava ehdotus', chatLiveConsentTitle: 'Yhdistä AI Coachiin',
+            chatLiveConsentScope: 'Salli tunnistettujen yleisten harjoittelukysymysten lähetys OpenAI:lle Striden palvelimen kautta. Henkilökohtaiset kysymykset ja treenipäätökset käsitellään paikallisessa arviossa. Voit perua suostumuksen milloin tahansa istunnon aikana.',
+            chatLivePrivacyLink: 'Coachin tietosuoja', chatLivePrivacySection: 'coach-fi',
+            chatLiveQuestionHint: 'Kokeile esimerkiksi ”Mitä RPE tarkoittaa?” tai ”Mitä kevyt peruskestävyys tarkoittaa?”',
+            'chatLiveStatus-local-review': 'Käytä paikallista arviota, kun kysymys koskee omia oireitasi tai treenipäätöstäsi. Merkitse oireet Check-iniin.',
+            chatLiveConsentActive: 'AI Coach on sallittu tässä istunnossa.',
+            'chatLiveStatus-needs-consent': 'Anna suostumus ennen lähetystä. Paikallinen arvio on käytettävissä.',
+            'chatLiveStatus-missing-device': 'Tällä laitteella ei ole lupaa käyttää AI Coachia. Paikallinen arvio on käytettävissä.',
+            'chatLiveStatus-server-clarify': 'Selvitä oireet ennen harjoittelua.',
+            'chatLiveStatus-server-stop': 'Keskeytä harjoittelu ja hakeudu kiireelliseen arvioon, jos oire on vakava tai äkillinen.',
+            'chatLiveStatus-server-rest': 'Lepo on suositeltavaa. Harjoitusehdotus on piilotettu.',
+            'chatLiveStatus-server-review': 'Tarkista paikallinen arvio ennen treenin muuttamista.',
+            'chatLiveStatus-loading': 'Muodostetaan vastausta…', 'chatLiveStatus-answered': 'Vastaus on valmis.',
+            'chatLiveStatus-timeout': 'Vastaus kesti liian kauan. Käytä paikallista arviota tai yritä uudelleen.',
+            'chatLiveStatus-invalid': 'Vastausta ei voitu varmistaa. Käytä paikallista arviota.',
+            'chatLiveStatus-error': 'Pyyntö epäonnistui. Paikallinen arvio on edelleen käytettävissä.',
+            'chatLiveStatus-starting': 'Ladataan Coachia…',
+            'chatLiveStatus-unavailable': 'Yhteys AI Coachiin ei ole käytettävissä. Käytä paikallista arviota.',
+            chatScope: 'Kokeile synteettistä keskustelua. Viestisi säilyvät tässä istunnossa.',
+            chatLocal: 'Paikallinen arvio', chatLocalScope: 'Paikallinen Coach arvioi päivän harjoituksen erillään keskustelusta.',
+            chatQuick: 'Pikavalinnat', 'chatQuick-today': 'Päivän treenipäätös',
+            'chatQuick-question': 'Kysy harjoittelusta', 'chatQuick-adapt': 'Mukauta päivän harjoitusta',
+            chatInput: 'Kysymyksesi', chatSend: 'Lähetä', chatCancel: 'Keskeytä', chatClear: 'Tyhjennä keskustelu',
+            chatConversation: 'Keskustelu', chatEmpty: 'Valitse pikatoiminto tai kirjoita kysymys.',
+            chatYou: 'Sinä', chatProposal: 'Vain luettava testiehdotus',
+            chatProposalScope: 'Harjoitus säilyy Tänään-näkymässä esitetyssä muodossa.',
+            chatDecisionInLocal: 'Katso päivän treenipäätös Paikallinen arvio -osiosta.',
+            chatConsentTitle: 'Allekirjoitettu QA-yhteys',
+            chatConsentScope: 'Voit lähettää tämän istunnon kysymyksen QA-mockille. Pyyntö sisältää testilaitteen allekirjoituksen ja uuden pyyntötunnisteen. Aiemmat viestit pysyvät tässä istunnossa.',
+            chatConsentOptional: 'Valinnaiset tiedot päivän päätökseen',
+            chatConsentGrant: 'Salli tässä istunnossa', chatConsentRevoke: 'Peru suostumus',
+            chatConsentActive: 'QA-yhteys on sallittu tässä istunnossa.',
+            chatConsentLocal: 'Paikallinen arvio on käytettävissä yhteyden ollessa pois päältä.',
+            'chatScope-plan': 'Tämän ja seuraavan seitsemän päivän suunnitellut harjoitukset', 'chatScope-check_in': 'Check-in ja oireet',
+            'chatScope-load_summary': 'Harjoituskuorman yhteenvedot 2, 7 ja 28 päivältä', 'chatScope-wearables': 'Garmin- tai Oura-havainnot, kun niitä käytetään',
+            'chatStatus-needs-consent': 'Hyväksy suostumus ennen QA-pyyntöä. Paikallinen arvio on käytettävissä.',
+            'chatStatus-limited-consent': 'Suostumus ei kata kaikkia päätöksessä tarvittavia tietoja. Käytä paikallista arviota.',
+            'chatStatus-missing-device': 'Tarvitset paritetun testilaitteen. Paikallinen arvio on käytettävissä.',
+            'chatStatus-server-clarify': 'QA-palvelu pyytää selvittämään oireet ennen harjoittelua.',
+            'chatStatus-server-stop': 'QA-palvelu suosittelee keskeyttämään harjoittelun ja hakeutumaan kiireelliseen arvioon, jos oire on vakava tai äkillinen.',
+            'chatStatus-server-rest': 'QA-palvelu suosittelee lepoa. Harjoitusehdotus on piilotettu.',
+            'chatStatus-server-review': 'QA-palvelu tarvitsee uuden arvion. Tarkista paikallinen arvio.',
+            'chatStatus-idle': '', 'chatStatus-loading': 'Muodostetaan testivastausta…',
+            'chatStatus-answered': 'Testivastaus on valmis.', 'chatStatus-offline': 'Olet offline-tilassa. Voit lukea tämän istunnon keskustelua.',
+            'chatStatus-cancelled': 'Pyyntö keskeytettiin.', 'chatStatus-timeout': 'Testivastaus kesti liian kauan. Yritä uudelleen.',
+            'chatStatus-invalid': 'Testivastaus oli virheellinen. Yritä uudelleen.',
+            'chatStatus-error': 'Testipyyntö epäonnistui. Yritä uudelleen.',
+            'chatStatus-stale': 'Päivä, harjoitus tai check-in muuttui. Lähetä uusi pyyntö.',
+            'chatStatus-conflict': 'Vastaus oli ristiriidassa paikallisen arvion kanssa. Noudata paikallista arviota.',
+            'chatStatus-local-unavailable': 'Paikallinen arvio ei ole käytettävissä. Voit silti kysyä yleisestä harjoittelusta.',
+            'chatStatus-starting': 'Ladataan testikeskustelua…', 'chatStatus-unavailable': 'Testikeskustelu ei ole käytettävissä. Kokeile lataamalla Stride uudelleen.',
+            coachAssessingPlan: 'Arvioitava suunnitelma', coachResult: 'Coachin ehdotus',
+            coachLoading: 'Paikallista Coachia ladataan…',
+            coachUnavailable: 'Paikallinen Coach ei ole käytettävissä. Yllä näkyvä harjoitus on käytettävissä.',
+            coachReviewFailed: 'Paikallinen Coach ei voinut arvioida nykyisiä tietoja. Yllä näkyvä harjoitus on käytettävissä.',
+            coachNoPlan: 'Arvio tarvitsee tälle päivälle suunnitellun harjoituksen.',
+            coachDayChanged: 'Vuorokausi vaihtui. Päivitä uuden päivän arvio.',
+            coachCheckInExpired: 'Edellinen check-in vanheni. Vahvista tämänhetkinen olosi uudelleen.',
+            coachOpenCheckIn: 'Vahvista olosi', coachRefresh: 'Päivitä arvio',
+            coachCheckInTitle: 'Paikallisen Coachin check-in',
+            coachCheckInScope: 'Vastaukset säilyvät tässä istunnossa ja vaikuttavat vain paikallisen Coachin arvioon.',
+            coachSubmit: 'Päivitä arvio', coachSelect: 'Valitse vastaus', coachOptional: 'Valinnainen',
+            coachRecent: 'Check-in vahvistettu', coachSymptoms: 'Onko sinulla nyt kipua tai sairausoireita?',
+            coachEnergy: 'Tämänhetkinen vire · 1–5', coachLegs: 'Jalkojen raskaus · 0–3',
+            coachSleep: 'Viime yön uni · h', coachSleepPattern: 'Kuinka pitkään huono uni on jatkunut?',
+            coachNone: 'Ei oireita', coachPain: 'Kipua', coachIllness: 'Sairauden oireita',
+            coachUnsure: 'Epävarma', coachUrgent: 'Kiireellisiä oireita',
+            coachOneNight: 'Yksi huono yö', coachManyNights: 'Useita huonoja öitä',
+            coachMissing: 'Puuttuvat tai vahvistamattomat tiedot', coachSafety: 'Turvallisuus', coachUncertainty: 'Epävarmuus',
+            coachProposal: 'Ehdotuksen esikatselu', coachProposalDuration: 'Ehdotettu kesto', coachProposalWorkout: 'Ehdotettu harjoitus',
+            'coach-proposal-run-easy': 'Kevyt peruskestävyyslenkki', 'coach-proposal-cycle-easy': 'Kevyt peruskestävyysajo',
+            'coach-action-perform': 'Harjoittele suunnitelman mukaan', 'coach-action-ease': 'Harkitse kevennystä',
+            'coach-action-move': 'Harkitse siirtoa', 'coach-action-rest': 'Suosi lepoa', 'coach-action-ask': 'Tarvitaan lisätietoja',
+            'coach-safety-routine': 'Check-inissä ei ilmoitettu turvallisuushuolta', 'coach-safety-unconfirmed': 'Tämänhetkisiä oireita ei ole vahvistettu',
+            'coach-safety-clarify': 'Selvitä oire ennen harjoittelua', 'coach-safety-stop': 'Keskeytä harjoittelu ja hakeudu kiireelliseen arvioon',
+            'coach-uncertainty-low': 'Pieni', 'coach-uncertainty-moderate': 'Kohtalainen', 'coach-uncertainty-high': 'Suuri',
+            'coach-reason-urgent_symptom': 'Ilmoitettu oire tarvitsee kiireellistä arviota.',
+            'coach-reason-clarify_symptoms': 'Ilmoitit oireesta. Selvitä oire ennen harjoittelua.',
+            'coach-reason-conflicting_observations': 'Saman päivän havainnot ovat ristiriidassa.',
+            'coach-reason-missing_check_in': 'Arvio tarvitsee tuoreen check-inin.',
+            'coach-reason-no_today_plan': 'Tänään ei ole arvioitavissa olevaa harjoitusta.',
+            'coach-reason-low_energy_missing_context': 'Vire on matala ja unitietoja puuttuu.',
+            'coach-reason-clarify_sleep_pattern': 'Lyhyt uni ja matala vire edellyttävät lisätietoja viime öistä.',
+            'coach-reason-accumulated_fatigue_or_very_low_energy': 'Kasautunut väsymys tai hyvin matala vire puoltaa lepoa.',
+            'coach-reason-insufficient_time': 'Aikaa on käytettävissä alle 20 minuuttia.',
+            'coach-reason-combined_fatigue_or_time_constraint': 'Väsymyksen, lyhyen unen, jalkakuormituksen tai tiukemman aikarajan yhdistelmä puoltaa kevennystä.',
+            'coach-reason-clarify_fatigue': 'Väsymys, jalkakuormitus tai lyhyet yöunet vaativat tarkennusta.',
+            'coach-reason-no_combined_reason_to_adjust': 'Check-in ei anna yhdistettyä syytä mukauttaa harjoitusta.',
+            'coach-reason-incomplete_load_history': 'Viime viikon harjoitushistorian kattavuutta ei voitu varmistaa.',
+            'coach-field-symptoms': 'Tämänhetkiset oireet', 'coach-field-energy': 'Tämänhetkinen vire', 'coach-field-plan': 'Päivän harjoitus',
+            'coach-field-sleep_hours': 'Viime yön unen kesto', 'coach-field-sleep_pattern': 'Huonon unen kesto',
+            'coach-question-symptoms': 'Onko sinulla nyt kipua tai sairausoireita?',
+            'coach-question-energy': 'Millainen tämänhetkinen vireesi on asteikolla 1–5?',
+            'coach-question-symptoms-detail': 'Mikä oire sinulla oli ja onko se edelleen läsnä?',
+            'coach-question-conflict': 'Havainnot ovat ristiriidassa. Vahvistatko tämänhetkisen olosi ja viime yön unen?',
+            'coach-question-plan': 'Mitä harjoitusta haluat arvioida?',
+            'coach-question-sleep': 'Miten nukuit viime yönä, ja onko väsymys jatkunut useamman päivän?',
+            'coach-question-sleep-pattern': 'Oliko kyse yhdestä huonosta yöstä vai onko huono uni jatkunut useita öitä?',
+            'coach-question-fatigue': 'Onko kuormitus tai väsymys tänään tavallista suurempaa?',
+            'coach-question-general': 'Voitko vahvistaa tämänhetkiset check-in-vastauksesi?',
+            todayWorkout: 'Päivän harjoitus', ownWorkout: 'Oma harjoitusvalinta',
+            workoutInProgress: 'Harjoitus kesken', continueWorkout: 'Jatka harjoitusta', startWorkout: 'Aloita harjoitus',
+            workoutDuration: 'Arvioitu kesto', workoutGoal: 'Tavoite', workoutTimeLimit: 'Muuta käytettävissä olevaa aikaa',
+            workoutAvailable: 'Aikaa käytettävissä', workoutCustomTime: 'Muu kesto (20–180 min)', minutesShort: 'min',
+            workoutReasons: 'Miksi tämä harjoitus?', finishWorkout: 'Lopeta ja kirjaa', discardWorkout: 'Hylkää harjoitus',
+            chooseWorkout: 'Valitse harjoitus', chooseOtherWorkout: 'Valitse muu harjoitus', viewSchedule: 'Näytä suunnitelma',
+            noWorkoutToday: 'Ei suunniteltua harjoitusta tänään', nextWorkout: 'Seuraava suunniteltu harjoitus',
+            restToday: 'Voit levätä tai valita oman harjoituksen.',
+            lighterDay: 'Jos päätät harjoitella tänään, pidä harjoitus kevyenä.',
+            originalWorkout: 'Alkuperäinen suunnitelma', workoutAdjusted: 'Mukautettu',
+            startChanged: 'Harjoitusvalinta muuttui. Tarkista harjoitus ja vahvista aloitus uudelleen.',
+            painBeforeStart: 'Kipu- tai sairausoire on kirjattu. Arvioi oire ennen aloittamista.',
+            coachSymptomBeforeStart: 'Tämän päivän Coach-check-inissä ilmoitettiin oireesta. Selvitä oire ennen harjoituksen aloittamista.',
+            coachUrgentBeforeStart: 'Tämän päivän Coach-check-inissä ilmoitettiin kiireellisestä oireesta. Hakeudu kiireelliseen arvioon ennen harjoittelua.',
+            assessment: 'Tee Smart Check-in', recoveryCheckIn: 'Päivän check-in', logActivity: 'Kirjaa muu liikunta',
+            coachEvidence: 'Perusteet', trendsChecked: 'Oura-trendit tarkistettu.',
+            collectingHistory: 'Päätelmiin tarvitaan lisää vertailuhistoriaa.',
+            approvalForChanges: 'Lajin vaihto ja suuret muutokset harjoitusmäärään vaativat hyväksyntäsi.',
+            hideWorkoutLibrary: 'Piilota harjoituskirjasto', showWorkoutLibrary: 'Vaihda lajia tai harjoitusta', workoutLibrary: 'Harjoituskirjasto',
+            gymStrength: 'Voima · sali', homeStrength: 'Voima · kahvakuula', running: 'Juoksu', cycling: 'Pyöräily',
+            'goal-gym-full-a': 'Koko keho · kyykky ja työntö', 'goal-gym-full-b': 'Koko keho · lonkka ja veto',
+            'goal-gym-upper': 'Ylävartalon lihaskasvu', 'goal-gym-lower': 'Alavartalon lihaskasvu',
+            'goal-gym-push': 'Työntävien lihasten lihaskasvu', 'goal-gym-pull': 'Vetävien lihasten lihaskasvu',
+            'goal-home-full': 'Koko keho · yksi kahvakuula', 'goal-home-upper': 'Ylävartalo · yksi kahvakuula',
+            'goal-home-lower': 'Alavartalo · yksi kahvakuula', 'goal-run-easy': 'Aerobinen perusta',
+            'goal-run-quality': 'Kynnyskestävyys', 'goal-run-long': 'Pitkäkestoinen juoksukestävyys',
+            'goal-cycle-easy': 'Aerobinen tuki', 'goal-cycle-quality': 'Pyöräilyn vauhtikestävyys',
+            'goal-cycle-long': 'Pitkäkestoinen aerobinen ajo',
+            languageLoadError: 'Kielivalintaa ei voitu lukea. Käytössä on selaimen mukainen oletuskieli.',
+            languageSaveError: 'Kielivalintaa ei voitu tallentaa. Valinta on käytössä, kunnes suljet tai lataat sovelluksen uudelleen.'
+        }
+    };
+
+    function create(browserLanguage, getStorage) {
+        let language = /^fi(?:-|$)/i.test(browserLanguage) ? 'fi' : 'en';
+        let storageError = '';
+        try {
+            const stored = getStorage().getItem(KEY);
+            if (Object.hasOwn(locales, stored)) language = stored;
+        } catch {
+            storageError = 'languageLoadError';
+        }
+
+        function translate(key) {
+            const translations = messages[language];
+            if (Object.hasOwn(translations, key)) return translations[key];
+            return Object.hasOwn(messages.en, key) ? messages.en[key] : messages.en.unavailable;
+        }
+        function select(next) {
+            if (!Object.hasOwn(locales, next)) return;
+            language = next;
+            try {
+                getStorage().setItem(KEY, next);
+                storageError = '';
+            } catch {
+                storageError = 'languageSaveError';
+            }
+        }
+        function formatDate(value, options) {
+            return new Date(value).toLocaleDateString(locales[language], options);
+        }
+        function formatDay(day, options = { weekday: 'short', day: 'numeric', month: 'short' }) {
+            return formatDate(`${day}T12:00:00`, options);
+        }
+        function formatDateTime(value) {
+            return new Date(value).toLocaleString(locales[language]);
+        }
+        function formatNumber(value, decimals = 0) {
+            return Number(value || 0).toLocaleString(locales[language], {
+                minimumFractionDigits: decimals, maximumFractionDigits: decimals
+            });
+        }
+        return {
+            get language() { return language; },
+            get storageError() { return storageError; },
+            translate, select, formatDate, formatDay, formatDateTime, formatNumber
+        };
+    }
+    return { create };
+})();
 
 const __types = (() => {
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -97,9 +681,7 @@ const localDate = (s) => { const d = new Date(s); if (!Number.isFinite(d.getTime
 const uid = (prefix = 'u') => `${prefix}-${typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : Math.random().toString(36).slice(2)}`;
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const num = (x, fallback = 0) => { const n = Number(x); return Number.isFinite(n) ? n : fallback; };
-const fiDate = (day) => new Date(`${day}T12:00:00`).toLocaleDateString('fi-FI', { weekday: 'short', day: 'numeric', month: 'short' });
-
-return { today, addDays, diffDays, monday, localDate, uid, clamp, num, fiDate };
+return { today, addDays, diffDays, monday, localDate, uid, clamp, num };
 })();
 
 
@@ -868,7 +1450,41 @@ const { ACTIVITIES, EXERCISES, TEMPLATES } = __catalog;
 const { addActivity, coachEvidence, coachRecommendation, exerciseHistory, finishSession, formatDuration, generate, getRecovery, initial, makeWeek, recordRecovery, progression, recoveryAdvice, startSession, swapPlan, weekStats } = __engine;
 const { csvExport, download, filenameDate, importBackup, load, save } = __store;
 const { importGarminJSON, importOuraJSON, importOuraWorkoutJSON } = __external;
-const { addDays, clamp, fiDate, monday, num, today, uid } = __types;
+const { addDays, clamp, localDate, monday, num, today, uid } = __types;
+const localization = __i18n.create(navigator.language, () => localStorage);
+
+const themeColors = Object.freeze({ forest: '#0b0d0f', navy: '#0c111c', sand: '#15110e' });
+const themeKey = 'stride-theme';
+let activeTheme = 'forest';
+let themeSaveFailed = false;
+function applyTheme(value, persist = false) {
+    activeTheme = Object.hasOwn(themeColors, value) ? value : 'forest';
+    document.documentElement.dataset.strideTheme = activeTheme;
+    document.querySelector('meta[name="theme-color"]').content = themeColors[activeTheme];
+    if (persist) {
+        try { localStorage.setItem(themeKey, activeTheme); themeSaveFailed = false; }
+        catch { themeSaveFailed = true; }
+    }
+}
+try { applyTheme(localStorage.getItem(themeKey)); } catch { applyTheme('forest'); }
+
+// Generates a one-off event link, not a calendar connection.
+function googleCalendarUrl(plan, time, zone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
+    if (plan?.status !== 'planned' || !/^\d{4}-\d{2}-\d{2}$/.test(plan.date)
+        || !/^\d{2}:\d{2}$/.test(time) || !Number.isInteger(plan.duration)
+        || plan.duration < 1 || plan.duration > 1440 || typeof plan.title !== 'string' || !plan.title.trim()) return null;
+    const [year, month, day, hour, minute] = [...plan.date.split('-'), ...time.split(':')].map(Number);
+    const start = new Date(year, month - 1, day, hour, minute);
+    if (start.getFullYear() !== year || start.getMonth() + 1 !== month || start.getDate() !== day
+        || start.getHours() !== hour || start.getMinutes() !== minute) return null;
+    const end = new Date(start.getTime() + plan.duration * 60_000);
+    const utc = d => d.toISOString().replace(/[-:]|\.000/g, '');
+    const url = new URL('https://calendar.google.com/calendar/r/eventedit');
+    url.search = new URLSearchParams({ action: 'TEMPLATE', text: 'Stride: ' + plan.title.trim().slice(0, 120),
+        dates: utc(start) + '/' + utc(end), ...(zone ? { stz: zone, etz: zone } : {}) }).toString();
+    return url.href;
+}
+const { translate, formatDate, formatDay, formatDateTime, formatNumber: fmt } = localization;
 // Activities are classified by purpose, not by calories or pulse alone.
 // Daily life is important for recovery but is never treated as planned aerobic training.
 function activityCategory(a){
@@ -936,11 +1552,25 @@ let planWeek = monday(today()), selectedKind = 'gym-full-a', selectedMinutes = 4
 let restUntil = Number(state.active?.restUntil || 0);
 let workoutLibraryOpen = false;
 let coachBudget = null;
+let localCoachModule;
+let localCoachCheckIn = null;
+let localCoachRefreshTimer;
+const coachQaChatEnabled = (location.protocol === 'https:' && /^[a-z0-9-]+\.stride-66-qa\.pages\.dev$/.test(location.hostname))
+    || (['http:', 'https:'].includes(location.protocol) && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+        && new URLSearchParams(location.search).get('coach-chat') === 'mock');
+let coachChatOpen = false;
+const coachPilotEnabled = location.origin === 'https://coach-pilot.stride-66-qa.pages.dev';
+let disposeCoachPilot;
+const coachWireMockEnabled = location.origin === 'https://coach-b3.stride-66-qa.pages.dev'
+    && new URLSearchParams(location.search).get('coach-chat') === 'wire-mock';
+let coachConsent = null, createCoachConsent;
+let coachChatReturn;
+let coachChatDraft = '';
+let coachChatSession;
+let coachChatLoading = false;
 let swapOpen = false, swapSearch = '';
 const el = () => document.querySelector('#app');
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmt = (v, decimal = 0) => Number(v || 0).toLocaleString('fi-FI', { maximumFractionDigits: decimal, minimumFractionDigits: decimal });
-const minutesInput = (v) => [...new Set([20, 30, 45, 60, 75, 90, v])].sort((a,b)=>a-b).map(n => `<button class="choice ${n === v ? 'on' : ''}" data-action="minutes" data-minutes="${n}">${n} min</button>`).join('');
 const pill = (s, theme = '') => `<span class="pill ${theme}">${esc(s)}</span>`;
 const sportType = (s) => s === 'strength' ? 'STRENGTH' : s === 'run' ? 'RUNNING' : s === 'cycle' ? 'CYCLING' : s.toUpperCase();
 const activityTitle = (a) => ACTIVITIES[a.sport] || a.sport;
@@ -948,6 +1578,12 @@ const bp = (v) => `<div class="section-label">${v}</div>`;
 const btn = (action, title, variant = 'ghost', extra = '') => `<button class="btn ${variant}" data-action="${action}" ${extra}>${esc(title)}</button>`;
 // Remote bridge: credentials are never committed to GitHub or persistent app state.
 let workerUrl = localStorage.getItem('ultra-performance-worker-url') || '';
+const coachLivePage = location.origin === 'https://tilezzz.github.io'
+    && ['/Gym/', '/Gym/index.html'].includes(location.pathname);
+const coachLiveReleaseEnabled = false;
+const coachLiveEnabled = () => coachLiveReleaseEnabled && coachLivePage && workerUrl === 'https://ultra-performance-api.matti-tilvis.workers.dev';
+const coachChatEnabled = () => coachQaChatEnabled || coachLiveEnabled();
+const coachWireEnabled = () => coachWireMockEnabled || coachLiveEnabled();
 let workerAdmin = sessionStorage.getItem('ultra-performance-worker-session') || '';
 let remoteStatus = null;
 let syncMessage = 'Automaattinen synkronointi käynnistyy, kun laite on paritettu ja yhteys on käytettävissä.';
@@ -981,13 +1617,19 @@ async function deleteDevice(){
     tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>reject(tx.error);
   });
 }
-const deviceReadyPromise=readDevice().then(value=>{deviceCredential=value}).catch(e=>{console.info('Laitteen paritus ei ole käytettävissä:',e.message)});
+const deviceReadyPromise=coachPilotEnabled ? Promise.resolve() : readDevice().then(value=>{deviceCredential=value}).catch(e=>{console.info('Laitteen paritus ei ole käytettävissä:',e.message)});
 function storeRemoteInputs(){
   const address=String(document.querySelector('#worker-url')?.value||'').trim();
   const token=String(document.querySelector('#worker-admin')?.value||'').trim();
   if(address){
     const u=new URL(address);
     if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('Vain tavallinen HTTPS-osoite hyväksytään');
+    if (workerUrl !== u.origin) {
+      coachConsent = null;
+      coachChatDraft = '';
+      coachChatSession?.clear();
+      coachChatSession = undefined;
+    }
     workerUrl=u.origin;localStorage.setItem('ultra-performance-worker-url',workerUrl);
   }
   if(token){
@@ -997,6 +1639,7 @@ function storeRemoteInputs(){
   }
 }
 function configuredRemote(){
+  if(coachPilotEnabled)throw Error(translate('pilotRemoteDisabled'));
   if(!workerUrl)throw Error('Worker-osoite puuttuu. Syötä HTTPS-osoite Settings-näkymässä.');
   const u=new URL(workerUrl);
   if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('Worker-osoitteen pitää olla tavallinen HTTPS-osoite ilman muita kenttiä.');
@@ -1092,13 +1735,13 @@ async function synchronizeRemote({automatic=false}={}){
     if(result.changed)commit(false);
     lastSyncAt=result.timestamp||new Date().toISOString();localStorage.setItem('up62-last-sync',lastSyncAt);
     const label=k=>({garmin:'Garmin',ouraRecovery:'Oura palautuminen',ouraWorkouts:'Oura aktiviteetit'}[k]||k);
-    const src=Object.entries(result.sourceUpdatedAt).map(([k,v])=>`${label(k)} ${new Date(v).toLocaleDateString('fi-FI')}`).join(' · ');
+    const src=Object.entries(result.sourceUpdatedAt).map(([k,v])=>`${label(k)} ${formatDate(v)}`).join(' · ');
     syncMessage=`${automatic?'Automaattinen päivitys':'Synkronointi'}: Garmin: ${result.received} haettua, ${result.a} uutta, ${result.merged} yhdistettyä; ${result.r} uutta palautumispäivää, ${result.updatedRecovery} päivitettyä palautumispäivää, ${result.w} Oura-aktiviteettia. ${result.errors.length?'⚠ Lähdevirheet: '+result.errors.join(' / '):'Lähteissä ei raportoitu virheitä.'} ${src?'Viimeisin onnistunut lähdehaku: '+src+'.':''}`;
   }catch(e){syncMessage=`${automatic?'Automaattisen päivityksen':'Synkronoinnin'} virhe: ${e.message}`}
   finally{syncBusy=false;render()}
 }
 async function autoSyncIfDue(force=false){
-  if(!autoSyncEnabled||!workerUrl||state.active||document.visibilityState==='hidden'||!navigator.onLine)return;
+  if(coachPilotEnabled||!autoSyncEnabled||!workerUrl||state.active||document.visibilityState==='hidden'||!navigator.onLine)return;
   await deviceReadyPromise;
   if(!workerAdmin&&!deviceCredential)return;
   if(!force&&Date.now()-lastAutoAttempt<30*60e3)return;
@@ -1130,10 +1773,313 @@ function commit(reRender = true) {
 }
 function flash(msg) { const t = document.getElementById('toast'); if (!t)
     return; t.textContent = msg; t.hidden = false; setTimeout(() => { t.hidden = true; }, 3000); }
-const dayName = (day) => new Date(`${day}T12:00:00`).toLocaleDateString('fi-FI', { weekday: 'short' }).replace('.', '').toUpperCase();
+const dayName = (day) => formatDay(day, { weekday: 'short' }).replace('.', '').toUpperCase();
 const dayNum = (day) => day.slice(8);
-function nav() { const items = [['today', '⌁', 'Tänään'], ['plan', '▦', 'Ohjelma'], ['train', '✚', 'Treeni'], ['analyze', '▥', 'Kehitys'], ['settings', '⚙', 'Asetukset']]; return `<nav class="nav" aria-label="Päävalikko"><div class="nav-inner">${items.map(([k, icon, label]) => `<button data-action="tab" data-tab="${k}" class="${tab === k ? 'active' : ''}" aria-current="${tab === k ? 'page' : 'false'}"><span class="symbol">${icon}</span><span>${label}</span></button>`).join('')}</div></nav>`; }
-function header() { return `<header class="top"><div class="brand"><div class="brand-icon"><img src="symbol.svg" alt="" width="39" height="39"></div><div><strong>STRIDE</strong><span>HYBRID TRAINING SYSTEM · 6.6.0</span></div></div><div class="top-right"><div class="meta-date">${esc(new Date().toLocaleDateString('fi-FI', { day: 'numeric', month: 'short' }))}<br><span style="color:#cdd6d6">${esc(new Date().toLocaleDateString('fi-FI', { weekday: 'long' }))}</span></div><div class="avatar">HYB</div></div></header>`; }
+function nav() {
+    const items = [['today', '⌁'], ['plan', '▦'], ['train', '✚'], ['analyze', '▥'], ['settings', '⚙']];
+    return `<nav class="nav" aria-label="${esc(translate('mainMenu'))}"><div class="nav-inner">${items.map(([key, icon]) =>
+        `<button data-action="tab" data-tab="${key}" class="${tab === key ? 'active' : ''}" aria-current="${tab === key ? 'page' : 'false'}"><span class="symbol" aria-hidden="true">${icon}</span><span>${esc(translate(key))}</span></button>`).join('')}</div></nav>`;
+}
+function header() { return `<header class="top"><div class="brand"><div class="brand-icon"><img src="symbol.svg" alt="" width="39" height="39"></div><div><strong>STRIDE</strong><span>HYBRID TRAINING SYSTEM · 7.0.0</span></div></div><div class="top-right"><div class="meta-date">${esc(formatDate(new Date(), { day: 'numeric', month: 'short' }))}<br><span style="color:#cdd6d6">${esc(formatDate(new Date(), { weekday: 'long' }))}</span></div><div class="avatar">HYB</div></div></header>`; }
+function localCoachResult(plan, now, showProposal = true) {
+    if (!localCoachModule) {
+        const key = localCoachModule === null ? 'coachUnavailable' : 'coachLoading';
+        return `<p class="soft mt">${esc(translate(key))}</p>`;
+    }
+    if (!plan) return `<p class="soft mt">${esc(translate('coachNoPlan'))}</p>`;
+    let assessment;
+    try {
+        assessment = evaluateLocalCoach(plan, now);
+    } catch {
+        return `<p class="soft mt">${esc(translate('coachReviewFailed'))}</p>`;
+    }
+    const { decision, proposal, observations, questionKeys } = assessment;
+    const confirmed = observations.some(item => item.id === 'today-symptoms');
+    const safety = decision.safety === 'routine' && !confirmed ? 'unconfirmed' : decision.safety;
+    const tone = decision.safety !== 'routine' ? 'coach-hold' : decision.action === 'ease' ? 'coach-adjust' : '';
+    const suggestion = showProposal ? coachProposalText(proposal) : '';
+    return `<div class="coach-insight mt ${tone}">
+      <p class="soft mb">${esc(translate('coachAssessingPlan'))} · ${esc(plan.title)} · ${esc(workoutMinutes(plan.duration))}</p>
+      <p class="eyebrow">${esc(translate('coachResult'))}</p>
+      <h3>${esc(translate('coach-action-' + decision.action))}</h3>
+      <dl class="workout-meta">
+        <div><dt>${esc(translate('coachSafety'))}</dt><dd>${esc(translate('coach-safety-' + safety))}</dd></div>
+        <div><dt>${esc(translate('coachUncertainty'))}</dt><dd>${esc(translate('coach-uncertainty-' + decision.uncertainty))}</dd></div>
+      </dl>
+      ${decision.reasons.length ? `<ul class="soft mt">${decision.reasons.map(({ code }) => `<li>${esc(translate('coach-reason-' + code))}</li>`).join('')}</ul>` : ''}
+      ${decision.missingFields.length ? `<p class="soft mt">${esc(translate('coachMissing'))} · ${esc(decision.missingFields.map(field => translate('coach-field-' + field)).join(', '))}</p>` : ''}
+      ${questionKeys.map(key => `<p class="soft mt">${esc(translate(key))}</p>`).join('')}
+      ${suggestion ? `<p class="explain mt">${esc(translate('coachProposal'))} · ${esc(suggestion)}</p>` : ''}
+      ${confirmed ? `<p class="micro mt">${esc(translate('coachRecent'))} · ${esc(formatDateTime(localCoachCheckIn.observedAt))}</p>`
+          : localCoachCheckIn ? `<p class="soft mt">${esc(translate('coachCheckInExpired'))}</p>` : ''}
+    </div>`;
+}
+function localCoachOptions(now) {
+    return {
+        now: now.toISOString(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        checkIn: localCoachCheckIn, timeBudget: coachBudget
+    };
+}
+function evaluateLocalCoach(plan, now) {
+    return localCoachModule.evaluateTodayCoach(state, { ...localCoachOptions(now), planId: plan?.id });
+}
+function coachProposalText(proposal) {
+    if (proposal?.type === 'shorten_session')
+        return `${translate('coachProposalDuration')} · ${workoutMinutes(proposal.durationMinutes)}`;
+    if (proposal?.type === 'replace_with_easy')
+        return `${translate('coachProposalWorkout')} · ${translate('coach-proposal-' + proposal.targetKind)}`;
+    return '';
+}
+function localCoachCard(planned, day) {
+    const plan = planned?.date === day ? planned : null;
+    return `<section class="card mt" id="local-coach" data-day="${esc(day)}" data-plan-id="${esc(plan?.id)}" aria-labelledby="local-coach-title">
+      <h2 id="local-coach-title" tabindex="-1">${esc(translate('localCoach'))}</h2>
+      <p class="soft mt">${esc(translate('localCoachScope'))}</p>
+      <div id="local-coach-result" aria-live="polite">${localCoachResult(plan, new Date())}</div>
+      <div id="local-coach-actions" ${localCoachModule ? '' : 'hidden'}><div class="btn-row mt">
+        ${btn('local-coach-check-in', translate('coachOpenCheckIn'), 'ghost', plan ? '' : 'hidden')}
+        ${btn('local-coach-refresh', translate('coachRefresh'), 'ghost')}
+      </div></div>
+      ${coachChatEnabled() ? btn('coach-chat-open', translate(coachPilotEnabled ? 'pilotOpen' : 'chatOpen'), 'ghost block mt', 'id="coach-chat-entry"') : ''}
+    </section>`;
+}
+function scheduleLocalCoachRefresh(now) {
+    clearTimeout(localCoachRefreshTimer);
+    if (!localCoachModule) return;
+    const refresh = coachChatOpen ? refreshCoachChatLocal : refreshLocalCoach;
+    if (!document.getElementById(coachChatOpen ? 'coach-chat-local-result' : 'local-coach')) return;
+    const day = localDate(now);
+    const midnight = new Date(now);
+    let next = midnight.setHours(24, 0, 0, 0);
+    for (const input of [localCoachCheckIn, coachBudget]) {
+        const expiry = Date.parse(input?.observedAt) + localCoachModule.CHECK_IN_MAX_AGE_MS + 1;
+        if (input?.day === day && expiry > now) next = Math.min(next, expiry);
+    }
+    localCoachRefreshTimer = setTimeout(refresh, next - now);
+}
+function refreshLocalCoach() {
+    const panel = document.getElementById('local-coach');
+    if (!panel) return;
+    const now = new Date();
+    const day = localDate(now);
+    const current = panel.dataset.day === day;
+    const plan = current ? state.plan.find(item => item.id === panel.dataset.planId && item.date === day && item.status === 'planned') : null;
+    // Keep the workout controls intact so a stale Start still requires the existing confirmation.
+    panel.querySelector('#local-coach-result').innerHTML = current ? localCoachResult(plan, now)
+        : `<p class="soft mt">${esc(translate('coachDayChanged'))}</p>`;
+    panel.querySelector('#local-coach-actions').hidden = !localCoachModule;
+    panel.querySelector('[data-action="local-coach-check-in"]').hidden = !plan;
+    scheduleLocalCoachRefresh(now);
+}
+function coachChatView() {
+    if (coachPilotEnabled) return `<section class="coach-chat" aria-labelledby="coach-chat-title">
+      <button class="btn ghost coach-chat-back" data-action="coach-chat-back"><span aria-hidden="true">←</span> ${esc(translate('chatBack'))}</button>
+      <h1 id="coach-chat-title" tabindex="-1">${esc(translate('pilotTitle'))}</h1>
+      <section id="coach-pilot" class="card">${esc(translate('chatStatus-starting'))}</section></section>`;
+    return `<section class="coach-chat" aria-labelledby="coach-chat-title">
+      <button class="btn ghost coach-chat-back" data-action="coach-chat-back"><span aria-hidden="true">←</span> ${esc(translate('chatBack'))}</button>
+      <div class="row between wrap"><h1 id="coach-chat-title" tabindex="-1">${esc(translate('chatHeading'))}</h1>${coachLiveEnabled() ? '' : pill(translate('chatBadge'), 'warn')}</div>
+      ${coachWireEnabled() ? `<section class="card" id="coach-consent" aria-labelledby="coach-consent-title">${coachConsentView()}</section>`
+          : `<p class="soft">${esc(translate('chatScope'))}</p>`}
+      <details class="card coach-chat-local">
+        <summary>${esc(translate('chatLocal'))}</summary>
+        <p class="soft">${esc(translate('chatLocalScope'))}</p>
+        <div id="coach-chat-local-result"></div>
+      </details>
+      <section class="card" aria-labelledby="coach-chat-quick-title">
+        <h2 id="coach-chat-quick-title">${esc(translate('chatQuick'))}</h2>
+        <div class="coach-chat-quick mt">${['today', 'question', 'adapt'].map(intent =>
+            btn('coach-chat-quick', translate('chatQuick-' + intent), 'ghost', `data-intent="${intent}" disabled`)).join('')}</div>
+      </section>
+      <form id="coach-chat-form" class="card" autocomplete="off">
+        <label for="coach-chat-input">${esc(translate('chatInput'))}</label>
+        ${coachLiveEnabled() ? `<p class="soft" id="coach-live-question-hint">${esc(translate('chatLiveQuestionHint'))}</p>` : ''}
+        <textarea id="coach-chat-input" name="question" rows="2" maxlength="500" ${coachLiveEnabled() ? 'aria-describedby="coach-live-question-hint"' : ''} required>${esc(coachChatDraft)}</textarea>
+        <div class="btn-row coach-chat-controls mt">
+          <button id="coach-chat-send" type="submit" class="btn primary" disabled>${esc(translate('chatSend'))}</button>
+          ${btn('coach-chat-cancel', translate('chatCancel'), 'ghost', 'id="coach-chat-cancel" type="button" disabled')}
+        </div>
+        <p id="coach-chat-status" class="soft mt" role="status"></p>
+      </form>
+      <section class="card" aria-labelledby="coach-chat-thread-title">
+        <div class="row between wrap"><h2 id="coach-chat-thread-title">${esc(translate('chatConversation'))}</h2>
+          ${btn('coach-chat-clear', translate('chatClear'), 'ghost')}</div>
+        <div id="coach-chat-thread"></div>
+      </section>
+      <section id="coach-chat-proposal" class="card coach-chat-proposal" aria-labelledby="coach-chat-proposal-title" hidden>
+        <h2 id="coach-chat-proposal-title">${esc(translate(coachLiveEnabled() ? 'chatLiveProposal' : 'chatProposal'))}</h2>
+        <p class="soft mt">${esc(translate('chatProposalScope'))}</p>
+        <p id="coach-chat-proposal-text" class="coach-chat-text mt"></p>
+      </section>
+    </section>`;
+}
+function coachConsentView() {
+    const scopes = coachConsent?.scopes ?? [];
+    const live = coachLiveEnabled();
+    return `<h2 id="coach-consent-title" tabindex="-1">${esc(translate(coachLiveEnabled() ? 'chatLiveConsentTitle' : 'chatConsentTitle'))}</h2>
+      <p class="soft mt">${esc(translate(live ? 'chatLiveConsentScope' : 'chatConsentScope'))}</p>
+      ${live ? `<p><a id="coach-privacy-link" href="./privacy.html#${esc(translate('chatLivePrivacySection'))}" target="_blank" rel="noopener noreferrer">${esc(translate('chatLivePrivacyLink'))}</a></p>` : ''}
+      ${coachConsent ? `<p class="soft mt">${esc(translate(coachLiveEnabled() ? 'chatLiveConsentActive' : 'chatConsentActive'))}</p>
+        ${live ? '' : `<ul class="soft">${scopes.filter(scope => scope !== 'chat').map(scope => `<li>${esc(translate('chatScope-' + scope))}</li>`).join('')}</ul>`}
+        ${btn('coach-consent-revoke', translate('chatConsentRevoke'), 'ghost mt')}`
+      : `<form id="coach-consent-form" class="mt">
+          ${live ? '' : `<fieldset><legend>${esc(translate('chatConsentOptional'))}</legend>
+            ${['plan', 'check_in', 'load_summary', 'wearables'].map(scope => `<label class="coach-consent-scope">
+            <input type="checkbox" name="scope" value="${scope}"> ${esc(translate('chatScope-' + scope))}</label>`).join('')}
+          </fieldset>`}
+          <button type="submit" class="btn ghost" ${createCoachConsent ? '' : 'disabled'}>${esc(translate('chatConsentGrant'))}</button>
+        </form>
+        <p class="micro mt">${esc(translate('chatConsentLocal'))}</p>`}`;
+}
+function updateCoachConsent(focus = false) {
+    const panel = document.getElementById('coach-consent');
+    if (!panel) return;
+    panel.innerHTML = coachConsentView();
+    if (focus) document.getElementById('coach-consent-title')?.focus({ preventScroll: true });
+}
+function coachChatThread(turns) {
+    return turns.length ? turns.map(turn => `<article class="coach-chat-turn">
+      <h3>${esc(translate('chatYou'))}</h3>
+      <p class="coach-chat-text">${esc(turn.text || translate('chatQuick-' + turn.intent))}</p>
+      ${turn.reply !== null ? `<div class="coach-chat-reply">
+        ${turn.replySource === 'ai' ? '' : pill(translate('chatTestReply'), 'warn')}
+        <p class="coach-chat-text" ${turn.intent === 'question' ? `lang="${esc(turn.locale)}"` : ''}>${esc(turn.intent === 'question' ? turn.reply : translate('chatDecisionInLocal'))}</p>
+      </div>` : ''}
+    </article>`).join('') : `<p class="soft mt">${esc(translate('chatEmpty'))}</p>`;
+}
+function coachChatEnvironment() {
+    const now = new Date();
+    const day = localDate(now);
+    return { day, endOfDay: now.setHours(24, 0, 0, 0), online: navigator.onLine !== false,
+        visible: document.visibilityState !== 'hidden' };
+}
+function coachChatAssessment() {
+    if (!localCoachModule) return null;
+    const now = new Date();
+    const day = localDate(now);
+    const suggested = coachRecommendation(state, day).plan;
+    const plan = suggested?.date === day ? suggested : null;
+    try {
+        return localCoachModule.evaluateChatAssessment(state, { ...localCoachOptions(now), plan, startBlock: workoutStartBlock(day) });
+    } catch {
+        return null;
+    }
+}
+function updateCoachChatConversation() {
+    if (!coachChatOpen) return;
+    const form = document.getElementById('coach-chat-form');
+    if (!form) return;
+    const snapshot = coachChatSession?.snapshot();
+    const status = snapshot?.status ?? (navigator.onLine === false ? 'offline' : coachChatSession === null ? 'unavailable' : 'starting');
+    const loading = status === 'loading';
+    const blocked = !coachChatSession || loading || status === 'offline';
+    form.querySelector('#coach-chat-send').disabled = blocked;
+    form.querySelector('#coach-chat-cancel').disabled = !loading;
+    document.querySelectorAll('[data-action="coach-chat-quick"]').forEach(button => { button.disabled = blocked; });
+    const feedback = form.querySelector('#coach-chat-status');
+    const latest = snapshot?.turns.at(-1);
+    if (feedback.dataset.status !== status && (status === 'local-review' || (latest && latest.intent !== 'question'
+        && ['needs-consent', 'limited-consent', 'missing-device'].includes(status)))) {
+        const local = document.querySelector('.coach-chat-local');
+        if (local) local.open = true;
+    }
+    feedback.dataset.status = status;
+    const liveStatus = 'chatLiveStatus-' + status;
+    const liveOverrides = ['needs-consent', 'missing-device', 'server-clarify', 'server-stop', 'server-rest',
+        'server-review', 'local-review', 'loading', 'answered', 'timeout', 'invalid', 'error', 'starting', 'unavailable'];
+    feedback.textContent = translate(coachLiveEnabled() && liveOverrides.includes(status) ? liveStatus : 'chatStatus-' + status);
+    feedback.classList.toggle('warning', status.startsWith('server-'));
+    document.getElementById('coach-chat-thread').innerHTML = coachChatThread(snapshot?.turns ?? []);
+    document.getElementById('coach-chat-proposal').hidden = !snapshot?.proposal;
+    document.getElementById('coach-chat-proposal-text').textContent = coachProposalText(snapshot?.proposal);
+}
+function refreshCoachChatLocal() {
+    const result = document.getElementById('coach-chat-local-result');
+    if (!result) return;
+    const now = new Date();
+    const day = localDate(now);
+    const plan = state.active ? null : coachRecommendation(state, day).plan;
+    result.innerHTML = localCoachResult(plan?.date === day ? plan : null, now,
+        !coachWireEnabled() || (coachLiveEnabled() && !workoutStartBlock(day)));
+    scheduleLocalCoachRefresh(now);
+    coachChatSession?.refresh();
+}
+function loadCoachChat() {
+    if (coachPilotEnabled || coachChatSession || coachChatLoading || navigator.onLine === false) return;
+    coachChatLoading = true;
+    coachChatSession = undefined;
+    updateCoachChatConversation();
+    const adapter = coachWireEnabled() ? import('./src/coach/chat-wire.mjs') : import('./src/coach/chat-mock.mjs');
+    void Promise.all([import('./src/coach/chat-session.mjs'), adapter])
+        .then(([{ createChatSession }, module]) => {
+            let signedTransport;
+            if (coachWireEnabled()) {
+                const mode = coachLiveEnabled() ? 'live' : 'mock';
+                createCoachConsent = scopes => module.makeChatConsent(scopes, Date.now(), mode);
+                signedTransport = module.createSignedCoachTransport({ mode, allowLive: () => module.liveCoachAllowed(location, workerUrl), getConsent: () => coachConsent,
+                    getCredential: async () => { await deviceReadyPromise; return deviceCredential; },
+                    getTimezone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+                    getLocalDecision: () => workoutStartBlock(localDate(new Date())) ? { safety: 'stop' } : coachChatAssessment()?.decision });
+            }
+            coachChatSession = createChatSession({ transport: module.syntheticChatTransport, signedTransport,
+                environment: coachChatEnvironment, localAssessment: coachChatAssessment, onChange: updateCoachChatConversation });
+        }).catch(() => { coachChatSession = null; }).finally(() => {
+            coachChatLoading = false;
+            updateCoachChatConversation();
+            updateCoachConsent();
+        });
+}
+function openCoachChat() {
+    if (!coachChatEnabled() || coachChatOpen || tab !== 'today' || previewPlanId) return;
+    coachChatReturn = { y: window.scrollY,
+        panels: Array.from(document.querySelectorAll('details[data-workout-panel][open]'), panel => panel.dataset.workoutPanel) };
+    coachChatOpen = true;
+    render();
+    document.getElementById('coach-chat-title')?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    loadCoachChat();
+}
+function closeCoachChat() {
+    coachChatOpen = false;
+    coachChatSession?.cancel();
+    render();
+    document.querySelectorAll('details[data-workout-panel]').forEach(panel => {
+        panel.open = coachChatReturn.panels.includes(panel.dataset.workoutPanel);
+    });
+    document.getElementById('coach-chat-entry')?.focus({ preventScroll: true });
+    window.scrollTo({ top: coachChatReturn.y, behavior: 'auto' });
+}
+function localCoachCheckInModal() {
+    const option = (value, key) => `<option value="${value}">${esc(translate(key))}</option>`;
+    const scores = values => values.map(value => `<option value="${value}">${fmt(value)}</option>`).join('');
+    return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true" aria-labelledby="local-coach-check-in-title">
+      <div class="row between"><h2 id="local-coach-check-in-title">${esc(translate('coachCheckInTitle'))}</h2>
+        ${btn('close', translate('close'), 'sm ghost')}</div>
+      <p class="soft mt">${esc(translate('coachCheckInScope'))}</p>
+      <form id="local-coach-check-in-form" data-day="${esc(today())}">
+        <div class="field"><label for="local-coach-symptoms">${esc(translate('coachSymptoms'))}</label>
+          <select id="local-coach-symptoms" name="symptoms" required>
+            ${option('', 'coachSelect')}${option('none', 'coachNone')}${option('pain', 'coachPain')}
+            ${option('illness', 'coachIllness')}${option('unclear', 'coachUnsure')}${option('urgent', 'coachUrgent')}
+          </select></div>
+        <div class="split">
+          <div class="field"><label for="local-coach-energy">${esc(translate('coachEnergy'))}</label>
+            <select id="local-coach-energy" name="energy" required>${option('', 'coachSelect')}${scores([1, 2, 3, 4, 5])}</select></div>
+          <div class="field"><label for="local-coach-legs">${esc(translate('coachLegs'))}</label>
+            <select id="local-coach-legs" name="legs">${option('', 'coachOptional')}${scores([0, 1, 2, 3])}</select></div>
+        </div>
+        <details><summary>${esc(translate('coachOptional'))} · ${esc(translate('coachSleep'))}</summary>
+          <div class="field"><label for="local-coach-sleep">${esc(translate('coachSleep'))}</label>
+            <input id="local-coach-sleep" name="sleep" type="number" inputmode="decimal" min="0" max="16" step="0.1"></div>
+          <div class="field"><label for="local-coach-pattern">${esc(translate('coachSleepPattern'))}</label>
+            <select id="local-coach-pattern" name="pattern">${option('', 'coachOptional')}
+              ${option('single_night', 'coachOneNight')}${option('several_nights', 'coachManyNights')}${option('unknown', 'coachUnsure')}
+            </select></div>
+        </details>
+        <button type="submit" class="btn primary block mt">${esc(translate('coachSubmit'))}</button>
+      </form>
+    </section></div>`;
+}
 function coachSessionProposal(plan,insight,budget){
   let kind=plan.kind,minutes=Math.min(plan.duration,budget),reason='';
   if(!plan.locked&&insight.level==='adjust'){
@@ -1179,20 +2125,32 @@ function trainSelection(day = today(), recommendation = coachRecommendation(stat
 function workoutSelectionKey({ day, plan, session }) {
     return JSON.stringify([day, plan?.id ?? null, plan?.kind ?? null, plan?.duration ?? null, session]);
 }
+function workoutStartBlock(day) {
+    // A symptom flagged this local day remains a stop signal after a later symptom-free answer.
+    if (localCoachCheckIn?.day === day) {
+        const symptoms = [localCoachCheckIn.symptoms, localCoachCheckIn.lastSymptom?.value];
+        if (symptoms.includes('urgent')) return 'coachUrgentBeforeStart';
+        if (symptoms.some(value => value && value !== 'none')) return 'coachSymptomBeforeStart';
+    }
+    return getRecovery(state, day)?.pain ? 'painBeforeStart' : '';
+}
+function workoutStartWarning(block) {
+    return block ? `<p id="workout-start-warning" class="warning mt">${esc(translate(block))}</p>` : '';
+}
 function startDisplayedWorkout(expected, choice) {
     if (!choice || workoutSelectionKey(choice) !== expected) {
         render();
-        notify('Harjoitusvalinta muuttui. Tarkista harjoitus ja vahvista aloitus uudelleen.');
+        notify(translate('startChanged'));
         return;
     }
-    if (getRecovery(state, choice.day)?.pain)
-        return alert('Arvioi ensin kipu- tai sairausoire.');
+    const block = workoutStartBlock(choice.day);
+    if (block) return alert(translate(block));
     return start(choice);
 }
 function runningAdviceView(kind) {
     if (!kind.startsWith('run')) return '';
     const advice=__engine.runningProgression(state,kind);
-    return `<section class="card mt"><div class="eyebrow">SEURAAVA ASKEL · JUOKSU</div><p class="soft mt">${esc(advice.reason)}</p>${advice.evidence.length ? `<p class="micro mt">Toteumat: ${advice.evidence.map(fiDate).map(esc).join(' · ')}</p>` : ''}<p class="micro mt">Ehdotus nykyisen historian perusteella. Se ei muuta suunnitelmaa tai tämän harjoituksen kestoa.</p></section>`;
+    return `<section class="card mt"><div class="eyebrow">SEURAAVA ASKEL · JUOKSU</div><p class="soft mt">${esc(advice.reason)}</p>${advice.evidence.length ? `<p class="micro mt">Toteumat: ${advice.evidence.map(day => esc(formatDay(day))).join(' · ')}</p>` : ''}<p class="micro mt">Ehdotus nykyisen historian perusteella. Se ei muuta suunnitelmaa tai tämän harjoituksen kestoa.</p></section>`;
 }
 function sessionDetails(session) {
     return session.sport === 'strength'
@@ -1201,61 +2159,130 @@ function sessionDetails(session) {
 }
 function previewView() {
     const p = state.plan.find(x => x.id === previewPlanId);
-    if (!p) return `<h1>Harjoitusta ei löytynyt</h1><button class="btn" data-action="close-preview">Takaisin</button>`;
+    if (!p) return `<h1>${esc(translate('workoutNotFound'))}</h1><button class="btn" data-action="close-preview">${esc(translate('back'))}</button>`;
     const choice = plannedPreview(p);
     const { session, proposal, isToday } = choice;
-    return `<button class="btn ghost" data-action="close-preview">← Takaisin</button>
-      <div class="eyebrow mt">HARJOITUKSEN ESIKATSELU · ${esc(fiDate(p.date))}</div><h1 class="mt">${esc(session.title)}</h1>
-      <p class="lead">${esc(TEMPLATES[session.kind].focus)}</p>
-      <div class="badge-line">${pill(ACTIVITIES[p.sport])}${pill(session.estimatedMinutes+' min')}${p.locked ? pill('Lukittu') : ''}</div>
+    const block = isToday && workoutStartBlock(choice.day);
+    return `<button class="btn ghost" data-action="close-preview"><span aria-hidden="true">←</span> ${esc(translate('back'))}</button>
+      <div class="eyebrow mt">HARJOITUKSEN ESIKATSELU · ${esc(formatDay(p.date))}</div><h1 class="mt">${esc(session.title)}</h1>
+      ${workoutMeta(session)}
+      <div class="badge-line">${pill(ACTIVITIES[p.sport])}${p.locked ? pill('Lukittu') : ''}</div>
       <section class="card"><h2>Suunnitelma ja perustelu</h2><p class="soft mt">Suunniteltu: ${esc(p.title)} · ${p.duration} min.</p>
       <p class="soft mt">${isToday ? esc(proposal?.reason || session.reason) : 'Suunnitelman tämänhetkinen sisältö. Päivän palautuminen ja siihen mennessä kertyneet suoritukset voivat vielä tarkentaa harjoitusta. Painoehdotukset perustuvat nykyiseen historiaan.'}</p>
       ${p.status !== 'planned' ? '<p class="soft mt">Tämä on suunnitelman esikatselu. Toteutunut harjoitus löytyy historiasta.</p>' : ''}</section>
       <section class="card mt"><h2>Harjoituksen sisältö</h2>${session.sport === 'strength' ? `<p class="soft mt">Alkulämmittely noin ${session.warmupMinutes} min.</p>` : ''}${sessionDetails(session)}</section>
       ${runningAdviceView(p.kind)}
+      ${p.status === 'planned' ? `<section class="card mt"><h2>${esc(translate('calendarTitle'))}</h2>
+      <p class="soft mt" id="calendar-hint">${esc(translate('calendarHint'))}</p>
+      <form id="calendar-export-form" data-id="${esc(p.id)}" aria-describedby="calendar-hint">
+        <div class="field"><label for="calendar-time">${esc(translate('calendarTime'))}</label>
+        <input id="calendar-time" name="startTime" type="time" required></div>
+        <button type="submit" class="btn ghost">${esc(translate('calendarOpen'))}</button>
+        <p id="calendar-status" class="soft" role="status"></p>
+      </form></section>` : ''}
       <p class="soft mt">Esikatselu ei käynnistä harjoitusta eikä muuta tallennettuja tietoja.</p>
-      ${isToday && !state.active ? `<button class="btn primary block mt" data-action="start-plan" data-id="${esc(p.id)}" data-workout="${esc(workoutSelectionKey(choice))}" ${getRecovery(state, choice.day)?.pain ? 'disabled' : ''}>Aloita päivän harjoitus →</button>` : ''}`;
+      ${isToday && !state.active ? `${workoutStartWarning(block)}
+        <button class="btn primary block mt" data-action="start-plan" data-id="${esc(p.id)}" data-workout="${esc(workoutSelectionKey(choice))}"
+          ${block ? 'disabled aria-describedby="workout-start-warning"' : ''}>${esc(translate('startWorkout'))}</button>` : ''}`;
+}
+function workoutMinutes(minutes) {
+    return `${fmt(minutes)} ${translate('minutesShort')}`;
+}
+function workoutMeta(session) {
+    return `<dl class="workout-meta">
+      <div><dt>${esc(translate('workoutDuration'))}</dt><dd>${esc(workoutMinutes(session.estimatedMinutes))}</dd></div>
+      <div><dt>${esc(translate('workoutGoal'))}</dt><dd>${esc(translate('goal-' + session.kind))}</dd></div>
+    </dl>`;
+}
+function workoutPanel(panel, label, content) {
+    return `<details class="workout-panel" data-workout-panel="${panel}">
+      <summary id="${panel}-summary">${esc(translate(label))}</summary>${content}
+    </details>`;
+}
+function workoutTimeChoices(choices, budget, action) {
+    return `<div class="choice-row">${choices.map(minutes => `<button
+      id="${action}-${esc(minutes)}" class="choice${minutes === budget ? ' on' : ''}" data-action="${action}"
+      data-minutes="${esc(minutes)}" aria-pressed="${minutes === budget}">${esc(workoutMinutes(minutes))}</button>`).join('')}</div>`;
+}
+function todayWorkoutCard(day, recommendation) {
+    if (state.active) {
+        return `<section class="card hero mt workout-focus">
+          <p class="eyebrow">${esc(translate('workoutInProgress'))}</p>
+          <h2 class="headline">${esc(state.active.session.title)}</h2>
+          ${btn('tab', translate('continueWorkout'), 'primary block quick-start', 'data-tab="train"')}
+        </section>`;
+    }
+
+    const { plan, coach, balance, warning } = recommendation;
+    const evidence = coach.reasons.length
+        ? `${translate('coachEvidence')} · ${coach.reasons.slice(0, 4).join(' · ')}`
+        : translate(coach.enoughDeviceData ? 'trendsChecked' : 'collectingHistory');
+    const coachDetails = `<p class="soft">${esc(coach.summary)}</p><p class="micro mt">${esc(evidence)}</p>
+      ${warning ? `<p class="soft mt">${esc(warning)}</p>` : ''}
+      <p class="micro mt">${esc(balance.text)} ${esc(translate('approvalForChanges'))}</p>`;
+
+    if (plan?.date !== day) {
+        return `<section class="card hero mt workout-focus">
+          <h2 class="headline">${esc(translate('noWorkoutToday'))}</h2>
+          <p class="soft">${esc(translate(coach.level === 'adjust' ? 'lighterDay' : 'restToday'))}</p>
+          ${plan ? `<p class="soft mt">${esc(translate('nextWorkout'))} · ${esc(formatDay(plan.date))} · ${esc(plan.title)} · ${esc(workoutMinutes(plan.duration))}</p>` : ''}
+          <div class="btn-row workout-actions mt">
+            ${btn('tab', translate('chooseWorkout'), 'primary', 'data-tab="train"')}
+            ${btn('tab', translate('viewSchedule'), 'ghost', 'data-tab="plan"')}
+          </div>
+          ${workoutPanel('today-reasons', 'workoutReasons', coachDetails)}
+        </section>`;
+    }
+
+    const choice = plannedPreview(plan, day, coach);
+    const { session, proposal } = choice;
+    const block = workoutStartBlock(day);
+    const budget = budgetForDay(day) ?? plan.duration;
+    const presets = [...new Set([20, 30, 45, 60, plan.duration].filter(n => Number.isFinite(n) && n >= 20 && n <= 180))].sort((a, b) => a - b);
+    const timeControls = `<p class="soft mb">${esc(translate('workoutAvailable'))} · ${esc(workoutMinutes(budget))}</p>
+      ${workoutTimeChoices(presets, budget, 'coach-budget')}
+      <div class="field"><label for="coach-custom-minutes">${esc(translate('workoutCustomTime'))}</label>
+        <input id="coach-custom-minutes" type="number" inputmode="numeric" min="20" max="180" step="1" value="${esc(budget)}">
+      </div>`;
+    return `<section class="card hero mt workout-focus">
+      <div class="row between"><p class="eyebrow">${esc(translate('todayWorkout'))}</p>
+        ${proposal.modified ? pill(translate('workoutAdjusted'), 'warn') : ''}</div>
+      <h2 class="headline">${esc(session.title)}</h2>
+      ${workoutMeta(session)}
+      ${workoutStartWarning(block)}
+      <div class="btn-row workout-actions mt">
+        <button class="btn primary" data-action="start-plan" data-id="${esc(plan.id)}" data-workout="${esc(workoutSelectionKey(choice))}"
+          ${block ? 'disabled aria-describedby="workout-start-warning"' : ''}>${esc(translate('startWorkout'))}</button>
+        ${btn('preview-plan', translate('viewWorkout'), 'ghost', `data-id="${esc(plan.id)}"`)}
+      </div>
+      ${coach.level === 'check' && !coach.hasCheckIn ? btn('recovery', translate('assessment'), 'ghost mt') : ''}
+      ${workoutPanel('today-time', 'workoutTimeLimit', timeControls)}
+      ${workoutPanel('today-reasons', 'workoutReasons', `
+        <p class="soft mb">${esc(translate('originalWorkout'))} · ${esc(plan.title)} · ${esc(workoutMinutes(plan.duration))}</p>
+        ${proposal.reason || proposal.intensity ? `<p class="soft mb">${esc([proposal.reason, proposal.intensity].filter(Boolean).join(' '))}</p>` : ''}
+        ${coachDetails}`)}
+      ${btn('choose-other', translate('chooseOtherWorkout'), 'ghost mt')}
+    </section>`;
 }
 function todayView() {
     const day = today();
-    const stat = weekStats(state), co=coachRecommendation(state, day), r=getRecovery(state, day), plan=co.plan, advice=recoveryAdvice(state, day);
-    const recent=state.activities.slice().sort((a,b)=>b.startedAt.localeCompare(a.startedAt)).slice(0,4);
-    const summary=activitySummary(state),trend=recoveryContext(state),insight=co.coach;
-    const isToday=!!plan&&plan.date===day;
-    const budget=budgetForDay(day) ?? plan?.duration ?? 45;
-    const choice=isToday?plannedPreview(plan, day, insight):null;
-    const proposal=choice?.proposal;
-    const canStart=isToday&&!insight.pain&&!state.active;
-    const quickChoices=[...new Set([20,30,45,60,plan?.duration].filter(n=>Number.isFinite(n)&&n>=20&&n<=180))].sort((a,b)=>a-b).map(n=>`<button class="choice ${budget===n?'on':''}" data-action="coach-budget" data-minutes="${n}">${n} min</button>`).join('');
-    return `<div class="eyebrow">TRAINING INTELLIGENCE / TODAY · 6.6.0</div><h1 style="margin-top:8px">Hybridi ilman kompromisseja.</h1><p class="lead">Adaptive Coach huomioi palautumisen, harjoittelun ja ajan. Lopullinen päätös on sinulla.</p>
- <section class="card hero mt"><div class="row between"><span class="eyebrow">${isToday?'PÄIVÄN HARJOITUSEHDOTUS':'TÄNÄÄN · EI SUUNNITELTUA HARJOITUSTA'}</span>${isToday?pill(plan.priority==='key'?'KEY SESSION':'ADAPTIVE','green'):pill('PALAUTUMINEN / VAPAA PÄIVÄ')}</div>
- <div class="headline">${isToday?esc(proposal.title):'Palautumista tai vapaavalintainen treeni'}</div>
- <div class="badge-line">${isToday?pill(formatDuration(proposal.minutes))+pill(ACTIVITIES[plan.sport])+(proposal.modified?pill('Mukautettu','warn'):''):''}</div>
- <div class="coach-insight mt ${insight.level==='adjust'?'coach-adjust':insight.level==='hold'?'coach-hold':''}">
-   <div class="row between"><strong>ADAPTIVE COACH</strong>${pill(insight.label,insight.level==='adjust'||insight.level==='hold'?'warn':'green')}</div>
-   <p class="soft mt">${esc(insight.summary)}</p>
-   ${insight.reasons.length?`<p class="micro mt">Perusteet: ${esc(insight.reasons.slice(0,4).join(' · '))}</p>`:`<p class="micro mt">${insight.enoughDeviceData?'Oura-trendit tarkistettu.':'Vertailuhistoriaa kertyy; ei päätelmiä vähäisestä datasta.'}</p>`}
-   ${insight.level==='check'&&!insight.hasCheckIn?`<button class="btn sm ghost mt" data-action="recovery">Tee 10 sekunnin check-in →</button>`:''}
- </div>
- ${isToday?`<p class="soft mt">Alkuperäinen suunnitelma: ${esc(plan.title)} ${formatDuration(plan.duration)}. ${proposal.modified?'Tämän päivän ehdotus: '+esc(proposal.title)+' '+formatDuration(proposal.minutes)+'.':'Ehdotus vastaa suunnitelmaa.'}</p>
-   ${proposal.reason?`<div class="explain mt">${esc(proposal.reason)} ${esc(proposal.intensity)}</div>`:`${proposal.intensity?`<p class="soft mt">${esc(proposal.intensity)}</p>`:''}`}
-   ${co.warning?`<p class="soft mt">${esc(co.warning)}</p>`:''}
-   <div class="section-label mt">KÄYTETTÄVISSÄ · ${budget} MIN</div><div class="choice-row coach-budgets">${quickChoices}</div><div class="field mt"><label for="coach-custom-minutes">Muu kesto (20–180 min)</label><input id="coach-custom-minutes" type="number" inputmode="numeric" min="20" max="180" step="1" value="${budget}"></div>
-   <div class="btn-row mt"><button class="btn ghost" data-action="preview-plan" data-id="${esc(plan.id)}">Näytä sisältö</button><button class="btn primary" ${!canStart?'disabled':''} data-action="start-plan" data-id="${esc(plan.id)}" data-workout="${esc(workoutSelectionKey(choice))}">${proposal.modified?'Aloita mukautettu harjoitus':'Aloita päivän harjoitus'} →</button><button class="btn ghost" data-action="choose-other">Valitse muu harjoitus</button></div>`:
-   `<p class="soft mt">${plan?'Seuraava suunniteltu: '+fiDate(plan.date)+' · '+esc(plan.title)+' · '+formatDuration(plan.duration)+'.':'Tulevia harjoituksia ei vielä ole.'} ${insight.level==='adjust'?'Vire puoltaa kevyttä päivää.':'Levolle ei tarvitse keksiä korvaavaa treeniä.'} Seuraavan päivän ohjelmaa ei aloiteta eikä merkitä tehdyksi automaattisesti.</p>
-   <div class="btn-row mt"><button class="btn primary" data-action="tab" data-tab="train">Valitse tämän päivän harjoitus →</button><button class="btn ghost" data-action="tab" data-tab="plan">Näytä suunnitelma</button></div>`}
- <p class="micro mt">${esc(co.balance.text)} Lajin vaihto ja suurten volyymien muutokset vaativat hyväksyntäsi.</p></section>
+    const stat = weekStats(state), co = coachRecommendation(state, day), r = getRecovery(state, day), advice = recoveryAdvice(state, day);
+    const recent = state.activities.slice().sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 4);
+    const summary = activitySummary(state), trend = recoveryContext(state);
+    return `<h1>${esc(translate('today'))}</h1>
+ ${todayWorkoutCard(day, co)}
+ ${state.active ? '' : localCoachCard(co.plan, day)}
  ${bp('VIIMEISET 7 PÄIVÄÄ')}<div class="kpis"><div class="kpi"><div class="tag">VOIMAHARJOITUKSET</div><div class="value green">${stat.strength}</div><div class="unit">${stat.sets} työsarjaa</div></div><div class="kpi"><div class="tag">JUOKSU</div><div class="value">${fmt(stat.runKm, 1)}</div><div class="unit">km · ${stat.runMinutes} min</div></div><div class="kpi"><div class="tag">MUU KESTÄVYYS</div><div class="value blue">${Math.max(0,summary.minutes.endurance-stat.runMinutes)}</div><div class="unit">min · pyöräily, vaellus, hiihto</div></div></div>
  <div class="title-row"><h2>Palautuminen</h2>${pill(r && r.date === today() ? 'CHECK-IN DONE' : 'NO CHECK-IN', r && r.date === today() ? 'green' : '')}</div>
  <section class="card"><div class="split"><div><label>OMA VIRE</label><div class="kpi value" style="border:0;padding:4px 0;background:transparent;min-height:0">${r && r.date === today() ? r.energy > 0 ? `${r.energy}/5` : "—" : '—'}</div></div><div><label>JALKOJEN TUNTEMUS</label><div class="kpi value" style="border:0;padding:4px 0;background:transparent;min-height:0">${r && r.date === today() ? `${r.legs}/3` : '—'}</div></div></div>
- <div class="divider"></div><p class="soft">${advice.reduce ? 'Oma vire ja kuormitus puoltaa kevennystä.' : 'Yksittäinen mittaus ei päätä harjoittelusta.'} ${esc(trend?.description||'Oura-tietoja arvioidaan vasta riittävän vertailuhistorian jälkeen.')} <span class="source-chip">${esc(autoSyncEnabled?'Automaattinen synkronointi käytössä':'Automaattinen synkronointi pois')}</span></p><div class="btn-row mt">${btn('recovery', 'Päivän check-in', 'primary')}${btn('activity', '+ Satunnainen treeni', 'ghost')}</div></section>
+ <div class="divider"></div><p class="soft">${advice.reduce ? 'Oma vire ja kuormitus puoltaa kevennystä.' : 'Yksittäinen mittaus ei päätä harjoittelusta.'} ${esc(trend?.description||'Oura-tietoja arvioidaan vasta riittävän vertailuhistorian jälkeen.')} <span class="source-chip">${esc(autoSyncEnabled?'Automaattinen synkronointi käytössä':'Automaattinen synkronointi pois')}</span></p><div class="btn-row mt">${btn('recovery', translate('recoveryCheckIn'))}${btn('activity', translate('logActivity'))}</div></section>
  <div class="title-row"><h2>Tulevat harjoitukset</h2><button class="btn sm ghost" data-action="tab" data-tab="plan">Koko suunnitelma →</button></div>
  <section class="card"><div class="events">${state.plan.filter(p => p.status === 'planned' && p.date >= today()).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4).map(planEvent).join('') || '<div class="empty">Ei tulevia harjoituksia. Luo uusi viikko Plan-näkymässä.</div>'}</div></section>
  <div class="title-row"><h2>Viimeisimmät suoritukset</h2><span class="soft">${state.activities.length} yhteensä</span></div><section class="card">${recent.length ? recent.map(activityRow).join('') : '<div class="empty">Ei vielä harjoituksia. Aloita ensimmäinen harjoituksesi.</div>'}</section>
  `;
 }
 function planEvent(p) { return `<div class="event ${['done','adjusted'].includes(p.status) ? 'complete' : ''}"><div class="day"><b>${dayNum(p.date)}</b><small>${dayName(p.date)}</small></div><div><div class="type ${p.sport === 'run' || p.sport === 'cycle' ? 'endurance' : ''}">${sportType(p.sport)} · ${p.priority.toUpperCase()} ${p.locked ? '· LOCKED' : ''}</div><button class="plan-preview" data-action="preview-plan" data-id="${esc(p.id)}" aria-label="Näytä harjoitus: ${esc(p.title)}"><span class="name">${esc(p.title)}</span><span class="preview-link">Näytä harjoitus →</span></button><div class="detail">${p.duration} min · ${p.status === 'done' ? 'Valmis' : p.status === 'adjusted' ? 'Mukautettu: '+(p.actualDuration||'?')+' / '+p.duration+' min · '+(TEMPLATES[p.actualKind]?.title||'Kevennetty') : p.status === 'skipped' ? 'Ohitettu' : p.adjustment ? 'Kevennetty suunnitelma' : 'Suunniteltu'}</div></div><div class="controls"><button class="btn sm ghost" data-action="edit-plan" data-id="${esc(p.id)}" aria-label="Muokkaa ${esc(p.title)}">✎</button><button class="btn sm ${p.locked ? 'primary' : 'ghost'}" data-action="lock-plan" data-id="${esc(p.id)}" aria-label="Lukitse harjoitus">${p.locked ? '◆' : '◇'}</button></div></div>`; }
-function activityRow(a) { return `<div class="history-row"><div><div class="date">${fiDate(a.date)} · ${esc(a.source === 'legacy' ? 'OLD DATA' : a.source.toUpperCase())}</div><b>${esc(displayActivityTitle(a))}</b><p>${a.duration} min${a.distanceKm ? ' · ' + fmt(a.distanceKm, 1) + ' km' : ''}${a.sessionRpe ? ' · sRPE ' + a.sessionRpe : ''}${a.sets.length ? ' · ' + a.sets.length + ' sarjaa' : ''}</p></div>${pill(categoryName(a), '')}</div>`; }
+function activityRow(a) { return `<div class="history-row"><div><div class="date">${formatDay(a.date)} · ${esc(a.source === 'legacy' ? 'OLD DATA' : a.source.toUpperCase())}</div><b>${esc(displayActivityTitle(a))}</b><p>${a.duration} min${a.distanceKm ? ' · ' + fmt(a.distanceKm, 1) + ' km' : ''}${a.sessionRpe ? ' · sRPE ' + a.sessionRpe : ''}${a.sets.length ? ' · ' + a.sets.length + ' sarjaa' : ''}</p></div>${pill(categoryName(a), '')}</div>`; }
 function planView() {
     const upcomingEnd=addDays(planWeek,6);
     if(!state.plan.some(p=>p.date>=planWeek&&p.date<=upcomingEnd)){
@@ -1264,35 +2291,54 @@ function planView() {
     const weekEnd = addDays(planWeek, 6);
     const arr = state.plan.filter(p => p.date >= planWeek && p.date <= weekEnd).sort((a, b) => a.date.localeCompare(b.date));
     const done = arr.filter(p => ['done','adjusted'].includes(p.status)).length;
-    return `<div class="eyebrow">ADAPTIVE PLANNING</div><h1 class="mt">Viikkosuunnitelma</h1><p class="lead">Key Session ensin. Lukitut harjoitukset säilyvät, eikä väliin jääneitä treenejä siirretä automaattisesti kuormittamaan seuraavia päiviä.</p>
- <section class="card mt"><div class="row between"><button class="btn sm ghost" data-action="prev-week">← Edellinen</button><strong>${fiDate(planWeek)} – ${fiDate(weekEnd)}</strong><button class="btn sm ghost" data-action="next-week">Seuraava →</button></div><div class="badge-line">${pill(`${done}/${arr.length} toteutunut`, 'green')}${pill(state.profile.capacity.toUpperCase())}</div><div class="divider"></div><div class="events">${arr.map(p => `<div>${planEvent(p)}<div class="btn-row mt" style="justify-content:flex-end">${p.status === 'planned' ? `${btn('preview-plan', 'Näytä sisältö', 'primary', `data-id="${esc(p.id)}"`)}${btn('start-plan', 'Aloita', 'ghost', `data-id="${esc(p.id)}" ${p.date === today() ? 'data-coach="1"' : ''}`)}${btn('skip-plan', 'Ohita', 'ghost', `data-id="${esc(p.id)}"`)}` : ''}</div></div>`).join('')}</div></section>
+    return `<div class="eyebrow">ADAPTIVE PLANNING</div><h1 class="mt">${esc(translate('planHeading'))}</h1><p class="lead">Key Session ensin. Lukitut harjoitukset säilyvät, eikä väliin jääneitä treenejä siirretä automaattisesti kuormittamaan seuraavia päiviä.</p>
+ <section class="card mt"><div class="row between"><button class="btn sm ghost" data-action="prev-week">← Edellinen</button><strong>${formatDay(planWeek)} – ${formatDay(weekEnd)}</strong><button class="btn sm ghost" data-action="next-week">Seuraava →</button></div><div class="badge-line">${pill(`${done}/${arr.length} toteutunut`, 'green')}${pill(state.profile.capacity.toUpperCase())}</div><div class="divider"></div><div class="events">${arr.map(p => `<div>${planEvent(p)}<div class="btn-row mt" style="justify-content:flex-end">${p.status === 'planned' ? `${btn('preview-plan', translate('viewWorkout'), 'primary', `data-id="${esc(p.id)}"`)}${btn('start-plan', 'Aloita', 'ghost', `data-id="${esc(p.id)}" ${p.date === today() ? 'data-coach="1"' : ''}`)}${btn('skip-plan', 'Ohita', 'ghost', `data-id="${esc(p.id)}"`)}` : ''}</div></div>`).join('')}</div></section>
  <div class="title-row"><h2>Viikon kapasiteetti</h2>${pill('SUSTAINABLE')}</div><section class="card"><p class="soft">Ohjelma voi painottua 4, 5 tai 6–7 harjoitukseen. Harjoitusmäärän merkittävä lisäys vaatii hyväksyntäsi.</p><div class="choice-row mt">${[['minimum', 'Minimum · 4'], ['balanced', 'Balanced · 5'], ['performance', 'Performance · 6–7']].map(([k, l]) => `<button class="choice ${state.profile.capacity === k ? 'on' : ''}" data-action="capacity" data-value="${k}">${l}</button>`).join('')}</div><p class="micro mt">Kapasiteetin valinta koskee uutta viikkosuunnitelmaa. Ohjelma ei kasva automaattisesti vain siksi, että aikaa olisi enemmän.</p><div class="btn-row mt">${btn('rebuild-plan', 'Luo viikko uudelleen', 'primary')}${btn('activity', 'Kirjaa muu liikunta')}</div></section>
- <div class="title-row"><h2>Ohjelman muutokset</h2></div><section class="card">${state.changes.slice(0, 10).map(c => `<div class="history-row"><div><div class="date">${new Date(c.date).toLocaleDateString('fi-FI')} · ${c.type.toUpperCase()}</div><b>${esc(c.message)}</b><p>${esc(c.reason)}</p></div></div>`).join('') || '<div class="empty">Muutoksia ei ole vielä tehty.</div>'}</section>`;
+ <div class="title-row"><h2>Ohjelman muutokset</h2></div><section class="card">${state.changes.slice(0, 10).map(c => `<div class="history-row"><div><div class="date">${formatDate(c.date)} · ${c.type.toUpperCase()}</div><b>${esc(c.message)}</b><p>${esc(c.reason)}</p></div></div>`).join('') || '<div class="empty">Muutoksia ei ole vielä tehty.</div>'}</section>`;
 }
-function kindsBySport() { return [['VOIMA / SALI', ['gym-full-a', 'gym-full-b', 'gym-upper', 'gym-lower', 'gym-push', 'gym-pull']], ['KOTONA / KAHVAKUULA', ['home-full', 'home-upper', 'home-lower']], ['RUNNING', ['run-easy', 'run-quality', 'run-long']], ['CYCLING', ['cycle-easy', 'cycle-quality', 'cycle-long']]]; }
+function kindsBySport() {
+    return [
+        ['gymStrength', ['gym-full-a', 'gym-full-b', 'gym-upper', 'gym-lower', 'gym-push', 'gym-pull']],
+        ['homeStrength', ['home-full', 'home-upper', 'home-lower']],
+        ['running', ['run-easy', 'run-quality', 'run-long']],
+        ['cycling', ['cycle-easy', 'cycle-quality', 'cycle-long']]
+    ];
+}
 function trainView() {
     if (state.active) return activeView();
-    const day = today(), co = coachRecommendation(state, day), planned = co.plan;
-    const choice=trainSelection(day, co), preview=choice.session, t=TEMPLATES[choice.kind];
-    const pain=!!getRecovery(state, day)?.pain;
-    const details=sessionDetails(preview);
-    const types=kindsBySport().map(([name,ids])=>`<div class="section-label">${esc(name)}</div><div class="choice-row">${ids.map(k=>`<button class="choice ${choice.kind===k?'on':''}" data-action="choose-kind" data-kind="${k}">${esc(TEMPLATES[k].title)}</button>`).join('')}</div>`).join('');
-    return `<div class="eyebrow">HARJOITTELU</div><h1 class="mt">Treeni</h1><p class="lead">Aloita nopeasti. Muuta aikaa tai lajia vain tarvittaessa.</p>
-      <section class="card train-quick mt">
-        <div class="row between"><span class="eyebrow">${choice.plan ? 'PÄIVÄN HARJOITUS' : 'OMA HARJOITUSVALINTA'}</span>${pill(`${preview.estimatedMinutes} min`,preview.reduced?'warn':'green')}</div>
-        <h2 class="quick-title">${esc(preview.title)}</h2>
-        <p class="soft">${esc(t.focus)}</p>
-        <div class="section-label">AIKAA KÄYTETTÄVISSÄ</div><div class="choice-row">${minutesInput(choice.plan ? (budgetForDay(day) ?? choice.plan.duration) : selectedMinutes)}</div>
-        ${pain?'<div class="warning mt">Kipu- tai sairausoire on kirjattu. Arvioi harjoittelu ennen aloittamista.</div>':''}
-        <button class="btn primary block quick-start" data-action="start-selected" data-workout="${esc(workoutSelectionKey(choice))}" ${pain?'disabled':''}>Aloita ${esc(preview.title)} →</button>
-        <p class="soft mt">${esc(preview.reason)}</p>
+    const day = today();
+    const recommendation = coachRecommendation(state, day);
+    const choice = trainSelection(day, recommendation);
+    const { session } = choice;
+    const planned = recommendation.plan;
+    const block = workoutStartBlock(day);
+    const budget = choice.plan ? budgetForDay(day) ?? choice.plan.duration : selectedMinutes;
+    const presets = [...new Set([20, 30, 45, 60, 75, 90, budget])].sort((a, b) => a - b);
+    const types = kindsBySport().map(([label, ids]) => `<div class="section-label">${esc(translate(label))}</div>
+      <div class="choice-row">${ids.map(kind => `<button class="choice${choice.kind === kind ? ' on' : ''}"
+        data-action="choose-kind" data-kind="${kind}">${esc(TEMPLATES[kind].title)}</button>`).join('')}</div>`).join('');
+    return `<h1>${esc(translate('train'))}</h1>
+      <section class="card train-quick mt workout-focus">
+        <p class="eyebrow">${esc(translate(choice.plan ? 'todayWorkout' : 'ownWorkout'))}</p>
+        <h2 class="quick-title">${esc(session.title)}</h2>
+        ${workoutMeta(session)}
+        ${workoutStartWarning(block)}
+        <button class="btn primary block quick-start" data-action="start-selected" data-workout="${esc(workoutSelectionKey(choice))}"
+          ${block ? 'disabled aria-describedby="workout-start-warning"' : ''}>${esc(translate('startWorkout'))}</button>
+        ${workoutPanel('train-content', 'viewWorkout', sessionDetails(session))}
+        ${workoutPanel('train-time', 'workoutTimeLimit', `
+          <p class="soft mb">${esc(translate('workoutAvailable'))} · ${esc(workoutMinutes(budget))}</p>
+          ${workoutTimeChoices(presets, budget, 'minutes')}`)}
+        ${workoutPanel('train-reasons', 'workoutReasons', `<p class="soft">${esc(session.reason)}</p>${runningAdviceView(choice.kind)}`)}
       </section>
-      ${planned && !choice.plan ? `<section class="card mt"><div class="row between"><strong>Seuraava suunnitelmassa</strong>${pill(fiDate(planned.date))}</div><p class="soft mt">${esc(planned.title)} · ${planned.duration} min</p><button class="btn ghost block mt" data-action="preview-plan" data-id="${esc(planned.id)}">Näytä suunniteltu harjoitus →</button></section>`:''}
-      <button class="btn ghost block mt library-toggle" data-action="library-toggle" aria-expanded="${workoutLibraryOpen}">${workoutLibraryOpen?'Piilota harjoituskirjasto −':'Vaihda lajia tai harjoitusta +'} </button>
-      ${workoutLibraryOpen?`<section class="card mt"><div class="section-label">HARJOITUSKIRJASTO</div>${types}</section>`:''}
-      ${runningAdviceView(choice.kind)}
-      <details open class="card mt train-details"><summary>Harjoituksen sisältö · ${preview.sport==='strength'?preview.exercises.reduce((s,e)=>s+e.sets,0)+' työsarjaa':preview.segments.length+' osiota'}</summary><div class="mt">${details}</div></details>
-      <button class="btn ghost block mt" data-action="activity">Kirjaa satunnainen liikunta</button>`;
+      <button class="btn ghost block mt library-toggle" data-action="library-toggle" aria-expanded="${workoutLibraryOpen}">
+        ${esc(translate(workoutLibraryOpen ? 'hideWorkoutLibrary' : 'showWorkoutLibrary'))}
+      </button>
+      ${workoutLibraryOpen ? `<section class="card mt"><h2>${esc(translate('workoutLibrary'))}</h2>${types}</section>` : ''}
+      ${planned && !choice.plan ? `<section class="card mt"><div class="row between"><strong>${esc(translate('nextWorkout'))}</strong>${pill(formatDay(planned.date))}</div>
+        <p class="soft mt">${esc(planned.title)} · ${esc(workoutMinutes(planned.duration))}</p>
+        ${btn('preview-plan', translate('viewWorkout'), 'ghost block mt', `data-id="${esc(planned.id)}"`)}</section>` : ''}
+      ${btn('activity', translate('logActivity'), 'ghost block mt')}`;
 }
 function swapCandidates(current) {
     return EXERCISES.filter(x=>x.id!==current.id && x.venue===current.venue)
@@ -1345,10 +2391,11 @@ function activeView(){
     ${d.sets.filter(x=>x.exerciseId===e.id).map(set=>`<div class="set ${set.done?'completed-set':''}" data-setrow="${esc(set.id)}"><span>${set.set}</span><input inputmode="decimal" type="text" inputmode="decimal" pattern="[0-9]+([,.][0-9]{1,2})?" value="${String(set.weight).replace(".",",")}" data-set="${esc(set.id)}" data-field="weight" aria-label="Paino sarjalle ${set.set}"><input inputmode="numeric" type="number" min="1" max="50" value="${set.reps}" data-set="${esc(set.id)}" data-field="reps" aria-label="Toistot sarjalle ${set.set}"><input inputmode="numeric" type="number" min="0" max="6" value="${set.rir}" data-set="${esc(set.id)}" data-field="rir" aria-label="RIR sarjalle ${set.set}"><button class="btn sm ${set.done?'checked':'done'}" data-action="set-done" data-id="${esc(set.id)}" aria-pressed="${set.done}" aria-label="${set.done?'Poista valmius sarjalta':'Merkitse sarja valmiiksi'} ${set.set}">${set.done?'✓':'○'}</button></div>`).join('')}
     <p class="micro mt">Syötä työpaino ensimmäisellä käyttökerralla. Jatkossa edelliset toteutuneet painot ja toistot ehdotetaan.</p></div>`:
     `<section class="card mt"><div class="events">${s.segments.map((x,i)=>`<div class="event"><div class="day"><b>${i+1}</b><small>OSIO</small></div><div><div class="name">${esc(x.title)}</div><div class="detail">${esc(x.effort)}</div></div><strong>${x.minutes} min</strong></div>`).join('')}</div></section>`;
-    return `<div class="eyebrow">ACTIVE TRAINING / 6.6.0</div><h1 class="active-head">${esc(s.title)}</h1>
-     <div class="time-strip"><div><span>AIKA</span><br><b id="elapsed">00:00</b></div><div><span>SARJAT</span><br><b>${done}/${d.sets.length}</b></div><div><span>LEPO</span><br><b id="rest">—</b></div><button class="btn sm ghost" data-action="rest-skip">Ohita</button></div>
-     ${workoutParts}
-     <div class="btn-row mt"><button class="btn primary" data-action="finish-modal">Lopeta ja kirjaa →</button><button class="btn danger" data-action="discard">Hylkää harjoitus</button></div>`;
+    return `<p class="eyebrow">${esc(translate('workoutInProgress'))}</p><h1 class="active-head">${esc(s.title)}</h1>
+     ${btn('resume-active', translate('continueWorkout'), 'primary block')}
+     <div class="time-strip mt"><div><span>AIKA</span><br><b id="elapsed">00:00</b></div><div><span>SARJAT</span><br><b>${done}/${d.sets.length}</b></div><div><span>LEPO</span><br><b id="rest">—</b></div><button class="btn sm ghost" data-action="rest-skip">Ohita</button></div>
+     <section id="workout-log" tabindex="-1" aria-label="${esc(translate('viewWorkout'))}">${workoutParts}</section>
+     <div class="btn-row mt">${btn('finish-modal', translate('finishWorkout'))}${btn('discard', translate('discardWorkout'), 'danger')}</div>`;
 }
 function svgSpark(points, tone = '#31946e') { if (points.length < 2)
     return '<div class="empty">Vertailukelpoisia havaintoja ei vielä ole.</div>'; const min = Math.min(...points), max = Math.max(...points), rg = max - min || 1; const coords = points.map((y, i) => `${12 + (i / (points.length - 1)) * 316},${90 - ((y - min) / rg) * 65}`).join(' '); return `<svg width="100%" height="110" viewBox="0 0 340 110" role="img" aria-label="Kehityskäyrä"><line x1="10" x2="330" y1="94" y2="94" stroke="#343e41"/><line x1="10" x2="330" y1="53" y2="53" stroke="#343e41" stroke-dasharray="4 5"/><polyline points="${coords}" fill="none" stroke="${tone}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>${points.map((y, i) => `<circle cx="${12 + i / (points.length - 1) * 316}" cy="${90 - (y - min) / rg * 65}" r="3.5" fill="${tone}"/>`).join('')}</svg>`; }
@@ -1362,14 +2409,14 @@ function trendCard(state,key,label,unit,precision=0,tone='#65a7c3'){
   const avg=values.reduce((a,b)=>a+b,0)/n;
   const dots=coords.map(([x,y])=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5" fill="${tone}"/>`).join('');
   const svg=`<svg viewBox="0 0 330 108" role="img" aria-label="${esc(label)}, ${n} mittausta"><path d="M16 86H314" stroke="#354349" stroke-dasharray="3 5" fill="none"/><path d="${line}" stroke="${tone}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>${dots}</svg>`;
-  return `<div class="trend-card"><div class="trend-head"><b>${esc(label)}</b><span class="source-chip">Oura</span></div><div class="row between mt"><strong style="font-size:22px;font-variant-numeric:tabular-nums">${fmt(latest,precision)} <small>${esc(unit)}</small></strong><span class="trend-meta">Keskiarvo ${fmt(avg,precision)}</span></div>${svg}<p class="trend-meta">${n} havaintoa / 21 päivää · ${fiDate(points[0].day)} – ${fiDate(points[n-1].day)}</p></div>`;
+  return `<div class="trend-card"><div class="trend-head"><b>${esc(label)}</b><span class="source-chip">Oura</span></div><div class="row between mt"><strong style="font-size:22px;font-variant-numeric:tabular-nums">${fmt(latest,precision)} <small>${esc(unit)}</small></strong><span class="trend-meta">Keskiarvo ${fmt(avg,precision)}</span></div>${svg}<p class="trend-meta">${n} havaintoa / 21 päivää · ${formatDay(points[0].day)} – ${formatDay(points[n-1].day)}</p></div>`;
 }
 function analyzeView() {
     const s7 = weekStats(state), rec = [...state.recovery].sort((a, b) => a.date.localeCompare(b.date)).slice(-21), summary=activitySummary(state);
     const ex = EXERCISES.find(x => x.id === chartExercise) || EXERCISES[0], hist = exerciseHistory(state, chartExercise).slice(-12);
     const plot = hist.map(h => ex.venue === 'home' ? h.reps : h.kg * (1 + h.reps / 30));
     const targets = { Rinta: 8, Selkä: 10, Etureidet: 8, Takareidet: 6, Olkapäät: 6, Pohkeet: 4, Hauis: 3, Ojentaja: 3 };
-    return `<div class="eyebrow">PERFORMANCE ANALYTICS</div><h1 class="mt">Analyze</h1><p class="lead">Mitatut tulokset erotetaan arvioista. Yksi heikko harjoitus tai Oura-lukema ei ole trendi.</p>
+    return `<div class="eyebrow">PERFORMANCE ANALYTICS</div><h1 class="mt">${esc(translate('analyze'))}</h1><p class="lead">Mitatut tulokset erotetaan arvioista. Yksi heikko harjoitus tai Oura-lukema ei ole trendi.</p>
  ${bp('MOVING 7 DAYS')}<div class="metrics-five">
  <div class="kpi"><div class="tag">VOIMASARJAT</div><div class="value green">${s7.sets}</div><div class="unit">kirjattu · ${summary.counts.strength} voimasuoritusta</div></div>
  <div class="kpi"><div class="tag">JUOKSU</div><div class="value">${fmt(s7.runKm,1)}</div><div class="unit">km</div></div>
@@ -1382,13 +2429,26 @@ function analyzeView() {
  <div class="title-row"><h2>Oura Recovery Analytics</h2>${pill(`${rec.length} mittauspäivää`)}</div>
  <div class="trend-grid">${trendCard(state,'hrv','Yön HRV','ms',0,'#83c9a3')}${trendCard(state,'restHr','Leposyke','bpm',0,'#b6bdd7')}${trendCard(state,'sleepHours','Uni','h',1,'#90b6d9')}${trendCard(state,'readiness','Readiness','/100',0,'#a2c79b')}</div>
  <p class="soft mt">Mittaukset ovat kuvailevia. Niiden yksittäiset muutokset eivät ole diagnooseja eivätkä itsenäisesti muuta harjoitussuunnitelmaa. Oma Smart Check-in täydentää tulkintaa.</p>
- <div class="title-row"><h2>Activity history</h2></div><section class="card">${state.activities.slice().sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 25).map(a => `<details class="history-row"><summary><b>${esc(displayActivityTitle(a))}</b> · ${fiDate(a.date)} · ${a.duration} min <span class="source-chip">${esc(sourceName(a))}</span></summary><p>${esc(categoryName(a))} · ${a.distanceKm ? fmt(a.distanceKm, 2) + ' km · ' : ''}${a.avgHr?'Syke '+a.avgHr+' bpm · ':''}${a.garminDuration?'Garmin '+a.garminDuration+' min · ':''}${a.garminCalories?'Garmin '+a.garminCalories+' kcal · ':''}sRPE ${a.sessionRpe || 'ei tietoa'} · ${a.sets.length} sarjaa</p>${a.sets.slice(0, 24).map(x => `<p>${esc(x.name)} ${x.weight} kg × ${x.reps} · RIR ${x.rir}</p>`).join('')}${(!a.sessionRpe&&(activityCategory(a)!=='daily'||a.duration>=60)) ? `<button class="btn sm primary mt" data-action="feedback-activity" data-id="${esc(a.id)}">Smart Check-in</button>` : ''}<button class="btn sm danger mt" data-action="delete-activity" data-id="${esc(a.id)}">Poista merkintä</button></details>`).join('') || '<div class="empty">Ei vielä kirjattuja harjoituksia.</div>'}</section>`;
+ <div class="title-row"><h2>Activity history</h2></div><section class="card">${state.activities.slice().sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 25).map(a => `<details class="history-row"><summary><b>${esc(displayActivityTitle(a))}</b> · ${formatDay(a.date)} · ${a.duration} min <span class="source-chip">${esc(sourceName(a))}</span></summary><p>${esc(categoryName(a))} · ${a.distanceKm ? fmt(a.distanceKm, 2) + ' km · ' : ''}${a.avgHr?'Syke '+a.avgHr+' bpm · ':''}${a.garminDuration?'Garmin '+a.garminDuration+' min · ':''}${a.garminCalories?'Garmin '+a.garminCalories+' kcal · ':''}sRPE ${a.sessionRpe || 'ei tietoa'} · ${a.sets.length} sarjaa</p>${a.sets.slice(0, 24).map(x => `<p>${esc(x.name)} ${x.weight} kg × ${x.reps} · RIR ${x.rir}</p>`).join('')}${(!a.sessionRpe&&(activityCategory(a)!=='daily'||a.duration>=60)) ? `<button class="btn sm primary mt" data-action="feedback-activity" data-id="${esc(a.id)}">Smart Check-in</button>` : ''}<button class="btn sm danger mt" data-action="delete-activity" data-id="${esc(a.id)}">Poista merkintä</button></details>`).join('') || '<div class="empty">Ei vielä kirjattuja harjoituksia.</div>'}</section>`;
 }
 function settingsView() {
     const p = state.profile;
-    return `<div class="eyebrow">PERFORMANCE SYSTEM / SETTINGS</div><h1 class="mt">Settings</h1><p class="lead">Oma valmennusprofiili, harjoitusvälineet, tietoturva ja varmuuskopiot.</p>
+    return `<div class="eyebrow">PERFORMANCE SYSTEM / SETTINGS</div><h1 class="mt">${esc(translate('settings'))}</h1><p class="lead">Oma valmennusprofiili, harjoitusvälineet, tietoturva ja varmuuskopiot.</p>
+ <section class="card mt">
+   <div class="field"><label for="app-language">${esc(translate('language'))}</label>
+     <select id="app-language">
+       <option value="fi" lang="fi" ${localization.language === 'fi' ? 'selected' : ''}>Suomi</option>
+       <option value="en" lang="en" ${localization.language === 'en' ? 'selected' : ''}>English</option>
+     </select>
+   </div>
+   <div class="field"><label for="app-theme">${esc(translate('theme'))}</label>
+     <select id="app-theme">${Object.keys(themeColors).map(key => `<option value="${key}" ${key === activeTheme ? 'selected' : ''}>${esc(translate('theme-' + key))}</option>`).join('')}</select>
+   </div>
+   <p class="soft" id="theme-status" role="status">${themeSaveFailed ? esc(translate('themeStorageError')) : ''}</p>
+   ${localization.storageError ? `<p class="save-warning" role="alert">${esc(translate(localization.storageError))}</p>` : ''}
+ </section>
  <section class="card mt"><h2>Training profile</h2><div class="split mt"><div class="field"><label for="goalWeight">Painotavoite · kg</label><input id="goalWeight" data-setting="goalWeight" type="number" min="35" max="250" step="0.5" value="${p.goalWeight}"></div><div class="field"><label for="kettlebellKg">Kahvakuula · kg</label><input id="kettlebellKg" data-setting="kettlebellKg" type="number" min="2" max="60" step="2" value="${p.kettlebellKg}"></div></div><div class="field"><label>Voimaharjoittelun jako</label><div class="choice-row">${[['full', 'Full Body'], ['ul', 'Upper / Lower'], ['ppl', 'Push / Pull / Legs']].map(([v, l]) => `<button class="choice ${p.split === v ? 'on' : ''}" data-action="split" data-value="${v}">${l}</button>`).join('')}</div></div><div class="split"><div class="field"><label for="maxMinutes">Normaalin treenin aika</label><select id="maxMinutes" data-setting="maxMinutes">${[30, 45, 60, 75, 90].map(n => `<option ${p.maxMinutes === n ? 'selected' : ''} value="${n}">${n} min</option>`).join('')}</select></div><div class="field"><label for="capacitySelect">Viikon kapasiteetti</label><select id="capacitySelect" data-setting="capacity">${[['minimum', 'Minimum'], ['balanced', 'Balanced'], ['performance', 'Performance']].map(([v, l]) => `<option ${p.capacity === v ? 'selected' : ''} value="${v}">${l}</option>`).join('')}</select></div></div><p class="soft">Asetukset eivät pakota lisäämään viikkovolyymia. Päivän aika ja harjoituspaikka voidaan aina vaihtaa Train-näkymässä.</p></section>
- <div class="title-row"><h2>Adaptive Autopilot</h2></div><section class="card"><div class="row between"><div><strong>Automaattiset pienet mukautukset</strong><p class="soft">Kuormituksen tai väsymyksen mukaiset kevennykset saman lajin sisällä</p></div><input type="checkbox" data-setting="autopilot" ${p.autopilot ? 'checked' : ''} aria-label="Adaptive Autopilot käytössä"></div><div class="divider"></div><p class="soft">Lajin vaihto vaatii aina hyväksynnän. Lukitut harjoitukset eivät muutu automaattisesti. Suuret volyymimuutokset eivät ole automaattisia.</p></section>
+ <div class="title-row"><h2>Adaptive Autopilot</h2></div><section class="card"><div class="row between check-row"><div><strong id="auto-adjustments-label">${esc(translate('autoAdjustments'))}</strong><p class="soft">Kuormituksen tai väsymyksen mukaiset kevennykset saman lajin sisällä</p></div><label class="check-control"><input type="checkbox" data-setting="autopilot" ${p.autopilot ? 'checked' : ''} aria-labelledby="auto-adjustments-label"></label></div><div class="divider"></div><p class="soft">Lajin vaihto vaatii aina hyväksynnän. Lukitut harjoitukset eivät muutu automaattisesti. Suuret volyymimuutokset eivät ole automaattisia.</p></section>
  <div class="title-row"><h2>Data connections</h2></div><section class="card">
   <div class="row between"><strong>Garmin Connect</strong>${pill(remoteStatus?.garminConfigured?'VALMIS SYNKRONOINTIIN':'EI YHDISTETTY',remoteStatus?.garminConfigured?'green':'warn')}</div>
   <p class="soft mt">Garmin Personal API -avain on vain Cloudflare Worker Secret -tallennuksessa. Garminin harjoitukset tuodaan tästä turvallisen välipalvelun kautta.</p>
@@ -1399,40 +2459,69 @@ function settingsView() {
   <div class="field"><label for="worker-admin">Worker Access Token (väh. 32 merkkiä, vain tämän selainistunnon muistiin)</label><input type="password" id="worker-admin" placeholder="Syötä Workerissä määritelty ADMIN_TOKEN" autocomplete="off"><p class="micro mt">${workerAdmin ? '✓ ADMIN_TOKEN on käytettävissä vain tässä istunnossa.' : (deviceCredential ? '✓ Tämä laite on paritettu, ADMIN_TOKENia ei tarvita normaaliin synkronointiin.' : 'ADMIN_TOKEN puuttuu. Parita laite kertaluontoista kirjautumista varten.')}</p></div>
   <div class="btn-row mt">${btn('remote-save','Tallenna osoite ja tunniste','primary')}${btn('remote-test','Testaa yhteys')}${btn('remote-sync','Synkronoi nyt')}</div>
   <div class="btn-row mt">${btn('remote-oura','Yhdistä Oura OAuth')}${remoteStatus?.ouraConnected?btn('remote-disconnect','Katkaise Oura-yhteys','danger'):''}</div>
-  <div class="divider"></div><div class="row between"><div><strong>Automaattinen synkronointi</strong><p class="soft">Sovelluksen avautuessa ja noin 30 minuutin välein, kun sovellus on avoinna. Pilven taustahaku määritetään erikseen Cloudflaressa.</p></div><input type="checkbox" id="auto-sync" data-auto-sync ${autoSyncEnabled?'checked':''} aria-label="Automaattinen synkronointi"></div>
-  <p class="micro mt">${deviceCredential?'✓ Laite on paritettu suojatulla, laitekohtaisella avaimella.':'Automaattista sisäänkirjautumista varten parita tämä laite kerran ADMIN_TOKENin avulla.'} ${lastSyncAt?'Viimeisin palvelimen datapaketti '+esc(new Date(lastSyncAt).toLocaleString('fi-FI'))+'.':''}</p>
+  <div class="divider"></div><div class="row between check-row"><div><strong id="auto-sync-label">${esc(translate('autoSync'))}</strong><p class="soft">Sovelluksen avautuessa ja noin 30 minuutin välein, kun sovellus on avoinna. Pilven taustahaku määritetään erikseen Cloudflaressa.</p></div><label class="check-control"><input type="checkbox" id="auto-sync" data-auto-sync ${autoSyncEnabled?'checked':''} aria-labelledby="auto-sync-label"></label></div>
+  <p class="micro mt">${deviceCredential?'✓ Laite on paritettu suojatulla, laitekohtaisella avaimella.':'Automaattista sisäänkirjautumista varten parita tämä laite kerran ADMIN_TOKENin avulla.'} ${lastSyncAt?'Viimeisin palvelimen datapaketti '+esc(formatDateTime(lastSyncAt))+'.':''}</p>
   <div class="btn-row mt">${deviceCredential?btn('remote-unpair','Poista laitteen paritus'):btn('remote-pair','Parita tämä laite automaattiseen synkronointiin','primary')}</div>
   <p class="soft mt" id="sync-message">${esc(syncMessage)}</p>
   <p class="micro mt">Garmin-avaimet, Oura Client Secret ja OAuth-tokenit pysyvät Cloudflaressa. ADMIN_TOKEN on vain istuntomuistissa; laitteen paritus tallentaa selaimen IndexedDB:hen ei-vietävän allekirjoitusavaimen. Harjoituskirjaukset pysyvät paikallisessa selaimessa eivätkä synkronoidu laitteiden välillä.</p>
 </section>
  <div class="title-row"><h2>Backup & data portability</h2></div><section class="card"><p class="soft">Tiedot säilyvät tällä laitteella selaimen tallennustilassa. Ne eivät synkronoidu iPhonen, iPadin ja Macin välillä. Vie varmuuskopio ennen sovelluksen uudelleenasennusta tai Pages-sivun muutosta. Garmin/Oura-tuonti hyväksyy vain rajapintojen JSON-tietoja, ei FIT-tiedostoja.</p><div class="btn-row mt">${btn('export', 'Vie JSON', 'primary')}${btn('export-csv', 'Vie CSV')}${btn('import', 'Tuo JSON')}${btn('import-garmin', 'Tuo Garmin JSON')}${btn('import-oura', 'Tuo Oura JSON')}</div><input type="file" id="backup-file" accept=".json,application/json" hidden><input type="file" id="garmin-file" accept=".json,application/json" hidden><input type="file" id="oura-file" accept=".json,application/json" hidden><div class="divider"></div><div class="status">Uusi aloitus: vanhaa harjoitushistoriaa ei tuoda automaattisesti. Voit viedä uuden harjoitushistorian JSON-muodossa.</div><div class="btn-row mt">${btn('export', 'Vie uusi varmuuskopio')}${btn('reset', 'Nollaa paikalliset tiedot', 'danger')}</div></section>
- <p class="micro mt"><strong>Stride</strong> · by Oivallus · 6.6.0 · Offline-first PWA. Harjoitustiedot säilyvät tällä laitteella; Garmin- ja Oura-tiedot haetaan yhdistetyistä palveluista.</p>`;
+ <p class="micro mt"><strong>Stride</strong> · by Oivallus · 7.0.0 · Offline-first PWA. Harjoitustiedot säilyvät tällä laitteella; Garmin- ja Oura-tiedot haetaan yhdistetyistä palveluista.</p>`;
 }
 function modalView() {
+    if (activeModal === 'local-coach-check-in') return localCoachCheckInModal();
     if (!activeModal)
         return '';
     if (activeModal === 'activity')
-        return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true" aria-label="Kirjaa aktiviteetti"><div class="row between"><h2>Kirjaa aktiviteetti</h2><button class="btn sm ghost" data-action="close">Sulje ✕</button></div><p class="soft mt">Smart Check-in: kesto, koettu rasitus ja tarvittaessa jalkojen kuormitus.</p><form id="activity-form"><div class="split mt"><div class="field"><label>Laji</label><select name="sport">${Object.entries(ACTIVITIES).filter(([k]) => k !== 'strength').map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div><div class="field"><label>Päivä</label><input name="date" type="date" required value="${today()}"></div></div><div class="split"><div class="field"><label>Kesto · min</label><input name="duration" type="number" min="1" max="2000" required value="60"></div><div class="field"><label>Matka · km (valinnainen)</label><input name="distance" inputmode="decimal" type="number" min="0" step="0.1" value="0"></div></div><div class="split"><div class="field"><label>Nousumetrit</label><input name="ascent" inputmode="numeric" type="number" min="0" value="0"></div><div class="field"><label>Keskisyke (valinnainen)</label><input name="hr" inputmode="numeric" type="number" min="0" max="220" value="0"></div></div><div class="split"><div class="field"><label>Session RPE · 1–10</label><select name="rpe">${Array.from({ length: 10 }, (_, i) => i + 1).map(n => `<option value="${n}" ${n === 6 ? 'selected' : ''}>${n}/10</option>`).join('')}</select></div><div class="field"><label>Jalkojen kuormitus · 0–3</label><select name="legs"><option value="0">0 · Ei</option><option value="1" selected>1 · Kevyt</option><option value="2">2 · Kohtalainen</option><option value="3">3 · Voimakas</option></select></div></div><div class="field"><label>Huomio (valinnainen)</label><textarea name="notes" maxlength="500" placeholder="Esim. mäkinen polku, nopeat suunnanmuutokset..."></textarea></div><button type="submit" class="btn primary block">Tallenna aktiviteetti</button></form></section></div>`;
+        return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true" aria-label="Kirjaa aktiviteetti"><div class="row between"><h2>Kirjaa aktiviteetti</h2><button class="btn sm ghost" data-action="close">${esc(translate('close'))} <span aria-hidden="true">✕</span></button></div><p class="soft mt">Smart Check-in: kesto, koettu rasitus ja tarvittaessa jalkojen kuormitus.</p><form id="activity-form"><div class="split mt"><div class="field"><label>Laji</label><select name="sport">${Object.entries(ACTIVITIES).filter(([k]) => k !== 'strength').map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div><div class="field"><label>Päivä</label><input name="date" type="date" required value="${today()}"></div></div><div class="split"><div class="field"><label>Kesto · min</label><input name="duration" type="number" min="1" max="2000" required value="60"></div><div class="field"><label>Matka · km (valinnainen)</label><input name="distance" inputmode="decimal" type="number" min="0" step="0.1" value="0"></div></div><div class="split"><div class="field"><label>Nousumetrit</label><input name="ascent" inputmode="numeric" type="number" min="0" value="0"></div><div class="field"><label>Keskisyke (valinnainen)</label><input name="hr" inputmode="numeric" type="number" min="0" max="220" value="0"></div></div><div class="split"><div class="field"><label>Session RPE · 1–10</label><select name="rpe">${Array.from({ length: 10 }, (_, i) => i + 1).map(n => `<option value="${n}" ${n === 6 ? 'selected' : ''}>${n}/10</option>`).join('')}</select></div><div class="field"><label>Jalkojen kuormitus · 0–3</label><select name="legs"><option value="0">0 · Ei</option><option value="1" selected>1 · Kevyt</option><option value="2">2 · Kohtalainen</option><option value="3">3 · Voimakas</option></select></div></div><div class="field"><label>Huomio (valinnainen)</label><textarea name="notes" maxlength="500" placeholder="Esim. mäkinen polku, nopeat suunnanmuutokset..."></textarea></div><button type="submit" class="btn primary block">Tallenna aktiviteetti</button></form></section></div>`;
     if (activeModal === 'recovery') {
         const rec = getRecovery(state, today());
-        return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true" aria-label="Palautumisen check-in"><div class="row between"><h2>Daily recovery check-in</h2><button class="btn sm ghost" data-action="close">Sulje ✕</button></div><p class="soft mt">Oma arvio täydentää mahdollisia laitemittauksia. Tietoja ei lähetetä palvelimelle.</p><form id="recovery-form"><div class="split"><div class="field"><label>Vire · 1–5</label><select name="energy">${[1, 2, 3, 4, 5].map(n => `<option value="${n}" ${(rec?.energy || 3) === n ? 'selected' : ''}>${n} / 5</option>`).join('')}</select></div><div class="field"><label>Jalat · 0–3</label><select name="legs">${[0, 1, 2, 3].map(n => `<option value="${n}" ${(rec?.legs || 0) === n ? 'selected' : ''}>${n} / 3</option>`).join('')}</select></div></div><div class="field"><label>Kipu tai sairausoireita tänään?</label><select name="pain"><option value="0" ${!rec?.pain ? 'selected' : ''}>Ei</option><option value="1" ${rec?.pain ? 'selected' : ''}>Kyllä — arvioi kuormitus erikseen</option></select></div><details class="coach-manual-fields"><summary>Muokkaa Oura-mittauksia käsin (valinnainen)</summary><div class="split"><div class="field"><label>Unen kesto · h</label><input name="sleep" type="number" min="0" max="16" step="0.1" value="${rec?.sleepHours ?? ''}" placeholder="7.5"></div><div class="field"><label>Oura HRV · ms (valinnainen)</label><input name="hrv" type="number" min="0" max="350" value="${rec?.hrv ?? ''}" placeholder="—"></div></div><div class="split"><div class="field"><label>Leposyke (valinnainen)</label><input name="restHr" type="number" min="25" max="150" value="${rec?.restHr ?? ''}" placeholder="—"></div><div class="field"><label>Oura Readiness (valinnainen)</label><input name="readiness" type="number" min="0" max="100" value="${rec?.readiness ?? ''}" placeholder="—"></div></div></details><button type="submit" class="btn primary block mt">Tallenna check-in</button></form></section></div>`;
+        return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true" aria-label="Palautumisen check-in"><div class="row between"><h2>Daily recovery check-in</h2><button class="btn sm ghost" data-action="close">${esc(translate('close'))} <span aria-hidden="true">✕</span></button></div><p class="soft mt">Oma arvio täydentää mahdollisia laitemittauksia. Tietoja ei lähetetä palvelimelle.</p><form id="recovery-form"><div class="split"><div class="field"><label>Vire · 1–5</label><select name="energy">${[1, 2, 3, 4, 5].map(n => `<option value="${n}" ${(rec?.energy || 3) === n ? 'selected' : ''}>${n} / 5</option>`).join('')}</select></div><div class="field"><label>Jalat · 0–3</label><select name="legs">${[0, 1, 2, 3].map(n => `<option value="${n}" ${(rec?.legs || 0) === n ? 'selected' : ''}>${n} / 3</option>`).join('')}</select></div></div><div class="field"><label>Kipu tai sairausoireita tänään?</label><select name="pain"><option value="0" ${!rec?.pain ? 'selected' : ''}>Ei</option><option value="1" ${rec?.pain ? 'selected' : ''}>Kyllä — arvioi kuormitus erikseen</option></select></div><details class="coach-manual-fields"><summary>Muokkaa Oura-mittauksia käsin (valinnainen)</summary><div class="split"><div class="field"><label>Unen kesto · h</label><input name="sleep" type="number" min="0" max="16" step="0.1" value="${rec?.sleepHours ?? ''}" placeholder="7.5"></div><div class="field"><label>Oura HRV · ms (valinnainen)</label><input name="hrv" type="number" min="0" max="350" value="${rec?.hrv ?? ''}" placeholder="—"></div></div><div class="split"><div class="field"><label>Leposyke (valinnainen)</label><input name="restHr" type="number" min="25" max="150" value="${rec?.restHr ?? ''}" placeholder="—"></div><div class="field"><label>Oura Readiness (valinnainen)</label><input name="readiness" type="number" min="0" max="100" value="${rec?.readiness ?? ''}" placeholder="—"></div></div></details><button type="submit" class="btn primary block mt">Tallenna check-in</button></form></section></div>`;
     }
     if (activeModal === 'finish')
-        return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true" aria-label="Lopeta harjoitus"><div class="row between"><h2>Session complete</h2><button class="btn sm ghost" data-action="close">Jatka treeniä ✕</button></div><p class="soft mt">Kirjaa lyhyt Smart Check-in, jotta Adaptive Coach voi huomioida harjoituksen.</p><form id="finish-form"><div class="split"><div class="field"><label>Session RPE · 1–10</label><select name="rpe">${Array.from({ length: 10 }, (_, i) => i + 1).map(n => `<option value="${n}" ${n === 7 ? 'selected' : ''}>${n}/10</option>`).join('')}</select></div><div class="field"><label>Jalkakuormitus · 0–3</label><select name="legs"><option value="0">Ei</option><option value="1" selected>Kevyt</option><option value="2">Kohtalainen</option><option value="3">Voimakas</option></select></div></div>${state.active?.session.sport !== 'strength' ? `<div class="field"><label>Toteutunut kesto · min</label><input type="number" name="duration" min="1" max="2000" required value="${Math.max(1,Math.round((Date.now()-Date.parse(state.active.startedAt))/60000))}"></div><div class="split"><div class="field"><label>Matka · km</label><input type="number" name="distance" min="0" step="0.1" placeholder="0"></div><div class="field"><label>Nousumetrit</label><input type="number" name="ascent" min="0" step="1" placeholder="0"></div></div><div class="field"><label>Keskisyke</label><input name="avgHr" type="number" min="0" max="220" placeholder="valinnainen"></div>` : ''}<div class="field"><label>Huomio</label><textarea maxlength="500" name="notes" placeholder="Treenin tuntuma, tekniikka, olosuhteet..."></textarea></div><button class="btn primary block" type="submit">Vahvista ja tallenna</button></form></section></div>`;
+        return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true" aria-label="Lopeta harjoitus"><div class="row between"><h2>Session complete</h2><button class="btn sm ghost" data-action="close">${esc(translate('resumeWorkout'))} <span aria-hidden="true">✕</span></button></div><p class="soft mt">Kirjaa lyhyt Smart Check-in, jotta Adaptive Coach voi huomioida harjoituksen.</p><form id="finish-form"><div class="split"><div class="field"><label>Session RPE · 1–10</label><select name="rpe">${Array.from({ length: 10 }, (_, i) => i + 1).map(n => `<option value="${n}" ${n === 7 ? 'selected' : ''}>${n}/10</option>`).join('')}</select></div><div class="field"><label>Jalkakuormitus · 0–3</label><select name="legs"><option value="0">Ei</option><option value="1" selected>Kevyt</option><option value="2">Kohtalainen</option><option value="3">Voimakas</option></select></div></div>${state.active?.session.sport !== 'strength' ? `<div class="field"><label>Toteutunut kesto · min</label><input type="number" name="duration" min="1" max="2000" required value="${Math.max(1,Math.round((Date.now()-Date.parse(state.active.startedAt))/60000))}"></div><div class="split"><div class="field"><label>Matka · km</label><input type="number" name="distance" min="0" step="0.1" placeholder="0"></div><div class="field"><label>Nousumetrit</label><input type="number" name="ascent" min="0" step="1" placeholder="0"></div></div><div class="field"><label>Keskisyke</label><input name="avgHr" type="number" min="0" max="220" placeholder="valinnainen"></div>` : ''}<div class="field"><label>Huomio</label><textarea maxlength="500" name="notes" placeholder="Treenin tuntuma, tekniikka, olosuhteet..."></textarea></div><button class="btn primary block" type="submit">Vahvista ja tallenna</button></form></section></div>`;
     if (activeModal === 'activityFeedback') {
         const a = state.activities.find(x => x.id === feedbackActivityId);
         if (!a)
             return '';
-        return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true"><div class="row between"><h2>Smart Check-in</h2><button class="btn sm ghost" data-action="close">Sulje ✕</button></div><p class="soft mt">${esc(a.title)} · ${fiDate(a.date)}. Laitedatasta ei voi päätellä luotettavasti jalkojen kuormituksen tunnetta.</p><form id="feedback-form"><div class="split"><div class="field"><label>Session RPE</label><select name="rpe">${Array.from({ length: 10 }, (_, i) => i + 1).map(n => `<option value="${n}" ${n === 6 ? 'selected' : ''}>${n}/10</option>`).join('')}</select></div><div class="field"><label>Jalkojen rasitus</label><select name="legs"><option value="0">Ei</option><option value="1">Kevyt</option><option value="2">Kohtalainen</option><option value="3">Voimakas</option></select></div></div><button class="btn primary block" type="submit">Tallenna palaute</button></form></section></div>`;
+        return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true"><div class="row between"><h2>Smart Check-in</h2><button class="btn sm ghost" data-action="close">${esc(translate('close'))} <span aria-hidden="true">✕</span></button></div><p class="soft mt">${esc(a.title)} · ${formatDay(a.date)}. Laitedatasta ei voi päätellä luotettavasti jalkojen kuormituksen tunnetta.</p><form id="feedback-form"><div class="split"><div class="field"><label>Session RPE</label><select name="rpe">${Array.from({ length: 10 }, (_, i) => i + 1).map(n => `<option value="${n}" ${n === 6 ? 'selected' : ''}>${n}/10</option>`).join('')}</select></div><div class="field"><label>Jalkojen rasitus</label><select name="legs"><option value="0">Ei</option><option value="1">Kevyt</option><option value="2">Kohtalainen</option><option value="3">Voimakas</option></select></div></div><button class="btn primary block" type="submit">Tallenna palaute</button></form></section></div>`;
     }
     const p = state.plan.find(x => x.id === editPlanId);
     if (!p)
         return '';
-    return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true" aria-label="Muokkaa suunnitelmaa"><div class="row between"><h2>Muokkaa harjoitusta</h2><button class="btn sm ghost" data-action="close">Sulje ✕</button></div><form id="plan-form"><div class="field"><label>Harjoitus</label><select name="kind">${Object.entries(TEMPLATES).map(([k, t]) => `<option value="${k}" ${p.kind === k ? 'selected' : ''}>${esc(t.title)} · ${ACTIVITIES[t.sport]}</option>`).join('')}</select></div><div class="split"><div class="field"><label>Päivä</label><input type="date" name="date" value="${p.date}" required></div><div class="field"><label>Aika · min</label><input type="number" name="duration" min="20" max="240" value="${p.duration}" required></div></div><p class="soft">Harjoittelulajin vaihtaminen vaatii aina erillisen vahvistuksen. Lukitun harjoituksen saa muuttaa vain itse.</p><button class="btn primary block mt" type="submit">Tallenna muutos</button></form></section></div>`;
+    return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true" aria-label="Muokkaa suunnitelmaa"><div class="row between"><h2>Muokkaa harjoitusta</h2><button class="btn sm ghost" data-action="close">${esc(translate('close'))} <span aria-hidden="true">✕</span></button></div><form id="plan-form"><div class="field"><label>Harjoitus</label><select name="kind">${Object.entries(TEMPLATES).map(([k, t]) => `<option value="${k}" ${p.kind === k ? 'selected' : ''}>${esc(t.title)} · ${ACTIVITIES[t.sport]}</option>`).join('')}</select></div><div class="split"><div class="field"><label>Päivä</label><input type="date" name="date" value="${p.date}" required></div><div class="field"><label>Aika · min</label><input type="number" name="duration" min="20" max="240" value="${p.duration}" required></div></div><p class="soft">Harjoittelulajin vaihtaminen vaatii aina erillisen vahvistuksen. Lukitun harjoituksen saa muuttaa vain itse.</p><button class="btn primary block mt" type="submit">Tallenna muutos</button></form></section></div>`;
 }
-function render() { const body = previewPlanId ? previewView() : tab === 'today' ? todayView() : tab === 'plan' ? planView() : tab === 'train' ? trainView() : tab === 'analyze' ? analyzeView() : settingsView(); const warning = saveFailed ? `<section class="save-warning" role="alert"><strong>Tallennus epäonnistui.</strong> Viimeisimmät muutokset ovat vain tämän istunnon muistissa. Älä sulje sovellusta. <button class="btn sm" data-action="export">Vie JSON-varmuuskopio</button></section>` : ''; el().innerHTML = header() + warning + `<main>${body}</main>` + nav() + modalView(); updateTimer(); }
+function render() {
+    disposeCoachPilot?.();
+    disposeCoachPilot = undefined;
+    const app = el();
+    const openPanels = new Set(Array.from(app.querySelectorAll('details[data-workout-panel][open]'), panel => panel.dataset.workoutPanel));
+    const focusId = app.querySelector('details[data-workout-panel] :focus')?.id;
+    document.documentElement.lang = localization.language;
+    const body = coachChatOpen ? coachChatView() : previewPlanId ? previewView() : tab === 'today' ? todayView() : tab === 'plan' ? planView() : tab === 'train' ? trainView() : tab === 'analyze' ? analyzeView() : settingsView();
+    const warning = saveFailed ? `<section class="save-warning" role="alert"><strong>Tallennus epäonnistui.</strong> Viimeisimmät muutokset ovat vain tämän istunnon muistissa. Älä sulje sovellusta. <button class="btn sm" data-action="export">Vie JSON-varmuuskopio</button></section>` : '';
+    app.innerHTML = header() + warning + `<main>${body}</main>` + nav() + modalView();
+    app.querySelectorAll('details[data-workout-panel]').forEach(panel => { panel.open = openPanels.has(panel.dataset.workoutPanel); });
+    if (focusId && !activeModal) document.getElementById(focusId)?.focus({ preventScroll: true });
+    updateTimer();
+    if (coachChatOpen && coachPilotEnabled) {
+        const panel = document.getElementById('coach-pilot');
+        void import('./src/coach/pilot-view.mjs').then(({ mountPilot }) => {
+            if (panel.isConnected) disposeCoachPilot = mountPilot(panel, localization.language);
+        }).catch(() => { if (panel.isConnected) panel.textContent = translate('chatStatus-unavailable'); });
+    } else if (coachChatOpen) {
+        refreshCoachChatLocal();
+        updateCoachChatConversation();
+    } else scheduleLocalCoachRefresh(new Date());
+}
 function changeTab(target) { if (!['today', 'plan', 'train', 'analyze', 'settings'].includes(target))
-    return; tab = target; previewPlanId = ''; customWorkout = false; activeModal = ''; window.scrollTo({ top: 0, behavior: 'auto' }); render(); }
+    return;
+    if (coachChatOpen) {
+        if (target === 'today') return closeCoachChat();
+        coachChatOpen = false;
+        coachChatSession?.cancel();
+    }
+    tab = target; previewPlanId = ''; customWorkout = false; activeModal = ''; window.scrollTo({ top: 0, behavior: 'auto' }); render(); }
 function notify(msg) { flash(msg); }
 function openModal(s) { activeModal = s; render(); }
 function start({ session, plan }) { try {
@@ -1522,8 +2611,42 @@ window.addEventListener('click', (evt) => {
     }
     if (action === 'tab')
         return changeTab(b.dataset.tab || 'today');
+    if (action === 'coach-chat-open') return openCoachChat();
+    if (action === 'coach-chat-back' && coachChatOpen) return closeCoachChat();
+    if (action === 'coach-chat-quick' && coachChatOpen) {
+        if (b.dataset.intent === 'question') document.getElementById('coach-chat-input')?.focus();
+        else coachChatSession?.send(b.dataset.intent, localization.language);
+        return;
+    }
+    if (action === 'coach-chat-cancel' && coachChatOpen) return coachChatSession?.cancel();
+    if (action === 'coach-consent-revoke' && coachChatOpen && coachWireEnabled()) {
+        coachConsent = null;
+        coachChatDraft = '';
+        const input = document.getElementById('coach-chat-input');
+        if (input) input.value = '';
+        coachChatSession?.clear();
+        updateCoachConsent(true);
+        return;
+    }
+    if (action === 'coach-chat-clear' && coachChatOpen) {
+        coachChatDraft = '';
+        const input = document.getElementById('coach-chat-input');
+        if (input) input.value = '';
+        coachChatSession?.clear();
+        return;
+    }
     if (action === 'recovery')
         return openModal('recovery');
+    if (action === 'local-coach-check-in' && localCoachModule && !state.active) {
+        openModal('local-coach-check-in');
+        document.getElementById('local-coach-symptoms')?.focus();
+        return;
+    }
+    if (action === 'local-coach-refresh') {
+        render();
+        document.getElementById('local-coach-title')?.focus({ preventScroll: true });
+        return;
+    }
     if (action === 'activity')
         return openModal('activity');
     if (action === 'close') {
@@ -1531,12 +2654,12 @@ window.addEventListener('click', (evt) => {
         return render();
     }
     if (action === 'coach-budget') {
-        coachBudget = { day: today(), minutes: clamp(num(b.dataset.minutes, 45), 20, 180) };
+        coachBudget = { day: today(), minutes: clamp(num(b.dataset.minutes, 45), 20, 180), observedAt: new Date().toISOString() };
         return render();
     }
     if (action === 'minutes') {
         const day = today(), minutes = num(b.dataset.minutes, 45);
-        if (trainSelection(day).plan) coachBudget = { day, minutes };
+        if (trainSelection(day).plan) coachBudget = { day, minutes, observedAt: new Date().toISOString() };
         else selectedMinutes = minutes;
         return render();
     }
@@ -1570,6 +2693,12 @@ window.addEventListener('click', (evt) => {
         const p = previewPlanId ? state.plan.find(x => x.id === previewPlanId) : coachRecommendation(state, day).plan;
         const choice = p?.id === id && p.date === day && p.status === 'planned' ? plannedPreview(p, day) : null;
         return startDisplayedWorkout(b.dataset.workout, choice);
+    }
+    if (action === 'resume-active') {
+        const log = document.getElementById('workout-log');
+        log?.focus({ preventScroll: true });
+        log?.scrollIntoView({ block: 'start' });
+        return;
     }
     if (action === 'finish-modal')
         return openModal('finish');
@@ -1716,6 +2845,10 @@ window.addEventListener('click', (evt) => {
     }
 });
 window.addEventListener('input', evt => {
+    if (evt.target?.id === 'coach-chat-input' && coachChatOpen) {
+        coachChatDraft = evt.target.value;
+        return;
+    }
     if(evt.target?.id==='swap-search'){
       swapSearch=evt.target.value;
       const pos=evt.target.selectionStart;
@@ -1726,8 +2859,19 @@ window.addEventListener('input', evt => {
     }
 });
 window.addEventListener('change', evt => {
+    if (evt.target?.id === 'app-theme') {
+        applyTheme(evt.target.value, true);
+        document.getElementById('theme-status').textContent = themeSaveFailed ? translate('themeStorageError') : '';
+        return;
+    }
+    if (evt.target?.id === 'app-language') {
+        localization.select(evt.target.value);
+        render();
+        document.getElementById('app-language')?.focus({ preventScroll: true });
+        return;
+    }
     if (evt.target?.id === 'coach-custom-minutes') {
-        coachBudget = { day: today(), minutes: clamp(num(evt.target.value, 45), 20, 180) };
+        coachBudget = { day: today(), minutes: clamp(num(evt.target.value, 45), 20, 180), observedAt: new Date().toISOString() };
         return render();
     }
     if(evt.target?.matches?.('[data-auto-sync]')){autoSyncEnabled=!!evt.target.checked;localStorage.setItem('up62-auto-sync',autoSyncEnabled?'on':'off');syncMessage=autoSyncEnabled?'Automaattinen synkronointi otettu käyttöön.':'Automaattinen synkronointi poistettu käytöstä.';render();if(autoSyncEnabled)void autoSyncIfDue(true);return;}
@@ -1784,6 +2928,49 @@ window.addEventListener('submit', evt => {
     if (!form?.id)
         return;
     evt.preventDefault();
+    if (form.id === 'calendar-export-form') {
+        const status = document.getElementById('calendar-status');
+        const plan = state.plan.find(p => p.id === previewPlanId && p.id === form.dataset.id);
+        const url = googleCalendarUrl(plan, form.elements.startTime.value);
+        if (!url || !navigator.onLine) { status.textContent = translate(url ? 'calendarOffline' : 'calendarInvalid'); return; }
+        status.textContent = '';
+        window.open(url, '_blank', 'noopener,noreferrer');
+        return;
+    }
+    if (form.id === 'coach-consent-form' && coachChatOpen && coachWireEnabled() && createCoachConsent) {
+        coachConsent = createCoachConsent(new FormData(form).getAll('scope'));
+        coachChatSession?.clear();
+        updateCoachConsent(true);
+        return;
+    }
+    if (form.id === 'coach-chat-form') {
+        const input = form.elements.question;
+        if (coachChatOpen && coachChatSession?.send('question', localization.language, input.value)) {
+            coachChatDraft = '';
+            input.value = '';
+        }
+        return;
+    }
+    if (form.id === 'local-coach-check-in-form') {
+        const now = new Date(), day = localDate(now), observedAt = now.toISOString();
+        if (form.dataset.day !== day) {
+            render();
+            document.getElementById('local-coach-symptoms')?.focus();
+            notify(translate('coachDayChanged'));
+            return;
+        }
+        if (!form.reportValidity()) return;
+        const fields = new FormData(form);
+        const symptoms = String(fields.get('symptoms'));
+        const prior = localCoachCheckIn?.day === day ? localCoachCheckIn.lastSymptom : null;
+        const lastSymptom = symptoms === 'none' || prior?.value === 'urgent' ? prior : { value: symptoms, observedAt };
+        localCoachCheckIn = { day, observedAt, symptoms, lastSymptom, energy: Number(fields.get('energy')),
+            legs: parseOptional(fields, 'legs'), sleepHours: parseOptional(fields, 'sleep'), sleepPattern: fields.get('pattern') || undefined };
+        activeModal = '';
+        render();
+        document.getElementById('local-coach-title')?.focus({ preventScroll: true });
+        return;
+    }
     const fd = formData(form);
     try {
         if (form.id === 'activity-form') {
@@ -1863,11 +3050,44 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
       }catch(e){console.info('Offline-välimuisti ei käynnistynyt',e)}
     });
 }
-window.addEventListener('pageshow',()=>{ensureTrainingWeeks();setTimeout(()=>void autoSyncIfDue(),1500)});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){ensureTrainingWeeks();render();void autoSyncIfDue()}});
-window.addEventListener('online',()=>{void autoSyncIfDue(true)});
+window.addEventListener('pageshow',()=>{
+    ensureTrainingWeeks();
+    refreshLocalCoach();
+    refreshCoachChatLocal();
+    coachChatSession?.refresh();
+    updateCoachChatConversation();
+    setTimeout(()=>void autoSyncIfDue(),1500);
+});
+window.addEventListener('pagehide',()=>coachChatSession?.cancel());
+document.addEventListener('visibilitychange',()=>{
+    coachChatSession?.refresh();
+    if(document.visibilityState==='visible'){
+        ensureTrainingWeeks();
+        if (coachChatOpen) {
+            refreshCoachChatLocal();
+            updateCoachChatConversation();
+        } else render();
+        void autoSyncIfDue();
+    }
+});
+window.addEventListener('offline',()=>{
+    coachChatSession?.refresh();
+    updateCoachChatConversation();
+});
+window.addEventListener('online',()=>{
+    coachChatSession?.refresh();
+    if (coachChatOpen) loadCoachChat();
+    updateCoachChatConversation();
+    void autoSyncIfDue(true);
+});
 setInterval(()=>void autoSyncIfDue(),30*60e3);
 render();
+void import('./src/coach/today.mjs').then(module => {
+    localCoachModule = typeof module.evaluateTodayCoach === 'function' && Number.isFinite(module.CHECK_IN_MAX_AGE_MS) ? module : null;
+}, () => { localCoachModule = null; }).then(() => {
+    refreshLocalCoach();
+    refreshCoachChatLocal();
+});
 void deviceReadyPromise.then(()=>{if(tab==='settings')render();void autoSyncIfDue(true)});
 if(new URLSearchParams(location.search).has('oura')){
   const status=new URLSearchParams(location.search).get('oura');

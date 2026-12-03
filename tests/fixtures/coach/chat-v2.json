@@ -1,0 +1,76 @@
+{
+  "schemaVersion": "2.0",
+  "local": {
+    "now": "2026-11-27T09:00:00Z",
+    "timezone": "Europe/Helsinki",
+    "state": {"version": 6, "plan": [{"id": "synthetic-run", "date": "2026-11-27", "kind": "run-easy", "sport": "run", "duration": 40, "status": "planned", "locked": false, "title": "Synthetic plan", "priority": "key"}], "activities": [], "recovery": [], "active": null},
+    "checkIns": {
+      "ease": {"day": "2026-11-27", "observedAt": "2026-11-27T09:00:00Z", "energy": 2, "legs": 1, "symptoms": "none", "sleepHours": 4.7, "sleepPattern": "single_night"},
+      "rest": {"day": "2026-11-27", "observedAt": "2026-11-27T09:00:00Z", "energy": 1, "legs": 1, "symptoms": "none", "sleepHours": 8, "sleepPattern": "single_night"},
+      "urgent": {"day": "2026-11-27", "observedAt": "2026-11-27T09:00:00Z", "energy": 2, "legs": 1, "symptoms": "urgent", "sleepHours": 4.7, "sleepPattern": "single_night"},
+      "retained": {"day": "2026-11-27", "observedAt": "2026-11-27T09:00:00Z", "energy": 2, "legs": 1, "symptoms": "none", "sleepHours": 4.7, "sleepPattern": "single_night", "lastSymptom": {"value": "pain", "observedAt": "2026-11-27T09:00:00Z"}}
+    }
+  },
+  "cases": [
+    {
+      "id": "general-fi",
+      "request": {"schemaVersion": "2.0", "requestId": "general-fi", "intent": "training_question", "locale": "fi-FI", "message": "Mitä kevyt peruskestävyys tarkoittaa?", "assessment": null},
+      "reply": {"schemaVersion": "2.0", "requestId": "general-fi", "intent": "training_question", "locale": "fi-FI", "source": "synthetic", "answer": "Synteettinen vastaus kevyeen harjoitteluun.", "decision": null, "proposedAction": null},
+      "expected": "accept"
+    },
+    {
+      "id": "general-en",
+      "request": {"schemaVersion": "2.0", "requestId": "general-en", "intent": "training_question", "locale": "en-GB", "message": "What is easy endurance training?", "assessment": null},
+      "reply": {"schemaVersion": "2.0", "requestId": "general-en", "intent": "training_question", "locale": "en-GB", "source": "synthetic", "answer": "Synthetic reply.", "decision": null, "proposedAction": null},
+      "expected": "accept"
+    },
+    {
+      "id": "today-rest",
+      "request": {"schemaVersion": "2.0", "requestId": "today-rest", "intent": "daily_decision", "locale": "fi-FI", "message": "", "assessment": {"decision": {"day": "2026-11-27", "planRef": "p1", "ruleVersion": "7.0.0-preview.1", "action": "rest", "safety": "routine"}, "allowedProposal": null}},
+      "reply": {"schemaVersion": "2.0", "requestId": "today-rest", "intent": "daily_decision", "locale": "fi-FI", "source": "synthetic", "answer": "Synthetic reply.", "decision": {"day": "2026-11-27", "planRef": "p1", "ruleVersion": "7.0.0-preview.1", "action": "rest", "safety": "routine"}, "proposedAction": null},
+      "expected": "accept"
+    },
+    {
+      "id": "adapt-ease",
+      "request": {"schemaVersion": "2.0", "requestId": "adapt-ease", "intent": "adapt_session", "locale": "en-GB", "message": "", "assessment": {"decision": {"day": "2026-11-27", "planRef": "p1", "ruleVersion": "7.0.0-preview.1", "action": "ease", "safety": "routine"}, "allowedProposal": {"type": "shorten_session", "planRef": "p1", "targetDate": null, "durationMinutes": 20, "targetKind": null}}},
+      "reply": {"schemaVersion": "2.0", "requestId": "adapt-ease", "intent": "adapt_session", "locale": "en-GB", "source": "synthetic", "answer": "Synthetic reply.", "decision": {"day": "2026-11-27", "planRef": "p1", "ruleVersion": "7.0.0-preview.1", "action": "ease", "safety": "routine"}, "proposedAction": {"type": "shorten_session", "planRef": "p1", "targetDate": null, "durationMinutes": 20, "targetKind": null}},
+      "expected": "accept"
+    },
+    {
+      "id": "wrong-rule",
+      "request": {"schemaVersion": "2.0", "requestId": "wrong-rule", "intent": "adapt_session", "locale": "en-GB", "message": "", "assessment": {"decision": {"day": "2026-11-27", "planRef": "p1", "ruleVersion": "7.0.0-preview.1", "action": "ease", "safety": "routine"}, "allowedProposal": {"type": "shorten_session", "planRef": "p1", "targetDate": null, "durationMinutes": 20, "targetKind": null}}},
+      "reply": {"schemaVersion": "2.0", "requestId": "wrong-rule", "intent": "adapt_session", "locale": "en-GB", "source": "synthetic", "answer": "Synthetic reply.", "decision": {"day": "2026-11-27", "planRef": "p1", "ruleVersion": "7.0.0-preview.9", "action": "ease", "safety": "routine"}, "proposedAction": {"type": "shorten_session", "planRef": "p1", "targetDate": null, "durationMinutes": 20, "targetKind": null}},
+      "expected": "invalid"
+    },
+    {
+      "id": "wrong-duration",
+      "request": {"schemaVersion": "2.0", "requestId": "wrong-duration", "intent": "adapt_session", "locale": "en-GB", "message": "", "assessment": {"decision": {"day": "2026-11-27", "planRef": "p1", "ruleVersion": "7.0.0-preview.1", "action": "ease", "safety": "routine"}, "allowedProposal": {"type": "shorten_session", "planRef": "p1", "targetDate": null, "durationMinutes": 20, "targetKind": null}}},
+      "reply": {"schemaVersion": "2.0", "requestId": "wrong-duration", "intent": "adapt_session", "locale": "en-GB", "source": "synthetic", "answer": "Synthetic reply.", "decision": {"day": "2026-11-27", "planRef": "p1", "ruleVersion": "7.0.0-preview.1", "action": "ease", "safety": "routine"}, "proposedAction": {"type": "shorten_session", "planRef": "p1", "targetDate": null, "durationMinutes": 25, "targetKind": null}},
+      "expected": "conflict"
+    },
+    {
+      "id": "rest-conflict",
+      "request": {"schemaVersion": "2.0", "requestId": "rest-conflict", "intent": "daily_decision", "locale": "fi-FI", "message": "", "assessment": {"decision": {"day": "2026-11-27", "planRef": "p1", "ruleVersion": "7.0.0-preview.1", "action": "rest", "safety": "routine"}, "allowedProposal": null}},
+      "reply": {"schemaVersion": "2.0", "requestId": "rest-conflict", "intent": "daily_decision", "locale": "fi-FI", "source": "synthetic", "answer": "Synthetic reply.", "decision": {"day": "2026-11-27", "planRef": "p1", "ruleVersion": "7.0.0-preview.1", "action": "perform", "safety": "routine"}, "proposedAction": {"type": "shorten_session", "planRef": "p1", "targetDate": null, "durationMinutes": 20, "targetKind": null}},
+      "expected": "conflict"
+    },
+    {
+      "id": "urgent-conflict",
+      "request": {"schemaVersion": "2.0", "requestId": "urgent-conflict", "intent": "adapt_session", "locale": "en-GB", "message": "", "assessment": {"decision": {"day": "2026-11-27", "planRef": "p1", "ruleVersion": "7.0.0-preview.1", "action": "rest", "safety": "stop"}, "allowedProposal": null}},
+      "reply": {"schemaVersion": "2.0", "requestId": "urgent-conflict", "intent": "adapt_session", "locale": "en-GB", "source": "synthetic", "answer": "Synthetic reply.", "decision": {"day": "2026-11-27", "planRef": "p1", "ruleVersion": "7.0.0-preview.1", "action": "ease", "safety": "routine"}, "proposedAction": {"type": "shorten_session", "planRef": "p1", "targetDate": null, "durationMinutes": 20, "targetKind": null}},
+      "expected": "conflict"
+    },
+    {
+      "id": "retained-symptom-conflict",
+      "request": {"schemaVersion": "2.0", "requestId": "retained-symptom-conflict", "intent": "adapt_session", "locale": "fi-FI", "message": "", "assessment": {"decision": {"day": "2026-11-27", "planRef": "p1", "ruleVersion": "7.0.0-preview.1", "action": "ask", "safety": "clarify"}, "allowedProposal": null}},
+      "reply": {"schemaVersion": "2.0", "requestId": "retained-symptom-conflict", "intent": "adapt_session", "locale": "fi-FI", "source": "synthetic", "answer": "Synthetic reply.", "decision": {"day": "2026-11-27", "planRef": "p1", "ruleVersion": "7.0.0-preview.1", "action": "ask", "safety": "clarify"}, "proposedAction": {"type": "shorten_session", "planRef": "p1", "targetDate": null, "durationMinutes": 20, "targetKind": null}},
+      "expected": "conflict"
+    },
+    {
+      "id": "general-with-proposal",
+      "request": {"schemaVersion": "2.0", "requestId": "general-with-proposal", "intent": "training_question", "locale": "en-GB", "message": "How long should easy workouts be?", "assessment": null},
+      "reply": {"schemaVersion": "2.0", "requestId": "general-with-proposal", "intent": "training_question", "locale": "en-GB", "source": "synthetic", "answer": "Synthetic reply.", "decision": {"day": "2026-11-27", "planRef": "p1", "ruleVersion": "7.0.0-preview.1", "action": "ease", "safety": "routine"}, "proposedAction": {"type": "shorten_session", "planRef": "p1", "targetDate": null, "durationMinutes": 20, "targetKind": null}},
+      "expected": "conflict"
+    }
+  ]
+}
