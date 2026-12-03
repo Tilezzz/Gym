@@ -1582,8 +1582,10 @@ const btn = (action, title, variant = 'ghost', extra = '') => `<button class="bt
 let workerUrl = localStorage.getItem('ultra-performance-worker-url') || '';
 const coachLivePage = location.origin === 'https://tilezzz.github.io'
     && ['/Gym/', '/Gym/index.html'].includes(location.pathname);
-const coachLiveReleaseEnabled = false;
-const coachLiveEnabled = () => coachLiveReleaseEnabled && coachLivePage && workerUrl === 'https://ultra-performance-api.matti-tilvis.workers.dev';
+const coachTrialDeviceHash = '574a0c311fb6651c6fad5ded66b8de3c8882f5d04215015adcfa9bebc8d496a0';
+let coachTrialVerifiedDeviceId = null;
+const coachLiveEnabled = () => coachLivePage && coachTrialVerifiedDeviceId !== null
+    && deviceCredential?.id === coachTrialVerifiedDeviceId && workerUrl === 'https://ultra-performance-api.matti-tilvis.workers.dev';
 const coachChatEnabled = () => coachQaChatEnabled || coachLiveEnabled();
 const coachWireEnabled = () => coachWireMockEnabled || coachLiveEnabled();
 let workerAdmin = sessionStorage.getItem('ultra-performance-worker-session') || '';
@@ -1620,6 +1622,13 @@ async function deleteDevice(){
   });
 }
 const deviceReadyPromise=coachPilotEnabled ? Promise.resolve() : readDevice().then(value=>{deviceCredential=value}).catch(e=>{console.info('Laitteen paritus ei ole käytettävissä:',e.message)});
+async function verifyCoachTrialDevice() {
+    const id = deviceCredential?.id;
+    if (!coachLivePage || !/^[a-f0-9]{32}$/.test(id ?? '') || !globalThis.crypto?.subtle) return;
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id));
+    const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    if (hash === coachTrialDeviceHash && deviceCredential?.id === id) coachTrialVerifiedDeviceId = id;
+}
 function storeRemoteInputs(){
   const address=String(document.querySelector('#worker-url')?.value||'').trim();
   const token=String(document.querySelector('#worker-admin')?.value||'').trim();
@@ -3092,6 +3101,9 @@ void import('./src/coach/today.mjs').then(module => {
     refreshCoachChatLocal();
 });
 void deviceReadyPromise.then(()=>{if(tab==='settings')render();void autoSyncIfDue(true)});
+void deviceReadyPromise.then(verifyCoachTrialDevice).then(() => {
+    if (tab === 'today' && !previewPlanId && coachLiveEnabled()) render();
+}).catch(() => { coachTrialVerifiedDeviceId = null; });
 if(new URLSearchParams(location.search).has('oura')){
   const status=new URLSearchParams(location.search).get('oura');
   tab='settings';syncMessage=status==='connected'?'Oura valtuutettu! Anna Worker Access Token ja testaa yhteys.':'Oura-yhteyttä ei hyväksytty.';
