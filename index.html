@@ -337,6 +337,7 @@ const __i18n = (() => {
             calendarInvalid: 'Choose a valid local start time.', calendarOffline: 'Connect to the internet to open Google Calendar.',
             back: 'Back', close: 'Close', resumeWorkout: 'Resume workout', viewWorkout: 'View workout',
             autoAdjustments: 'Automatic minor adjustments', autoSync: 'Automatic sync',
+            coachTrialDeviceId: 'Coach trial device ID',
             localCoach: 'Local Coach assessment',
             localCoachScope: 'The assessment is advisory. Start workout uses the workout shown above.',
             pilotOpen: 'Open Coach pilot', pilotTitle: 'Coach pilot', pilotRemoteDisabled: 'Device integrations are disabled in this pilot.',
@@ -485,6 +486,7 @@ const __i18n = (() => {
             calendarInvalid: 'Valitse kelvollinen paikallinen aloitusaika.', calendarOffline: 'Yhdistä verkkoon avataksesi Google Kalenterin.',
             back: 'Takaisin', close: 'Sulje', resumeWorkout: 'Jatka treeniä', viewWorkout: 'Näytä sisältö',
             autoAdjustments: 'Automaattiset pienet mukautukset', autoSync: 'Automaattinen synkronointi',
+            coachTrialDeviceId: 'Coach-testin laitetunnus',
             localCoach: 'Paikallisen Coachin arvio',
             localCoachScope: 'Arvio on neuvo. Aloita harjoitus käynnistää yllä näkyvän harjoituksen.',
             pilotOpen: 'Avaa Coach-pilotti', pilotTitle: 'Coach-pilotti', pilotRemoteDisabled: 'Laiteyhteydet ovat tässä pilotissa pois käytöstä.',
@@ -2462,6 +2464,7 @@ function settingsView() {
   <div class="divider"></div><div class="row between check-row"><div><strong id="auto-sync-label">${esc(translate('autoSync'))}</strong><p class="soft">Sovelluksen avautuessa ja noin 30 minuutin välein, kun sovellus on avoinna. Pilven taustahaku määritetään erikseen Cloudflaressa.</p></div><label class="check-control"><input type="checkbox" id="auto-sync" data-auto-sync ${autoSyncEnabled?'checked':''} aria-labelledby="auto-sync-label"></label></div>
   <p class="micro mt">${deviceCredential?'✓ Laite on paritettu suojatulla, laitekohtaisella avaimella.':'Automaattista sisäänkirjautumista varten parita tämä laite kerran ADMIN_TOKENin avulla.'} ${lastSyncAt?'Viimeisin palvelimen datapaketti '+esc(formatDateTime(lastSyncAt))+'.':''}</p>
   <div class="btn-row mt">${deviceCredential?btn('remote-unpair','Poista laitteen paritus'):btn('remote-pair','Parita tämä laite automaattiseen synkronointiin','primary')}</div>
+  ${coachLivePage && /^[a-f0-9]{32}$/.test(deviceCredential?.id ?? '') ? `<details class="mt"><summary>${esc(translate('coachTrialDeviceId'))}</summary><div class="field mt"><input type="text" aria-label="${esc(translate('coachTrialDeviceId'))}" value="${esc(deviceCredential.id)}" readonly spellcheck="false" autocomplete="off"></div></details>` : ''}
   <p class="soft mt" id="sync-message">${esc(syncMessage)}</p>
   <p class="micro mt">Garmin-avaimet, Oura Client Secret ja OAuth-tokenit pysyvät Cloudflaressa. ADMIN_TOKEN on vain istuntomuistissa; laitteen paritus tallentaa selaimen IndexedDB:hen ei-vietävän allekirjoitusavaimen. Harjoituskirjaukset pysyvät paikallisessa selaimessa eivätkä synkronoidu laitteiden välillä.</p>
 </section>
