@@ -14,14 +14,18 @@ test('BR01: PWA technical identity remains unchanged',()=>{
  assert.match(html,/localStorage\.getItem\('ultra-performance-worker-url'\)/);
  assert.match(html,/indexedDB\.open\('ultra-performance-auth',1\)/);
 });
-test('BR02: visible version is 7.0.0-rc.2 and the iOS title remains Stride',()=>{
+test('BR02: visible version is 7.0.0 and the iOS title remains Stride',()=>{
  assert.equal(manifest.name,'Stride');assert.equal(manifest.short_name,'Stride');
- assert.match(html,/<title>Stride 7\.0\.0-rc\.2/);
+ assert.match(html,/<title>Stride 7\.0\.0/);
  assert.match(html,/apple-mobile-web-app-title" content="Stride"/);
  assert.match(html,/<strong>STRIDE<\/strong>/);
- assert.match(html,/HYBRID TRAINING SYSTEM · 7\.0\.0-rc\.2/);
- assert.match(html,/Stride<\/strong> · by Oivallus · 7\.0\.0-rc\.2/);
+ assert.match(html,/HYBRID TRAINING SYSTEM · 7\.0\.0/);
+ assert.match(html,/Stride<\/strong> · by Oivallus · 7\.0\.0/);
  assert.match(html,/<img src="symbol\.svg" alt="" width="39" height="39">/);
+});
+test('Production release keeps the remote Coach off independently of legacy pairing',()=>{
+ assert.match(html,/const coachLiveReleaseEnabled = false;/);
+ assert.match(html,/const coachLiveEnabled = \(\) => coachLiveReleaseEnabled && coachLivePage &&/);
 });
 test('BR03: Apple icon and PWA icons reference original supplied asset names',()=>{
  assert.match(html,/apple-touch-icon" href="icon-180\.png"/);
@@ -40,7 +44,7 @@ test('BR04: legacy migration and old saved labels stay compatible',()=>{
 });
 test('BR05: SW pre-caches the new branding assets',()=>{
  for(const n of ['symbol.svg','icon.svg','icon-32.png','icon-180.png','icon-192.png','icon-512.png'])assert.ok(sw.includes("'./"+n+"'"),n);
- assert.match(sw,/CACHE_NAME='ultra-performance-v7\.0\.0-rc\.2-stride-p1'/);
+ assert.match(sw,/CACHE_NAME='ultra-performance-v7\.0\.0-stride'/);
 });
 function mockSW({online=false,cacheContents={},coachUnavailable=false,chatUnavailable=false,origin='https://tilezzz.github.io'}={}){
  const handlers={};const deleted=[];const entries=new Map(Object.entries(cacheContents));
