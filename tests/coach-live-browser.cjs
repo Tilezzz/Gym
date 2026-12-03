@@ -128,7 +128,7 @@ const mime = { '.html': 'text/html', '.mjs': 'application/javascript', '.js': 'a
       await notice.getByText(/OpenAI.*Cloudflare/).waitFor();
       await notice.getByText(fi ? /Peru suostumus/ : /Revoke consent/).last().waitFor();
       await privacy.close();
-      const general = fi ? 'Mitä RPE tarkoittaa?' : 'What does RPE mean?';
+      const general = fi ? 'Jos käy kaksi kertaa viikossa salilla niin kannattaako tehdä full body vai kaks jakoinen?' : 'Two gym sessions a week, full body or a split?';
       const question = async (value = general) => {
         await page.locator('#coach-chat-input').fill(value);
         await page.locator('#coach-chat-send').click();
