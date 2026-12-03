@@ -23,9 +23,10 @@ test('BR02: visible version is 7.0.0 and the iOS title remains Stride',()=>{
  assert.match(html,/Stride<\/strong> · by Oivallus · 7\.0\.0/);
  assert.match(html,/<img src="symbol\.svg" alt="" width="39" height="39">/);
 });
-test('Production release keeps the remote Coach off independently of legacy pairing',()=>{
- assert.match(html,/const coachLiveReleaseEnabled = false;/);
- assert.match(html,/const coachLiveEnabled = \(\) => coachLiveReleaseEnabled && coachLivePage &&/);
+test('Production trial requires a verified pairing before showing the remote Coach',()=>{
+ assert.match(html,/const coachTrialDeviceHash = '[a-f0-9]{64}';/);
+ assert.match(html,/let coachTrialVerifiedDeviceId = null;/);
+ assert.match(html,/coachLivePage && coachTrialVerifiedDeviceId !== null\s+&& deviceCredential\?\.id === coachTrialVerifiedDeviceId/);
 });
 test('BR03: Apple icon and PWA icons reference original supplied asset names',()=>{
  assert.match(html,/apple-touch-icon" href="icon-180\.png"/);
