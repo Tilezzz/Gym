@@ -56,12 +56,20 @@ const mime = { '.html': 'text/html', '.mjs': 'application/javascript', '.js': 'a
       const ctx = await browser.newContext({ locale, timezoneId: 'Europe/Helsinki', isMobile: true, hasTouch: true,
         viewport: { width, height: 844 }, serviceWorkers: 'block' });
       const errors = [], sent = [], unexpected = [];
+      let enableSyntheticLiveProfile = false;
       await ctx.route('**/*', async route => {
         const req = route.request(), url = new URL(req.url());
         if (url.origin === app && url.pathname === '/seed') return route.fulfill({ contentType: 'text/html', body: '<!doctype html>' });
         if (url.origin === app && url.pathname.startsWith('/Gym/')) {
           const file = path.resolve(root, url.pathname.slice('/Gym/'.length) || 'index.html');
           assert.ok(file.startsWith(root + path.sep));
+          if (enableSyntheticLiveProfile && file === path.join(root, 'index.html')) {
+            const html = readFileSync(file, 'utf8');
+            assert.ok(html.includes('const coachLiveReleaseEnabled = false;'));
+            return route.fulfill({ contentType: 'text/html',
+              body: html.replace('const coachLiveReleaseEnabled = false;', 'const coachLiveReleaseEnabled = true;'),
+              headers: { 'Content-Security-Policy': "connect-src 'self' " + api } });
+          }
           return route.fulfill({ path: file, contentType: mime[path.extname(file)] || 'application/octet-stream',
             headers: { 'Content-Security-Policy': "connect-src 'self' " + api } });
         }
@@ -101,6 +109,11 @@ const mime = { '.html': 'text/html', '.mjs': 'application/javascript', '.js': 'a
         return store;
       }, { key, id, priv, api });
       await page.goto(app + '/Gym/');
+      await page.locator('nav [data-tab]').first().waitFor();
+      assert.equal(await page.locator('#coach-chat-entry').count(), 0, 'Release hides remote Coach on a paired device');
+      assert.deepEqual(sent, []);
+      enableSyntheticLiveProfile = true;
+      await page.reload();
       await page.locator('#coach-chat-entry').click();
       const fi = locale === 'fi-FI';
       const link = page.locator('#coach-privacy-link');
