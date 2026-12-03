@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { createRequire } = require('node:module');
-const { webcrypto, randomBytes } = require('node:crypto');
+const { webcrypto, randomBytes, createHash } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 const { chromium, webkit } = require('playwright');
 const backend = path.resolve(process.argv[2] || '');
@@ -65,9 +65,11 @@ const mime = { '.html': 'text/html', '.mjs': 'application/javascript', '.js': 'a
           assert.ok(file.startsWith(root + path.sep));
           if (enableSyntheticLiveProfile && file === path.join(root, 'index.html')) {
             const html = readFileSync(file, 'utf8');
-            assert.ok(html.includes('const coachLiveReleaseEnabled = false;'));
+            const trialHash = /const coachTrialDeviceHash = '[a-f0-9]{64}';/;
+            assert.match(html, trialHash);
+            const syntheticHash = createHash('sha256').update(id).digest('hex');
             return route.fulfill({ contentType: 'text/html',
-              body: html.replace('const coachLiveReleaseEnabled = false;', 'const coachLiveReleaseEnabled = true;'),
+              body: html.replace(trialHash, `const coachTrialDeviceHash = '${syntheticHash}';`),
               headers: { 'Content-Security-Policy': "connect-src 'self' " + api } });
           }
           return route.fulfill({ path: file, contentType: mime[path.extname(file)] || 'application/octet-stream',
