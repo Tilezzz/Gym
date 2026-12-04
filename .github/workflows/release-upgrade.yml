@@ -8,6 +8,7 @@ on:
       - 'sw.js'
       - 'src/**'
       - 'tests/release-upgrade-browser.cjs'
+      - 'tests/local-history-browser.cjs'
       - '.github/workflows/release-upgrade.yml'
 permissions:
   contents: read
@@ -29,3 +30,5 @@ jobs:
           git worktree add --detach "$RUNNER_TEMP/stride-66" f87bd9f9914ad934c8a4cae87640333c2cad5136
       - name: Upgrade and run offline
         run: node tests/release-upgrade-browser.cjs "$RUNNER_TEMP/stride-66"
+      - name: Protect local history across browser views
+        run: node tests/local-history-browser.cjs

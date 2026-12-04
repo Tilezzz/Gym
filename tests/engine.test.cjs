@@ -12,7 +12,18 @@ const end = html.indexOf('const __external = (() => {');
 assert.ok(start > 0 && end > start, 'Expected real engine modules in index.html');
 const storage = new Map();
 const localStorage = {getItem:k=>storage.has(k)?storage.get(k):null,setItem:(k,v)=>storage.set(k,String(v))};
-const context = {localStorage, console, Date, Math, Intl, crypto: require('node:crypto').webcrypto};
+const indexedDB = {open() {
+  const request = {result: {transaction() {
+    return {objectStore: () => ({get() {
+      const read = {};
+      queueMicrotask(() => read.onsuccess());
+      return read;
+    }})};
+  }}};
+  queueMicrotask(() => request.onsuccess());
+  return request;
+}};
+const context = {localStorage, indexedDB, console, Date, Math, Intl, crypto: require('node:crypto').webcrypto};
 vm.runInNewContext(html.slice(start,end)+'\n globalThis.api={__types,__catalog,__engine,__store};',context);
 const {__engine:engine,__store:store,__catalog:catalog}=context.api;
 const copy=x=>JSON.parse(JSON.stringify(x));
@@ -26,20 +37,20 @@ test('T04: invalid saved state fails closed, never overwrites it',()=>{
   assert.throws(()=>store.load(),/Tallennettu harjoitusdata ei avaudu/);
   assert.equal(storage.get(key),'{bad json');
 });
-test('T01: version 6 state survives save/load roundtrip',()=>{
-  storage.clear();const s=make();s.activities.push(history([{weight:50,reps:8,rir:2}]));
-  assert.equal(store.save(s),true);
+test('T01: version 6 state survives save/load roundtrip',async()=>{
+  storage.clear();const s=store.load();s.activities.push(history([{weight:50,reps:8,rir:2}]));
+  assert.equal(await store.save(s),'saved');
   const restored=store.load();assert.equal(restored.activities.length,1);
   assert.equal(restored.activities[0].sets[0].weight,50);
 });
-test('T02: active draft survives save/load',()=>{
-  storage.clear();const s=make();s.active={id:'draft-1',sets:[{id:'s1',done:true}],restUntil:123};
-  store.save(s);const restored=store.load();assert.equal(restored.active.id,'draft-1');
+test('T02: active draft survives save/load',async()=>{
+  storage.clear();const s=store.load();s.active={id:'draft-1',sets:[{id:'s1',done:true}],restUntil:123};
+  await store.save(s);const restored=store.load();assert.equal(restored.active.id,'draft-1');
 });
-test('T03: save failure returns false',()=>{
-  const s=make();const original=localStorage.setItem;
+test('T03: save failure reports unavailable storage',async()=>{
+  const s=store.load();const original=localStorage.setItem;
   localStorage.setItem=()=>{throw new Error('QuotaExceededError')};
-  try{assert.equal(store.save(s),false)}finally{localStorage.setItem=original}
+  try{assert.equal(await store.save(s),'unavailable')}finally{localStorage.setItem=original}
 });
 const successSets=()=>Array.from({length:exercise.sets},()=>({weight:50,reps:exercise.max,rir:2}));
 const daysAgo=n=>new Date(Date.now()-n*86400000).toISOString();
