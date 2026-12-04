@@ -6,23 +6,23 @@ const path = require('node:path');
 const vm = require('node:vm');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 
-test('P0: failed save refreshes visible state and keeps persistent backup warning',()=>{
-  const source=html.slice(html.indexOf('let saveFailed = false;'),html.indexOf('function flash('));
+test('P0: failed save refreshes visible state and keeps persistent backup warning',async()=>{
+  const source=html.slice(html.indexOf('let saveFailure = null;'),html.indexOf('function flash('));
   assert.match(html,/class="save-warning" role="alert"/);
-  assert.match(html,/data-action="export">Vie JSON-varmuuskopio/);
-  let canSave=false,rendered=0,alerts=0;
-  const ctx={save:()=>canSave,render:()=>{rendered++},alert:()=>{alerts++},state:{active:{sets:[{id:'s1',done:true}]}}};
-  vm.runInNewContext(source+';globalThis.api={commit,failed:()=>saveFailed};',ctx);
-  assert.equal(ctx.api.commit(false),false);
+  assert.match(html,/btn\('export', translate\('workoutSaveExport'\)/);
+  let result='unavailable',rendered=0,alerts=0;
+  const ctx={save:async()=>result,translate:key=>key,render:()=>{rendered++},alert:()=>{alerts++},state:{active:{sets:[{id:'s1',done:true}]}}};
+  vm.runInNewContext(source+';globalThis.api={commit,failed:()=>saveFailure};',ctx);
+  assert.equal(await ctx.api.commit(false),false);
   assert.equal(rendered,1,'Failed write must re-render even when caller requested no render');
-  assert.equal(ctx.api.failed(),true);
+  assert.equal(ctx.api.failed(),'workoutSaveFailed');
   assert.equal(alerts,1);
-  assert.equal(ctx.api.commit(false),false);
+  assert.equal(await ctx.api.commit(false),false);
   assert.equal(rendered,2,'Warning stays visible on repeated failed writes');
   assert.equal(alerts,1,'Do not repeatedly interrupt with alerts');
-  canSave=true;
-  assert.equal(ctx.api.commit(false),true);
-  assert.equal(ctx.api.failed(),false);
+  result='saved';
+  assert.equal(await ctx.api.commit(false),true);
+  assert.equal(ctx.api.failed(),null);
   assert.equal(rendered,3,'Successful retry clears stale warning');
 });
 
