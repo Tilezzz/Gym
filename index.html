@@ -473,6 +473,11 @@ const __i18n = (() => {
             'goal-cycle-long': 'Build endurance for longer rides',
             languageLoadError: 'Could not read your language preference. The browser language is in use.',
             languageSaveError: 'Could not save your language preference. This choice applies until you close or reload the app.',
+            workoutSaveFailed: 'Training data could not be saved.',
+            workoutSaveConflict: 'Training data changed in another view. It was kept and your changes from this view were not saved.',
+            workoutSaveDraft: 'Your unsaved changes are available in this view. Export a JSON backup before closing it or loading the saved data.',
+            workoutSaveExport: 'Export JSON backup', workoutSaveReload: 'Load saved data',
+            workoutSaveReloadConfirm: 'Load the saved data? Unsaved changes in this view will be discarded. You can export them first.',
             unavailable: 'Text unavailable'
         },
         fi: {
@@ -621,7 +626,12 @@ const __i18n = (() => {
             'goal-cycle-easy': 'Aerobinen tuki', 'goal-cycle-quality': 'Pyöräilyn vauhtikestävyys',
             'goal-cycle-long': 'Pitkäkestoinen aerobinen ajo',
             languageLoadError: 'Kielivalintaa ei voitu lukea. Käytössä on selaimen mukainen oletuskieli.',
-            languageSaveError: 'Kielivalintaa ei voitu tallentaa. Valinta on käytössä, kunnes suljet tai lataat sovelluksen uudelleen.'
+            languageSaveError: 'Kielivalintaa ei voitu tallentaa. Valinta on käytössä, kunnes suljet tai lataat sovelluksen uudelleen.',
+            workoutSaveFailed: 'Harjoitustietoja ei voitu tallentaa.',
+            workoutSaveConflict: 'Toisessa näkymässä tallennetut tiedot säilytettiin. Tämän näkymän muutoksia ei tallennettu.',
+            workoutSaveDraft: 'Tallentamattomat muutokset ovat tässä näkymässä. Vie JSON-varmuuskopio ennen sulkemista tai tallennettujen tietojen lataamista.',
+            workoutSaveExport: 'Vie JSON-varmuuskopio', workoutSaveReload: 'Lataa tallennetut tiedot',
+            workoutSaveReloadConfirm: 'Ladataanko tallennetut tiedot? Tämän näkymän tallentamattomat muutokset poistuvat. Voit viedä ne ensin.'
         }
     };
 
@@ -1151,18 +1161,21 @@ return { defaultProfile, initial, sportOf, candidateKinds, makeWeek, getRecovery
 
 
 const __store = (() => {
-const { initial, makeWeek } = __engine;
+const { initial } = __engine;
 const { localDate, num, today, uid } = __types;
 const KEY = 'ultra-performance-v6-fresh-20261106';
+let savedRaw = null;
+let writes = Promise.resolve();
+let writeDatabase;
 function load() {
     let state = initial();
     const existing = localStorage.getItem(KEY);
     try {
-        const raw = localStorage.getItem(KEY);
-        if (raw) {
-            const x = JSON.parse(raw);
+        if (existing) {
+            const x = JSON.parse(existing);
             if (x?.version === 6 && Array.isArray(x.activities) && Array.isArray(x.plan) && Array.isArray(x.recovery)) {
                 state = { ...state, ...x, profile: { ...state.profile, ...x.profile } };
+                savedRaw = existing;
                 return state;
             }
         }
@@ -1172,18 +1185,54 @@ function load() {
     }
     // Fail closed: never overwrite an unreadable or incompatible stored history.
     if (existing !== null) throw Error('Tallennettu harjoitusdata ei avaudu. Älä tyhjennä selaimen tietoja; palauta varmuuskopio.');
-    makeWeek(state, today());
-    save(state);
+    savedRaw = null;
     return state;
 }
-function save(state) { try {
-    localStorage.setItem(KEY, JSON.stringify(state));
-    return true;
+function writerDatabase() {
+    if (!writeDatabase) {
+        writeDatabase = new Promise((resolve, reject) => {
+            const request = indexedDB.open(`${KEY}-writer`, 1);
+            request.onupgradeneeded = () => request.result.createObjectStore('lock');
+            request.onerror = () => reject(request.error);
+            request.onsuccess = () => {
+                const db = request.result;
+                db.onversionchange = db.onclose = () => { db.close(); writeDatabase = undefined; };
+                resolve(db);
+            };
+        }).catch(error => { writeDatabase = undefined; throw error; });
+    }
+    return writeDatabase;
 }
-catch (e) {
-    console.error('Tallennus epäonnistui', e);
-    return false;
-} }
+async function save(state) {
+    try {
+        // Capture at invocation so later edits cannot leak into an earlier save.
+        const next = JSON.stringify(state);
+        const write = writes.then(async () => {
+            const db = await writerDatabase();
+            return new Promise((resolve, reject) => {
+                // Every tab uses the same readwrite scope, even without Web Locks.
+                // The store stays empty. Both localStorage operations are synchronous
+                // while this transaction owns the scope.
+                const transaction = db.transaction('lock', 'readwrite');
+                transaction.onabort = () => reject(transaction.error);
+                const turn = transaction.objectStore('lock').get(0);
+                turn.onsuccess = () => {
+                    try {
+                        if (localStorage.getItem(KEY) !== savedRaw) return resolve('conflict');
+                        localStorage.setItem(KEY, next);
+                        savedRaw = next;
+                        resolve('saved');
+                    } catch (error) { reject(error); }
+                };
+            });
+        });
+        writes = write.catch(() => {});
+        return await write;
+    } catch (e) {
+        console.error('Tallennus epäonnistui', e);
+        return 'unavailable';
+    }
+}
 function migrateLegacy(state, old) {
     if (!old || !Array.isArray(old.history))
         throw Error('Vanha tiedosto ei sisällä historiaa');
@@ -1542,9 +1591,14 @@ function ensureTrainingWeeks(){
       makeWeek(state,w);changed=true;
     }
   }
-  if(changed)save(state);
+  if(changed)void commit(false);
 }
-ensureTrainingWeeks();
+function ensurePlanWeek() {
+    const end = addDays(planWeek, 6);
+    if (state.plan.some(p => p.date >= planWeek && p.date <= end)) return;
+    makeWeek(state, planWeek);
+    void commit(false);
+}
 let tab = 'today';
 let activeModal = '';
 let previewPlanId = '', previewReturnTab = 'plan', customWorkout = false;
@@ -1743,7 +1797,10 @@ async function synchronizeRemote({automatic=false}={}){
       if(!snapshot||Date.now()-Date.parse(snapshot.updatedAt)>6*3600e3){snapshot=(await remoteFetch('/sync','POST')).snapshot}
     }else{snapshot=(await remoteFetch('/sync?force=1','POST')).snapshot}
     const result=importSnapshot(snapshot);
-    if(result.changed)commit(false);
+    if (result.changed && !await commit(false)) {
+      syncMessage = translate(saveFailure);
+      return;
+    }
     lastSyncAt=result.timestamp||new Date().toISOString();localStorage.setItem('up62-last-sync',lastSyncAt);
     const label=k=>({garmin:'Garmin',ouraRecovery:'Oura palautuminen',ouraWorkouts:'Oura aktiviteetit'}[k]||k);
     const src=Object.entries(result.sourceUpdatedAt).map(([k,v])=>`${label(k)} ${formatDate(v)}`).join(' · ');
@@ -1752,7 +1809,7 @@ async function synchronizeRemote({automatic=false}={}){
   finally{syncBusy=false;render()}
 }
 async function autoSyncIfDue(force=false){
-  if(coachPilotEnabled||!autoSyncEnabled||!workerUrl||state.active||document.visibilityState==='hidden'||!navigator.onLine)return;
+  if(coachPilotEnabled||!autoSyncEnabled||!workerUrl||state.active||saveFailure||document.visibilityState==='hidden'||!navigator.onLine)return;
   await deviceReadyPromise;
   if(!workerAdmin&&!deviceCredential)return;
   if(!force&&Date.now()-lastAutoAttempt<30*60e3)return;
@@ -1770,16 +1827,16 @@ async function disconnectOura(){
 }
 
 const logAction = (message, reason, type = 'user') => state.changes.unshift({ id: uid('log'), date: new Date().toISOString(), message, reason, type });
-let saveFailed = false;
-function commit(reRender = true) {
-  const previouslyFailed = saveFailed;
-  const saved = save(state);
-  saveFailed = !saved;
+let saveFailure = null;
+async function commit(reRender = true) {
+  const result = await save(state);
+  const previousFailure = saveFailure;
+  const saved = result === 'saved';
+  saveFailure = saved ? null : result === 'conflict' ? 'workoutSaveConflict' : 'workoutSaveFailed';
   // Always refresh after a failed write. Otherwise the in-memory workout may
   // differ from the visible sets, leaving the user unable to export it safely.
-  if (reRender || !saved || previouslyFailed) render();
-  if (!saved && !previouslyFailed)
-    alert('Tallennus epäonnistui. Viimeisimmät muutokset ovat vain tämän istunnon muistissa. Älä sulje sovellusta; vie JSON-varmuuskopio nyt.');
+  if (reRender || !saved || previousFailure) render();
+  if (!saved && saveFailure !== previousFailure) alert(`${translate(saveFailure)} ${translate('workoutSaveDraft')}`);
   return saved;
 }
 function flash(msg) { const t = document.getElementById('toast'); if (!t)
@@ -2295,10 +2352,6 @@ function todayView() {
 function planEvent(p) { return `<div class="event ${['done','adjusted'].includes(p.status) ? 'complete' : ''}"><div class="day"><b>${dayNum(p.date)}</b><small>${dayName(p.date)}</small></div><div><div class="type ${p.sport === 'run' || p.sport === 'cycle' ? 'endurance' : ''}">${sportType(p.sport)} · ${p.priority.toUpperCase()} ${p.locked ? '· LOCKED' : ''}</div><button class="plan-preview" data-action="preview-plan" data-id="${esc(p.id)}" aria-label="Näytä harjoitus: ${esc(p.title)}"><span class="name">${esc(p.title)}</span><span class="preview-link">Näytä harjoitus →</span></button><div class="detail">${p.duration} min · ${p.status === 'done' ? 'Valmis' : p.status === 'adjusted' ? 'Mukautettu: '+(p.actualDuration||'?')+' / '+p.duration+' min · '+(TEMPLATES[p.actualKind]?.title||'Kevennetty') : p.status === 'skipped' ? 'Ohitettu' : p.adjustment ? 'Kevennetty suunnitelma' : 'Suunniteltu'}</div></div><div class="controls"><button class="btn sm ghost" data-action="edit-plan" data-id="${esc(p.id)}" aria-label="Muokkaa ${esc(p.title)}">✎</button><button class="btn sm ${p.locked ? 'primary' : 'ghost'}" data-action="lock-plan" data-id="${esc(p.id)}" aria-label="Lukitse harjoitus">${p.locked ? '◆' : '◇'}</button></div></div>`; }
 function activityRow(a) { return `<div class="history-row"><div><div class="date">${formatDay(a.date)} · ${esc(a.source === 'legacy' ? 'OLD DATA' : a.source.toUpperCase())}</div><b>${esc(displayActivityTitle(a))}</b><p>${a.duration} min${a.distanceKm ? ' · ' + fmt(a.distanceKm, 1) + ' km' : ''}${a.sessionRpe ? ' · sRPE ' + a.sessionRpe : ''}${a.sets.length ? ' · ' + a.sets.length + ' sarjaa' : ''}</p></div>${pill(categoryName(a), '')}</div>`; }
 function planView() {
-    const upcomingEnd=addDays(planWeek,6);
-    if(!state.plan.some(p=>p.date>=planWeek&&p.date<=upcomingEnd)){
-      makeWeek(state,planWeek);save(state);
-    }
     const weekEnd = addDays(planWeek, 6);
     const arr = state.plan.filter(p => p.date >= planWeek && p.date <= weekEnd).sort((a, b) => a.date.localeCompare(b.date));
     const done = arr.filter(p => ['done','adjusted'].includes(p.status)).length;
@@ -2511,7 +2564,7 @@ function render() {
     const focusId = app.querySelector('details[data-workout-panel] :focus')?.id;
     document.documentElement.lang = localization.language;
     const body = coachChatOpen ? coachChatView() : previewPlanId ? previewView() : tab === 'today' ? todayView() : tab === 'plan' ? planView() : tab === 'train' ? trainView() : tab === 'analyze' ? analyzeView() : settingsView();
-    const warning = saveFailed ? `<section class="save-warning" role="alert"><strong>Tallennus epäonnistui.</strong> Viimeisimmät muutokset ovat vain tämän istunnon muistissa. Älä sulje sovellusta. <button class="btn sm" data-action="export">Vie JSON-varmuuskopio</button></section>` : '';
+    const warning = saveFailure ? `<section class="save-warning" role="alert"><strong>${esc(translate(saveFailure))}</strong> ${esc(translate('workoutSaveDraft'))} ${btn('export', translate('workoutSaveExport'), 'sm')} ${btn('reload-saved-workouts', translate('workoutSaveReload'), 'sm')}</section>` : '';
     app.innerHTML = header() + warning + `<main>${body}</main>` + nav() + modalView();
     app.querySelectorAll('details[data-workout-panel]').forEach(panel => { panel.open = openPanels.has(panel.dataset.workoutPanel); });
     if (focusId && !activeModal) document.getElementById(focusId)?.focus({ preventScroll: true });
@@ -2533,7 +2586,9 @@ function changeTab(target) { if (!['today', 'plan', 'train', 'analyze', 'setting
         coachChatOpen = false;
         coachChatSession?.cancel();
     }
-    tab = target; previewPlanId = ''; customWorkout = false; activeModal = ''; window.scrollTo({ top: 0, behavior: 'auto' }); render(); }
+    tab = target; previewPlanId = ''; customWorkout = false; activeModal = '';
+    if (tab === 'plan') ensurePlanWeek();
+    window.scrollTo({ top: 0, behavior: 'auto' }); render(); }
 function notify(msg) { flash(msg); }
 function openModal(s) { activeModal = s; render(); }
 function start({ session, plan }) { try {
@@ -2578,10 +2633,10 @@ function parseOptional(form, key) { const raw = String(form.get(key) || '').trim
 function importExternalFile(file, kind) { if (file.size > 12 * 1024 * 1024) {
     alert('Tiedosto liian suuri');
     return;
-} file.text().then(contents => { try {
+} file.text().then(async contents => { try {
     const obj = JSON.parse(contents);
     const result = kind === 'garmin' ? importGarminJSON(state, obj) : importOuraJSON(state, obj);
-    if (commit()) notify(kind === 'garmin' ? `Garmin: ${'added' in result ? result.added : 0} aktiviteettia tuotu` : `Oura: ${result.added} mittausta tuotu`);
+    if (await commit()) notify(kind === 'garmin' ? `Garmin: ${'added' in result ? result.added : 0} aktiviteettia tuotu` : `Oura: ${result.added} mittausta tuotu`);
 }
 catch (e) {
     alert('Tuonti epäonnistui: ' + e.message);
@@ -2589,19 +2644,18 @@ catch (e) {
 function importFile(file) { if (file.size > 12 * 1024 * 1024) {
     alert('Tiedosto on liian suuri (enintään 12 MB).');
     return;
-} file.text().then(text => { try {
+} file.text().then(async text => { try {
     const raw = JSON.parse(text);
     if (raw?.version === 6 && !confirm('Korvataanko tämän sovelluksen nykyiset tiedot varmuuskopiolla?'))
         return;
     const result = importBackup(state, raw);
     state = result.state;
-    commit();
-    flash(result.message);
+    if (await commit()) flash(result.message);
 }
 catch (e) {
     alert('Tuonti epäonnistui: ' + e.message);
 } }); }
-window.addEventListener('click', (evt) => {
+window.addEventListener('click', async (evt) => {
     const b = evt.target.closest('[data-action]');
     if (!b)
         return;
@@ -2757,17 +2811,17 @@ window.addEventListener('click', (evt) => {
     }
     if (action === 'prev-week') {
         planWeek = addDays(planWeek, -7);
+        ensurePlanWeek();
         return render();
     }
     if (action === 'next-week') {
         planWeek = addDays(planWeek, 7);
-        makeWeek(state, planWeek);
-        commit();
-        return;
+        ensurePlanWeek();
+        return render();
     }
     if (action === 'capacity') {
         state.profile.capacity = value;
-        if (commit()) notify('Kapasiteetti tallennettu. Luo viikko uudelleen ottaa sen käyttöön.');
+        if (await commit()) notify('Kapasiteetti tallennettu. Luo viikko uudelleen ottaa sen käyttöön.');
         return;
     }
     if (action === 'rebuild-plan')
@@ -2804,12 +2858,16 @@ window.addEventListener('click', (evt) => {
     }
     if (action === 'split') {
         state.profile.split = value;
-        if (commit()) notify('Jako tallennettu tuleville viikoille');
+        if (await commit()) notify('Jako tallennettu tuleville viikoille');
         return;
     }
     if (action === 'export') {
         download(`stride-backup-${filenameDate()}.json`, JSON.stringify(state, null, 2));
         notify('Varmuuskopio ladattu');
+        return;
+    }
+    if (action === 'reload-saved-workouts') {
+        if (confirm(translate('workoutSaveReloadConfirm'))) location.reload();
         return;
     }
     if (action === 'export-csv') {
@@ -2870,7 +2928,7 @@ window.addEventListener('input', evt => {
       try{field?.setSelectionRange(pos,pos)}catch(e){}
     }
 });
-window.addEventListener('change', evt => {
+window.addEventListener('change', async evt => {
     if (evt.target?.id === 'app-theme') {
         applyTheme(evt.target.value, true);
         document.getElementById('theme-status').textContent = themeSaveFailed ? translate('themeStorageError') : '';
@@ -2896,7 +2954,7 @@ window.addEventListener('change', evt => {
             state.profile.autopilot = target.checked;
         else if (name === 'goalWeight' || name === 'kettlebellKg' || name === 'maxMinutes')
             state.profile[name] = num(target.value);
-        if (commit(false)) notify('Asetus tallennettu');
+        if (await commit(false)) notify('Asetus tallennettu');
         return;
     }
     if (target.id === 'exercise-chart') {
@@ -2935,7 +2993,7 @@ window.addEventListener('change', evt => {
         return;
     }
 });
-window.addEventListener('submit', evt => {
+window.addEventListener('submit', async evt => {
     const form = evt.target;
     if (!form?.id)
         return;
@@ -2991,7 +3049,7 @@ window.addEventListener('submit', evt => {
             const title = ACTIVITIES[sport] || 'Muu liikunta';
             addActivity(state, { source: 'manual', date, startedAt: `${date}T12:00:00`, sport, kind: 'unplanned', title, duration, distanceKm: num(fd.get('distance')), ascentM: num(fd.get('ascent')), avgHr: num(fd.get('hr')), sessionRpe: rpe, legStress: legs, notes: String(fd.get('notes') || '').slice(0, 500), sets: [] });
             activeModal = '';
-            if (commit()) notify('Aktiviteetti tallennettu ja kuormitus huomioitu');
+            if (await commit()) notify('Aktiviteetti tallennettu ja kuormitus huomioitu');
             return;
         }
         if (form.id === 'recovery-form') {
@@ -3004,14 +3062,14 @@ window.addEventListener('submit', evt => {
             }
             recordRecovery(state, entry);
             activeModal = '';
-            if (commit()) notify('Palautumisen check-in tallennettu');
+            if (await commit()) notify('Palautumisen check-in tallennettu');
             return;
         }
         if (form.id === 'finish-form') {
             const a = finishSession(state, { rpe: num(fd.get('rpe'), 7), legs: num(fd.get('legs')), duration:parseOptional(fd,'duration'), distance: parseOptional(fd, 'distance'), ascent: parseOptional(fd, 'ascent'), avgHr: parseOptional(fd, 'avgHr'), notes: String(fd.get('notes') || '').slice(0, 500) });
             activeModal = '';
             tab = 'today';
-            if (commit()) notify(`${a.title} tallennettu`);
+            if (await commit()) notify(`${a.title} tallennettu`);
             return;
         }
         if (form.id === 'feedback-form') {
@@ -3023,7 +3081,7 @@ window.addEventListener('submit', evt => {
             a.legStress = clamp(num(fd.get('legs')), 0, 3);
             if(!wasHigh&&a.sessionRpe>=7&&a.legStress>=3)__engine.adaptAfter(state,a);
             activeModal = '';
-            if (commit()) notify('Smart Check-in tallennettu');
+            if (await commit()) notify('Smart Check-in tallennettu');
             return;
         }
         if (form.id === 'plan-form') {
@@ -3041,7 +3099,7 @@ window.addEventListener('submit', evt => {
             p.duration = clamp(num(fd.get('duration'), 45), 20, 240);
             p.locked = false;
             activeModal = '';
-            if (commit()) notify('Suunnitelma päivitetty');
+            if (await commit()) notify('Suunnitelma päivitetty');
             return;
         }
     }
@@ -3093,6 +3151,7 @@ window.addEventListener('online',()=>{
     void autoSyncIfDue(true);
 });
 setInterval(()=>void autoSyncIfDue(),30*60e3);
+ensureTrainingWeeks();
 render();
 void import('./src/coach/today.mjs').then(module => {
     localCoachModule = typeof module.evaluateTodayCoach === 'function' && Number.isFinite(module.CHECK_IN_MAX_AGE_MS) ? module : null;
