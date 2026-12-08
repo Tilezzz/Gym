@@ -9,6 +9,7 @@ on:
       - 'src/**'
       - 'tests/release-upgrade-browser.cjs'
       - 'tests/local-history-browser.cjs'
+      - 'tests/shared-safety-browser.cjs'
       - '.github/workflows/release-upgrade.yml'
 permissions:
   contents: read
@@ -32,3 +33,5 @@ jobs:
         run: node tests/release-upgrade-browser.cjs "$RUNNER_TEMP/stride-66"
       - name: Protect local history across browser views
         run: node tests/local-history-browser.cjs
+      - name: Share the local safety gate across browser views
+        run: node tests/shared-safety-browser.cjs

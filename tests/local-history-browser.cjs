@@ -16,7 +16,9 @@ const locks = `[data-action="lock-plan"][data-id="${draftId}"]`;
   const cert = path.join(tlsDir, 'cert.pem'), privateKey = path.join(tlsDir, 'key.pem');
   execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
     '-subj', '/CN=localhost', '-keyout', privateKey, '-out', cert], { stdio: 'ignore' });
+  let disconnectServer = false;
   const server = https.createServer({ cert: await readFile(cert), key: await readFile(privateKey) }, async (req, res) => {
+    if (disconnectServer) return req.destroy();
     const url = new URL(req.url, 'http://localhost');
     if (!url.pathname.startsWith('/Gym/')) return res.writeHead(404).end();
     const file = path.resolve(root, url.pathname.slice('/Gym/'.length) || 'index.html');
@@ -143,7 +145,11 @@ const locks = `[data-action="lock-plan"][data-id="${draftId}"]`;
     await unavailable.close();
 
     await a.waitForFunction(() => navigator.serviceWorker.controller);
-    await ctx.setOffline(true);
+    // Drop HTTPS connections on WPE, where the offline override can abort reloads.
+    if (process.env.STRIDE_WEBKIT_BIN) {
+      disconnectServer = true;
+      server.closeAllConnections();
+    } else await ctx.setOffline(true);
     await a.reload();
     await a.locator('nav [data-tab="train"]').click();
     await a.locator('[data-field="reps"]').first().waitFor();

@@ -92,10 +92,9 @@ test('the Coach card translates engine questions and updates on local day rollov
   ]) {
     const nextDay = new Date(2026, 10, 28);
     const result = {};
-    const actions = {};
-    const checkInButton = {};
+    const refreshButton = {};
     const panel = { dataset: { day, planId: plan.id }, querySelector: selector =>
-      ({ '#local-coach-result': result, '#local-coach-actions': actions, '[data-action="local-coach-check-in"]': checkInButton })[selector] };
+      ({ '#local-coach-result': result, '[data-action="local-coach-refresh"]': refreshButton })[selector] };
     const ui = {
       language, assessment, state: v6(), plan, nextDay,
       esc: String, workoutMinutes: minutes => `${minutes} min`,
@@ -111,6 +110,7 @@ test('the Coach card translates engine questions and updates on local day rollov
       const { localDate } = __types;
       const { translate } = __i18n.create(language, () => ({ getItem: () => null }));
       const coachChatOpen = false;
+      const sharedSafetyBlock = () => '';
       let localCoachModule = { evaluateTodayCoach: () => assessment, CHECK_IN_MAX_AGE_MS: 12 * 3600000 };
       let localCoachRefreshTimer, localCoachCheckIn, coachBudget;
       ` + view + `
@@ -122,7 +122,7 @@ test('the Coach card translates engine questions and updates on local day rollov
     assert.ok(ui.assessmentView.includes(question));
     assert.ok(ui.unavailableView.includes(unavailable));
     assert.ok(result.innerHTML.includes(dayChanged));
-    assert.equal(checkInButton.hidden, true);
+    assert.equal(refreshButton.hidden, false);
     assert.deepEqual(ui.state, v6());
   }
 });

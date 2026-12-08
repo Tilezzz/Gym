@@ -1,0 +1,24 @@
+# STR-P0-01 · Yhteinen paikallinen oireportti
+
+Pohja on Tilezzz/Gymin main `45730e592b5e734d91eb0a7798e60cb087b3541e`, joka sisältää PR #24:n kirjoitussuojan. Oireportti käyttää samaa IndexedDB-kirjoitusvuoroa kuin v6-tallennus. Jokainen uusi harjoitus lukee viimeisimmän oiretilan vuoron aikana ja tarkistaa näkyneen harjoituksen, paikallisen päivän ja oiretilan version ennen v6-kirjoitusta. Myös v6:n tarkka tavujono tarkistetaan ennen kirjoittamista. Keskeneräisen harjoituksen avaaminen on edelleen mahdollista.
+
+Coach-check-inin kipu, sairaus, epäselvä oire tai kiireellinen oire sekä palautumisen check-inin oirevastaus asettavat eston. Uusi oirekirjaus vanhentaa aiemmat vahvistukset, Coach-arvion ja mahdolliset ehdotukset. Esto säilyy vuorokauden vaihtuessa. Myöhemmin tehty oireeton kirjaus edellyttää erillistä kuittausta aiemmasta oireesta ennen kuin esto poistuu. Kiireellinen oire säilyttää kiireellisen tilansa myös lievemmän kirjauksen jälkeen. Sen kuittaus edellyttää käyttäjän vahvistusta terveydenhuollon arviosta. Kuittaus on käytettävissä aikaisintaan kirjauksen jälkeisenä paikallisena päivänä. Toisessa näkymässä uudemman kirjauksen jälkeen vanha kuittaus täytyy tehdä uudelleen.
+
+Oiretila on oma version `1` tietue samassa IndexedDB-tietokannassa. Se sisältää oireluokan, paikallisen päivän ja satunnaisen versiotunnisteen. V6:n skeema, tallennusavain ja varmuuskopiot eivät muutu. Tietuetta ei lähetetä verkkoon. Tietojen lukuvirhe, tuntematon versio tai kesken jäänyt kirjoitus estää uuden harjoituksen. Paikallinen merkki säilyttää kirjoitusvirheen eston uudelleenavauksessa. Jos kumpikaan tallennus ei ota vastaan kirjoitusta, esto jää muistissa ilmoittavaan näkymään ja tavoitettuihin näkymiin BroadcastChannelin kautta. Näytä tallennusvirhe käyttäjälle ja kirjaa oire uudelleen, kun tallennus toimii. Tällaisen virheen jälkeen selain ei voi vahvistaa eston säilymistä itse suljetussa näkymässä tai uudelleenavauksessa. Älä käytä eri originia, selaimen profiilia tai erillistä PWA-asennusta yhteisen tallennustilan testinä.
+
+## Automaattinen varmennus
+
+Aja Node-regressiot komennolla `node --test tests/*.test.cjs`. Selainajot tarvitsevat Playwrightin, Chromiumin tai Linux WebKitin sekä OpenSSL:n. Aja `node tests/shared-safety-browser.cjs` ja `node tests/local-history-browser.cjs`. Julkaisupäivitys testataan Chromiumissa komennolla `node tests/release-upgrade-browser.cjs /polku/6.6.0-versioon`. Vertailucommit on `f87bd9f9914ad934c8a4cae87640333c2cad5136`. Testit käyttävät vain synteettistä historiaa ja paikallista HTTPS-palvelinta.
+
+## Fyysisen iPhonen hyväksyntätesti
+
+Päivitä kaikki testinäkymät samaan versioon. Aiemman version avoin näkymä tarvitsee uudelleenlatauksen ennen kuin se käyttää uutta oireporttia.
+
+1. Käytä erillistä hyväksyttyä HTTPS-QA-originia ja sen `/Gym/`-polkua. Asenna testioriginin PWA kotinäytölle. Avaa sovellus verkossa ja varmista, että se aukeaa uudelleen ilman verkkoa. Käytä synteettistä 40 minuutin treeniä ja yhtä aiempaa suoritusta. Pidä oikeat käyttäjätiedot ja palvelut testin ulkopuolella.
+2. Avaa sama QA-osoite kahdessa Safari-välilehdessä. Näytä toisessa Tänään tai esikatselu valmiina aloitukseen. Kirjaa ensimmäisessä kiireellinen oire. Palaa toiseen ja tarkista, että Tänään, Suunnitelma, Treeni, oma harjoitus ja esikatselu estävät aloituksen ja näyttävät syyn. Oireeton vastaus samana päivänä ei saa poistaa estoa. Jos iOS sallii kaksi näkymää samasta kotinäyttöasennuksesta, toista testi niissä. Safari ja kotinäyttösovellus voivat tallentaa erikseen.
+3. Tee kotinäyttö-PWA:ssa oirekirjaus. Sulje sovellus, kytke lentotila ja avaa PWA uudelleen. Tarkista esto myös paikallisen vuorokauden vaihduttua, esimerkiksi QA-laitteen testikelloa käyttäen. Tarkista, että oireeton kirjaus ilman erillistä kuittausta pitää eston päällä ja että oireen kuittaus vaatii oikean vahvistustekstin. Palauta testikello ennen muuta QA:ta.
+4. Tee synteettinen versiotesti erikseen tilanteella, jossa harjoitus on jo kesken. Kirjaa oire, avaa sovellus uudelleen offline-tilassa ja jatka harjoitusta. Tarkista, että kirjatut sarjat, keskeneräisen harjoituksen tunniste ja aiempi historia säilyivät. Toista keskeiset kohdat suomeksi ja englanniksi. Kirjaa laitteen malli, iOS-versio, sovelluksen commit, testatut näkymät ja mahdolliset erot ennen hyväksyntää.
+
+## Palautus
+
+Luonnosvaiheessa palautus on PR:n sulkeminen. Jos muutos on joskus käytössä ja UI-muutos joudutaan palauttamaan, tee korjausjulkaisu PR #24:n kirjoitussuojan ja version `1` oireportin päälle. Käytä uutta service workerin välimuistitunnistetta. Älä palauta jaettua käyttöä julkaisuun, jonka aloitusreitit eivät lue oiretilaa. Sulje tai päivitä vanhaan sovellusversioon jääneet näkymät. Pidä selaimen sivustodata, v6-tiedot, varmuuskopiot ja oiretila paikallaan. Tarkista korjausjulkaisun jälkeen päivitys, aiemmin tallennettu esto, aktiivisen harjoituksen jatkaminen ja offline-avaus.

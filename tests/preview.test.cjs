@@ -17,7 +17,6 @@ function setup(language = 'fi') {
   const view=html.slice(html.indexOf('function coachSessionProposal('),html.indexOf('function planEvent('));
   const train=html.slice(html.indexOf('function kindsBySport('),html.indexOf('function swapCandidates('));
   const active=html.slice(html.indexOf('function activeView('),html.indexOf('function svgSpark('));
-  const start=html.slice(html.indexOf('function start({ session, plan })'),html.indexOf('function updateTimer('));
   vm.runInNewContext(engine+`
     const {generate,coachEvidence,coachRecommendation,getRecovery,progression,recoveryAdvice,weekStats,formatDuration,startSession}=__engine;
     const {TEMPLATES,ACTIVITIES}=__catalog;
@@ -25,12 +24,16 @@ function setup(language = 'fi') {
     const {translate,formatDay}=__i18n.create(${JSON.stringify(language)},()=>localStorage);
     let state=__engine.initial(),coachBudget=null,localCoachCheckIn=null,customWorkout=false,selectedKind='gym-full-a',selectedMinutes=45,previewPlanId='';
     let restUntil = 0, tab = 'today', activeModal = '';
+    let startPending = false, safetySubmitting = false, safetyUnverifiedInView = false;
+    let sharedSafety = { version: 1, revision: null, hold: null };
+    const startWithSafety = async check => check(sharedSafety, () => 'saved');
+    const useSharedSafety = snapshot => { sharedSafety = snapshot; };
     let workoutLibraryOpen = false;
     const events = [];
     const render = () => events.push('render');
     const notify = message => events.push(message);
     const alert = message => events.push(message);
-    const commit = () => events.push('commit');
+    const reportSave = result => events.push(result === 'saved' ? 'commit' : result);
     const window = { scrollTo() {} };
     const activitySummary = () => ({ minutes: { endurance: 0 } });
     const recoveryContext = () => null;
@@ -41,10 +44,10 @@ function setup(language = 'fi') {
     const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const pill = v => '<span>'+esc(v)+'</span>';
     const btn = (action, title, variant = 'ghost', extra = '') => \`<button class="btn \${variant}" data-action="\${action}" \${extra}>\${esc(title)}</button>\`;
-  `+view+train+active+start+`;globalThis.api={engine:__engine,state,today,plannedPreview,trainSelection,previewView,todayView,trainView,
+  `+view+train+active+`;globalThis.api={engine:__engine,state,today,plannedPreview,trainSelection,previewView,todayView,trainView,
     workoutSelectionKey,startDisplayedWorkout,events,
     configure(o){if('budget' in o)coachBudget={day:today(),minutes:o.budget};if('coach' in o)localCoachCheckIn=o.coach;
-      if('custom' in o)customWorkout=o.custom;if(o.id)previewPlanId=o.id;}};`,ctx);
+      if('custom' in o)customWorkout=o.custom;if('safety' in o)sharedSafety=o.safety;if(o.id)previewPlanId=o.id;}};`,ctx);
   ctx.api.setTime = date => { now = date.getTime(); };
   return ctx.api;
 }
@@ -67,14 +70,14 @@ test('Future interval preview retains planned intensity despite poor recovery to
   assert.equal(future.session.kind,'run-quality');assert.ok(future.session.segments.length>1);
   assert.equal(JSON.stringify(a.state),before);
 });
-test('Today preview, Train selection and started session agree on recovery adjustment and budget',()=>{
+test('Today preview, Train selection and started session agree on recovery adjustment and budget', async () =>{
   const a=setup(),p=plan(a,'run-long');
   a.state.recovery=[{date:a.today(),energy:1,legs:3,sleepHours:4,pain:false}];
   a.configure({budget:30});
   const preview=a.plannedPreview(p),choice=a.trainSelection();
   assert.equal(choice.plan.id,p.id);assert.equal(choice.kind,'run-easy');assert.equal(choice.minutes,30);
   assert.equal(JSON.stringify(choice.session),JSON.stringify(preview.session));
-  a.startDisplayedWorkout(a.workoutSelectionKey(preview), choice);
+  await a.startDisplayedWorkout(a.workoutSelectionKey(preview), () => choice);
   assert.equal(JSON.stringify(a.state.active.session),JSON.stringify(preview.session));
 });
 test('Locked future plans are previewed without changing their kind or state',()=>{
@@ -95,7 +98,7 @@ test('Preview escapes plan titles and blocks start when pain is reported',()=>{
   assert.match(view,/data-action="start-plan"[^>]*disabled/);
 });
 
-test('Midnight invalidates the visible start and yesterday’s budget until the new workout is confirmed', () => {
+test('Midnight invalidates the visible start and yesterday’s budget until the new workout is confirmed', async () => {
   const a = setup();
   a.setTime(new Date(2026, 10, 27, 23, 59, 59));
   const previous = plan(a, 'run-quality');
@@ -110,17 +113,17 @@ test('Midnight invalidates the visible start and yesterday’s budget until the 
   const refreshed = a.trainSelection();
   assert.equal(refreshed.plan.id, next.id);
   assert.equal(refreshed.minutes, 60);
-  a.startDisplayedWorkout(a.workoutSelectionKey(shown), refreshed);
+  await a.startDisplayedWorkout(a.workoutSelectionKey(shown), () => refreshed);
   assert.equal(JSON.stringify(a.state), before);
   assert.equal(a.events[0], 'render');
   assert.match(a.events[1], /vahvista aloitus uudelleen/);
-  a.startDisplayedWorkout(a.workoutSelectionKey(refreshed), refreshed);
+  await a.startDisplayedWorkout(a.workoutSelectionKey(refreshed), () => refreshed);
   assert.equal(a.state.active.planId, next.id);
   assert.equal(a.state.active.session.kind, 'run-long');
   assert.equal(JSON.stringify(a.state.activities), '[{"id":"synthetic-history"}]');
 });
 
-test('High leg load softens Today, Preview, Train and the saved session to the same easy run', () => {
+test('High leg load softens Today, Preview, Train and the saved session to the same easy run', async () => {
   const a = setup();
   const p = plan(a, 'run-quality');
   a.configure({ id: p.id });
@@ -135,9 +138,9 @@ test('High leg load softens Today, Preview, Train and the saved session to the s
   assert.ok(a.todayView().includes(`<h2 class="headline">${preview.session.title}</h2>`));
   assert.ok(a.previewView().includes(`<h1 class="mt">${preview.session.title}</h1>`));
   assert.equal(a.workoutSelectionKey(preview), a.workoutSelectionKey(selected));
-  a.startDisplayedWorkout(a.workoutSelectionKey(shown), selected);
+  await a.startDisplayedWorkout(a.workoutSelectionKey(shown), () => selected);
   assert.equal(a.state.active, null, 'A previously rendered interval start must not start the new easy session');
-  a.startDisplayedWorkout(a.workoutSelectionKey(preview), selected);
+  await a.startDisplayedWorkout(a.workoutSelectionKey(preview), () => selected);
   assert.deepEqual(a.state.active.session, preview.session);
 });
 
@@ -186,7 +189,7 @@ test('Today, Train and Preview show the same duration and localized goal for the
   }
 });
 
-test('A future planned workout stays a preview and a reported symptom prevents starting', () => {
+test('A future planned workout stays a preview and a reported symptom prevents starting', async () => {
   const a = setup('en');
   const future = plan(a, 'run-quality', '2099-01-01');
   a.configure({ id: future.id });
@@ -204,8 +207,8 @@ test('A future planned workout stays a preview and a reported symptom prevents s
     assert.match(view, /data-action="start-(?:plan|selected)"[^>]*disabled/);
   }
   const choice = a.trainSelection();
-  a.startDisplayedWorkout(a.workoutSelectionKey(choice), choice);
-  assert.match(a.events[0], /Pain or illness was reported/);
+  await a.startDisplayedWorkout(a.workoutSelectionKey(choice), () => choice);
+  assert.match(a.events.at(-1), /Pain or illness was reported/);
   assert.equal(JSON.stringify(a.state), before);
 });
 
@@ -214,7 +217,7 @@ for (const [language, messages] of [
   ['en', { symptom: 'Today’s Coach check-in flagged a symptom.', urgent: 'Seek urgent assessment before training.' }]
 ]) {
   for (const symptom of ['pain', 'illness', 'unclear', 'urgent']) {
-    test(`${language}: Coach ${symptom} blocks Today, Train and Preview despite an earlier symptom-free recovery`, () => {
+    test(`${language}: Coach ${symptom} blocks Today, Train and Preview despite an earlier symptom-free recovery`, async () => {
       const a = setup(language);
       const reportedAt = new Date(2026, 10, 27, 7);
       a.setTime(reportedAt);
@@ -238,7 +241,7 @@ for (const [language, messages] of [
         }
         for (const choice of [a.plannedPreview(p), a.trainSelection()]) {
           assert.equal(a.workoutSelectionKey(choice), selected);
-          a.startDisplayedWorkout(selected, choice);
+          await a.startDisplayedWorkout(selected, () => choice);
           assert.ok(a.events.at(-1).includes(message));
         }
         assert.equal(JSON.stringify(a.state), before);
@@ -247,35 +250,33 @@ for (const [language, messages] of [
   }
 }
 
-test('a Coach symptom also blocks a manual workout in Train', () => {
+test('a Coach symptom also blocks a manual workout in Train', async () => {
   const a = setup('en');
   a.configure({ custom: true, coach: { day: a.today(), symptoms: 'illness' } });
   assert.match(a.trainView(), /data-action="start-selected"[^>]*disabled/);
   const choice = a.trainSelection();
   assert.equal(choice.plan, null);
-  a.startDisplayedWorkout(a.workoutSelectionKey(choice), choice);
+  await a.startDisplayedWorkout(a.workoutSelectionKey(choice), () => choice);
   assert.equal(a.state.active, null);
-  assert.match(a.events[0], /flagged a symptom/);
+  assert.match(a.events.at(-1), /flagged a symptom/);
 });
 
-test('a symptom-free Coach check-in and a previous-day symptom preserve the existing selection and start', () => {
-  for (const report of ['none', 'previous-day-symptom']) {
-    const a = setup('en');
-    a.setTime(new Date(2026, 10, 28, 8));
-    const p = plan(a, 'run-quality');
-    a.state.recovery = [{ date: a.today(), energy: 3, legs: 3, pain: false }];
-    const initial = a.workoutSelectionKey(a.plannedPreview(p));
-    a.configure({ id: p.id, coach: report === 'none' ? { day: a.today(), symptoms: 'none' }
-      : { day: '2026-11-27', symptoms: 'none', lastSymptom: { value: 'urgent' } } });
-    for (const view of [a.todayView(), a.trainView(), a.previewView()]) {
-      assert.match(view, /data-action="start-(?:plan|selected)"/);
-      assert.doesNotMatch(view, /workout-start-warning|data-action="start-(?:plan|selected)"[^>]*disabled/);
-    }
-    const choice = a.trainSelection();
-    assert.equal(a.workoutSelectionKey(choice), initial);
-    a.startDisplayedWorkout(initial, choice);
-    assert.equal(a.state.active.planId, p.id);
-    assert.deepEqual(a.state.active.session, choice.session);
-    assert.deepEqual([...a.events], ['commit']);
-  }
+test('a symptom-free Coach check-in keeps the current choice, but a stored urgent hold survives midnight', async () => {
+  const a = setup('en');
+  a.setTime(new Date(2026, 10, 28, 8));
+  const p = plan(a, 'run-quality');
+  a.state.recovery = [{ date: a.today(), energy: 3, legs: 3, pain: false }];
+  a.configure({ id: p.id, coach: { day: a.today(), symptoms: 'none' } });
+  const choice = a.trainSelection();
+  const shown = a.workoutSelectionKey(choice);
+  a.configure({ safety: { version: 1, revision: 'hold', hold: { day: '2026-11-27', symptom: 'urgent' } } });
+  await a.startDisplayedWorkout(shown, () => choice);
+  assert.match(a.events.at(-1), /previously recorded urgent symptom/);
+  assert.equal(a.state.active, null);
+  a.configure({ safety: { version: 1, revision: 'cleared', hold: null } });
+  await a.startDisplayedWorkout(shown, () => choice);
+  assert.equal(a.state.active, null, 'the previous workout confirmation is stale');
+  await a.startDisplayedWorkout(a.workoutSelectionKey(choice), () => choice);
+  assert.equal(a.state.active.planId, p.id);
+  assert.deepEqual(a.state.active.session, choice.session);
 });
