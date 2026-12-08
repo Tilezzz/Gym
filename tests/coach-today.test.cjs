@@ -114,10 +114,10 @@ test('the Coach card translates engine questions and updates on local day rollov
       let localCoachModule = { evaluateTodayCoach: () => assessment, CHECK_IN_MAX_AGE_MS: 12 * 3600000 };
       let localCoachRefreshTimer, localCoachCheckIn, coachBudget;
       ` + view + `
-      globalThis.assessmentView = localCoachResult(plan, nextDay);
+      globalThis.assessmentView = localCoachResult({ plan, assessment });
       refreshLocalCoach();
       localCoachModule = null;
-      globalThis.unavailableView = localCoachResult(plan, nextDay);
+      globalThis.unavailableView = localCoachResult({ plan, assessment });
     `, ui);
     assert.ok(ui.assessmentView.includes(question));
     assert.ok(ui.unavailableView.includes(unavailable));

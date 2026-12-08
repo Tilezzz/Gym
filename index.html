@@ -339,7 +339,7 @@ const __i18n = (() => {
             autoAdjustments: 'Automatic minor adjustments', autoSync: 'Automatic sync',
             coachTrialDeviceId: 'Coach trial device ID',
             localCoach: 'Local Coach assessment',
-            localCoachScope: 'The assessment is advisory. Start workout uses the workout shown above.',
+            localCoachScope: 'The assessment is advisory. The Start button shows the duration of the workout it will start.',
             pilotOpen: 'Open Coach pilot', pilotTitle: 'Coach pilot', pilotRemoteDisabled: 'Device integrations are disabled in this pilot.',
             chatOpen: 'Open Coach chat', chatHeading: 'Coach',
             chatBack: 'Back to Today', chatBadge: 'Test mode', chatTestReply: 'Test response',
@@ -499,7 +499,7 @@ const __i18n = (() => {
             autoAdjustments: 'Automaattiset pienet mukautukset', autoSync: 'Automaattinen synkronointi',
             coachTrialDeviceId: 'Coach-testin laitetunnus',
             localCoach: 'Paikallisen Coachin arvio',
-            localCoachScope: 'Arvio on neuvo. Aloita harjoitus käynnistää yllä näkyvän harjoituksen.',
+            localCoachScope: 'Arvio on neuvo. Aloituspainike kertoo käynnistyvän harjoituksen keston.',
             pilotOpen: 'Avaa Coach-pilotti', pilotTitle: 'Coach-pilotti', pilotRemoteDisabled: 'Laiteyhteydet ovat tässä pilotissa pois käytöstä.',
             chatOpen: 'Avaa Coach-keskustelu', chatHeading: 'Coach',
             chatBack: 'Takaisin Tänään-näkymään', chatBadge: 'Testitila', chatTestReply: 'Testivastaus',
@@ -1982,20 +1982,14 @@ function nav() {
         `<button data-action="tab" data-tab="${key}" class="${tab === key ? 'active' : ''}" aria-current="${tab === key ? 'page' : 'false'}"><span class="symbol" aria-hidden="true">${icon}</span><span>${esc(translate(key))}</span></button>`).join('')}</div></nav>`;
 }
 function header() { return `<header class="top"><div class="brand"><div class="brand-icon"><img src="symbol.svg" alt="" width="39" height="39"></div><div><strong>STRIDE</strong><span>HYBRID TRAINING SYSTEM · 7.0.0</span></div></div><div class="top-right"><div class="meta-date">${esc(formatDate(new Date(), { day: 'numeric', month: 'short' }))}<br><span style="color:#cdd6d6">${esc(formatDate(new Date(), { weekday: 'long' }))}</span></div><div class="avatar">HYB</div></div></header>`; }
-function localCoachResult(plan, now, showProposal = true) {
-    const sharedBlock = sharedSafetyBlock(localDate(now));
-    if (sharedBlock) return `<p class="warning mt">${esc(translate(sharedBlock))}</p>`;
+function localCoachResult({ plan, startBlock, assessment }, showProposal = true) {
+    if (startBlock) return `<p class="warning mt">${esc(translate(startBlock))}</p>`;
     if (!localCoachModule) {
         const key = localCoachModule === null ? 'coachUnavailable' : 'coachLoading';
         return `<p class="soft mt">${esc(translate(key))}</p>`;
     }
     if (!plan) return `<p class="soft mt">${esc(translate('coachNoPlan'))}</p>`;
-    let assessment;
-    try {
-        assessment = evaluateLocalCoach(plan, now);
-    } catch {
-        return `<p class="soft mt">${esc(translate('coachReviewFailed'))}</p>`;
-    }
+    if (!assessment) return `<p class="soft mt">${esc(translate('coachReviewFailed'))}</p>`;
     const { decision, proposal, observations, questionKeys } = assessment;
     const confirmed = observations.some(item => item.id === 'today-symptoms');
     const safety = decision.safety === 'routine' && !confirmed ? 'unconfirmed' : decision.safety;
@@ -2033,12 +2027,12 @@ function coachProposalText(proposal) {
         return `${translate('coachProposalWorkout')} · ${translate('coach-proposal-' + proposal.targetKind)}`;
     return '';
 }
-function localCoachCard(planned, day) {
-    const plan = planned?.date === day ? planned : null;
+function localCoachCard(choice) {
+    const { day, plan } = choice;
     return `<section class="card mt" id="local-coach" data-day="${esc(day)}" data-plan-id="${esc(plan?.id)}" aria-labelledby="local-coach-title">
       <h2 id="local-coach-title" tabindex="-1">${esc(translate('localCoach'))}</h2>
       <p class="soft mt">${esc(translate('localCoachScope'))}</p>
-      <div id="local-coach-result" aria-live="polite">${localCoachResult(plan, new Date())}</div>
+      <div id="local-coach-result" aria-live="polite">${localCoachResult(choice)}</div>
       <div id="local-coach-actions"><div class="btn-row mt">
         ${btn('local-coach-check-in', translate('coachOpenCheckIn'), 'ghost')}
         ${btn('local-coach-refresh', translate('coachRefresh'), 'ghost', localCoachModule ? '' : 'hidden')}
@@ -2068,7 +2062,7 @@ function refreshLocalCoach() {
     const current = panel.dataset.day === day;
     const plan = current ? state.plan.find(item => item.id === panel.dataset.planId && item.date === day && item.status === 'planned') : null;
     // Keep the workout controls intact so a stale Start still requires the existing confirmation.
-    panel.querySelector('#local-coach-result').innerHTML = current ? localCoachResult(plan, now)
+    panel.querySelector('#local-coach-result').innerHTML = current ? localCoachResult(plannedWorkoutDecision(plan, day, { now }))
         : `<p class="soft mt">${esc(translate('coachDayChanged'))}</p>`;
     panel.querySelector('[data-action="local-coach-refresh"]').hidden = !localCoachModule;
     scheduleLocalCoachRefresh(now);
@@ -2201,8 +2195,8 @@ function refreshCoachChatLocal() {
     const now = new Date();
     const day = localDate(now);
     const plan = state.active ? null : coachRecommendation(state, day).plan;
-    result.innerHTML = localCoachResult(plan?.date === day ? plan : null, now,
-        !coachWireEnabled() || (coachLiveEnabled() && !workoutStartBlock(day)));
+    const choice = plannedWorkoutDecision(plan?.date === day ? plan : null, day, { now });
+    result.innerHTML = localCoachResult(choice, !coachWireEnabled() || coachLiveEnabled());
     scheduleLocalCoachRefresh(now);
     coachChatSession?.refresh();
 }
@@ -2302,13 +2296,24 @@ function coachSessionProposal(plan,insight,budget){
 function budgetForDay(day) {
     return coachBudget?.day === day ? coachBudget.minutes : null;
 }
-function plannedPreview(p, day = today(), insight) {
-    const isToday = p.date === day && p.status === 'planned';
+// Resolve the session Start will use separately from any advisory Coach proposal.
+function plannedWorkoutDecision(p, day = today(), { insight, safety = sharedSafety, now = new Date() } = {}) {
+    const isToday = p?.date === day && p.status === 'planned';
+    const startBlock = (!p || isToday) ? workoutStartBlock(day, safety) : '';
+    let assessment = null;
+    if (isToday && !startBlock && localCoachModule) {
+        try {
+            assessment = evaluateLocalCoach(p, now);
+        } catch {
+            // Coach guidance is optional. The existing start gate still applies.
+        }
+    }
+    if (!p) return { day, plan: null, startBlock, assessment };
     const requested = isToday
         ? coachSessionProposal(p, insight ?? coachEvidence(state, day), budgetForDay(day) ?? p.duration)
         : null;
     const session = generate(state, requested?.kind ?? p.kind, requested?.minutes ?? p.duration, p, { adapt: isToday, date: day });
-    const proposal = isToday ? {
+    const adjustment = isToday ? {
         kind: session.kind, minutes: session.timeBudget, title: session.title,
         modified: session.kind !== p.kind || session.timeBudget !== p.duration || session.reduced,
         reason: [requested.reason, session.reduced ? session.reason : ''].filter(Boolean).join(' '),
@@ -2316,19 +2321,19 @@ function plannedPreview(p, day = today(), insight) {
           : session.kind === 'cycle-easy' ? 'Kevyt Z1–matala Z2.'
           : session.sport === 'strength' && session.rirTarget === 3 ? 'Väljennä sarjakuormaa ja pidä noin 3 toistoa varastossa.' : ''
     } : null;
-    return { day, plan: p, session, proposal, isToday };
+    return { day, plan: p, session, adjustment, isToday, startBlock, assessment };
 }
-function trainSelection(day = today(), recommendation = coachRecommendation(state, day)) {
-    const p = recommendation.plan;
-    if (!customWorkout && p?.date === day && p.status === 'planned') {
-        const { session } = plannedPreview(p, day, recommendation.coach);
-        return { day, plan: p, session, kind: session.kind, minutes: session.timeBudget };
-    }
-    const session = generate(state, selectedKind, selectedMinutes, undefined, { date: day });
-    return { day, plan: null, session, kind: session.kind, minutes: session.timeBudget };
+function trainSelection(day = today(), recommendation = coachRecommendation(state, day), safety = sharedSafety, now = new Date()) {
+    const { plan, coach } = recommendation;
+    const choice = !customWorkout && plan?.date === day && plan.status === 'planned'
+        ? plannedWorkoutDecision(plan, day, { insight: coach, safety, now })
+        : { day, plan: null, session: generate(state, selectedKind, selectedMinutes, undefined, { date: day }),
+            startBlock: workoutStartBlock(day, safety) };
+    return { ...choice, kind: choice.session.kind, minutes: choice.session.timeBudget };
 }
 function workoutSelectionKey({ day, plan, session }, safety = sharedSafety) {
-    return JSON.stringify([day, plan?.id ?? null, plan?.kind ?? null, plan?.duration ?? null, session, safety?.revision]);
+    return JSON.stringify([day, plan?.id, plan?.date, plan?.kind, plan?.duration, plan?.title,
+        plan?.status, plan?.locked, session, safety?.revision]);
 }
 function sharedSafetyBlock(day, safety = sharedSafety) {
     if (!safety || safetySubmitting || safetyUnverifiedInView) return 'coachSafetyUnavailable';
@@ -2356,10 +2361,11 @@ async function startDisplayedWorkout(expected, select) {
     startPending = true;
     try {
         const outcome = await startWithSafety((safety, persist) => {
-            const day = today();
+            const now = new Date();
+            const day = localDate(now);
             const block = workoutStartBlock(day, safety);
             if (block) return { block, safety };
-            const choice = select();
+            const choice = select(day, safety, now);
             if (!choice || choice.day !== day || workoutSelectionKey(choice, safety) !== expected || state.active)
                 return { changed: true, safety };
             const { session, plan } = choice;
@@ -2396,18 +2402,20 @@ function sessionDetails(session) {
       ? session.exercises.map((e,i) => `<div class="history-row"><div><div class="date">${i+1} · ${esc(e.group)}</div><b>${esc(e.name)}</b><p>${e.sets} × ${e.min}–${e.max} · lepo ${e.rest} s · RIR ${session.rirTarget}</p><p>${esc(progression(state,e).reason)}</p></div><span class="pill">${progression(state,e).weight ?? '—'} kg</span></div>`).join('')
       : session.segments.map((part,i) => `<div class="history-row"><div><div class="date">OSIO ${i+1}</div><b>${esc(part.title)}</b><p>${esc(part.effort)}</p></div><strong>${part.minutes} min</strong></div>`).join('');
 }
+function startWorkoutLabel(session) {
+    return `${translate('startWorkout')} · ${workoutMinutes(session.estimatedMinutes)}`;
+}
 function previewView() {
     const p = state.plan.find(x => x.id === previewPlanId);
     if (!p) return `<h1>${esc(translate('workoutNotFound'))}</h1><button class="btn" data-action="close-preview">${esc(translate('back'))}</button>`;
-    const choice = plannedPreview(p);
-    const { session, proposal, isToday } = choice;
-    const block = isToday && workoutStartBlock(choice.day);
+    const choice = plannedWorkoutDecision(p);
+    const { session, adjustment, isToday, startBlock: block } = choice;
     return `<button class="btn ghost" data-action="close-preview"><span aria-hidden="true">←</span> ${esc(translate('back'))}</button>
       <div class="eyebrow mt">HARJOITUKSEN ESIKATSELU · ${esc(formatDay(p.date))}</div><h1 class="mt">${esc(session.title)}</h1>
       ${workoutMeta(session)}
       <div class="badge-line">${pill(ACTIVITIES[p.sport])}${p.locked ? pill('Lukittu') : ''}</div>
       <section class="card"><h2>Suunnitelma ja perustelu</h2><p class="soft mt">Suunniteltu: ${esc(p.title)} · ${p.duration} min.</p>
-      <p class="soft mt">${isToday ? (block ? esc(translate(block)) : esc(proposal?.reason || session.reason)) : 'Suunnitelman tämänhetkinen sisältö. Päivän palautuminen ja siihen mennessä kertyneet suoritukset voivat vielä tarkentaa harjoitusta. Painoehdotukset perustuvat nykyiseen historiaan.'}</p>
+      <p class="soft mt">${isToday ? (block ? esc(translate(block)) : esc(adjustment?.reason || session.reason)) : 'Suunnitelman tämänhetkinen sisältö. Päivän palautuminen ja siihen mennessä kertyneet suoritukset voivat vielä tarkentaa harjoitusta. Painoehdotukset perustuvat nykyiseen historiaan.'}</p>
       ${p.status !== 'planned' ? '<p class="soft mt">Tämä on suunnitelman esikatselu. Toteutunut harjoitus löytyy historiasta.</p>' : ''}</section>
       <section class="card mt"><h2>Harjoituksen sisältö</h2>${session.sport === 'strength' ? `<p class="soft mt">Alkulämmittely noin ${session.warmupMinutes} min.</p>` : ''}${sessionDetails(session)}</section>
       ${runningAdviceView(p.kind)}
@@ -2422,7 +2430,7 @@ function previewView() {
       <p class="soft mt">Esikatselu ei käynnistä harjoitusta eikä muuta tallennettuja tietoja.</p>
       ${isToday && !state.active ? `${workoutStartWarning(block)}
         <button class="btn primary block mt" data-action="start-plan" data-id="${esc(p.id)}" data-workout="${esc(workoutSelectionKey(choice))}"
-          ${block ? 'disabled aria-describedby="workout-start-warning"' : ''}>${esc(translate('startWorkout'))}</button>` : ''}`;
+          ${block ? 'disabled aria-describedby="workout-start-warning"' : ''}>${esc(startWorkoutLabel(session))}</button>` : ''}`;
 }
 function workoutMinutes(minutes) {
     return `${fmt(minutes)} ${translate('minutesShort')}`;
@@ -2443,7 +2451,7 @@ function workoutTimeChoices(choices, budget, action) {
       id="${action}-${esc(minutes)}" class="choice${minutes === budget ? ' on' : ''}" data-action="${action}"
       data-minutes="${esc(minutes)}" aria-pressed="${minutes === budget}">${esc(workoutMinutes(minutes))}</button>`).join('')}</div>`;
 }
-function todayWorkoutCard(day, recommendation) {
+function todayWorkoutCard(day, recommendation, choice) {
     if (state.active) {
         return `<section class="card hero mt workout-focus">
           <p class="eyebrow">${esc(translate('workoutInProgress'))}</p>
@@ -2474,9 +2482,7 @@ function todayWorkoutCard(day, recommendation) {
         </section>`;
     }
 
-    const choice = plannedPreview(plan, day, coach);
-    const { session, proposal } = choice;
-    const block = workoutStartBlock(day);
+    const { session, adjustment, startBlock: block } = choice;
     const budget = budgetForDay(day) ?? plan.duration;
     const presets = [...new Set([20, 30, 45, 60, plan.duration].filter(n => Number.isFinite(n) && n >= 20 && n <= 180))].sort((a, b) => a - b);
     const timeControls = `<p class="soft mb">${esc(translate('workoutAvailable'))} · ${esc(workoutMinutes(budget))}</p>
@@ -2486,31 +2492,32 @@ function todayWorkoutCard(day, recommendation) {
       </div>`;
     return `<section class="card hero mt workout-focus">
       <div class="row between"><p class="eyebrow">${esc(translate('todayWorkout'))}</p>
-        ${!block && proposal.modified ? pill(translate('workoutAdjusted'), 'warn') : ''}</div>
+        ${!block && adjustment.modified ? pill(translate('workoutAdjusted'), 'warn') : ''}</div>
       <h2 class="headline">${esc(session.title)}</h2>
       ${workoutMeta(session)}
       ${workoutStartWarning(block)}
       <div class="btn-row workout-actions mt">
         <button class="btn primary" data-action="start-plan" data-id="${esc(plan.id)}" data-workout="${esc(workoutSelectionKey(choice))}"
-          ${block ? 'disabled aria-describedby="workout-start-warning"' : ''}>${esc(translate('startWorkout'))}</button>
+          ${block ? 'disabled aria-describedby="workout-start-warning"' : ''}>${esc(startWorkoutLabel(session))}</button>
         ${btn('preview-plan', translate('viewWorkout'), 'ghost', `data-id="${esc(plan.id)}"`)}
       </div>
       ${coach.level === 'check' && !coach.hasCheckIn ? btn('recovery', translate('assessment'), 'ghost mt') : ''}
       ${workoutPanel('today-time', 'workoutTimeLimit', timeControls)}
       ${workoutPanel('today-reasons', 'workoutReasons', `
         <p class="soft mb">${esc(translate('originalWorkout'))} · ${esc(plan.title)} · ${esc(workoutMinutes(plan.duration))}</p>
-        ${block ? '' : `${proposal.reason || proposal.intensity ? `<p class="soft mb">${esc([proposal.reason, proposal.intensity].filter(Boolean).join(' '))}</p>` : ''}${coachDetails}`}`)}
+        ${block ? '' : `${adjustment.reason || adjustment.intensity ? `<p class="soft mb">${esc([adjustment.reason, adjustment.intensity].filter(Boolean).join(' '))}</p>` : ''}${coachDetails}`}`)}
       ${btn('choose-other', translate('chooseOtherWorkout'), 'ghost mt')}
     </section>`;
 }
 function todayView() {
-    const day = today();
+    const now = new Date(), day = localDate(now);
     const stat = weekStats(state), co = coachRecommendation(state, day), r = getRecovery(state, day), advice = recoveryAdvice(state, day);
+    const choice = state.active ? null : plannedWorkoutDecision(co.plan?.date === day ? co.plan : null, day, { insight: co.coach, now });
     const recent = state.activities.slice().sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 4);
     const summary = activitySummary(state), trend = recoveryContext(state);
     return `<h1>${esc(translate('today'))}</h1>
- ${todayWorkoutCard(day, co)}
- ${state.active ? '' : localCoachCard(co.plan, day)}
+ ${todayWorkoutCard(day, co, choice)}
+ ${choice ? localCoachCard(choice) : ''}
  ${bp('VIIMEISET 7 PÄIVÄÄ')}<div class="kpis"><div class="kpi"><div class="tag">VOIMAHARJOITUKSET</div><div class="value green">${stat.strength}</div><div class="unit">${stat.sets} työsarjaa</div></div><div class="kpi"><div class="tag">JUOKSU</div><div class="value">${fmt(stat.runKm, 1)}</div><div class="unit">km · ${stat.runMinutes} min</div></div><div class="kpi"><div class="tag">MUU KESTÄVYYS</div><div class="value blue">${Math.max(0,summary.minutes.endurance-stat.runMinutes)}</div><div class="unit">min · pyöräily, vaellus, hiihto</div></div></div>
  <div class="title-row"><h2>Palautuminen</h2>${pill(r && r.date === today() ? 'CHECK-IN DONE' : 'NO CHECK-IN', r && r.date === today() ? 'green' : '')}</div>
  <section class="card"><div class="split"><div><label>OMA VIRE</label><div class="kpi value" style="border:0;padding:4px 0;background:transparent;min-height:0">${r && r.date === today() ? r.energy > 0 ? `${r.energy}/5` : "—" : '—'}</div></div><div><label>JALKOJEN TUNTEMUS</label><div class="kpi value" style="border:0;padding:4px 0;background:transparent;min-height:0">${r && r.date === today() ? `${r.legs}/3` : '—'}</div></div></div>
@@ -2523,10 +2530,12 @@ function todayView() {
 function planEvent(p) { return `<div class="event ${['done','adjusted'].includes(p.status) ? 'complete' : ''}"><div class="day"><b>${dayNum(p.date)}</b><small>${dayName(p.date)}</small></div><div><div class="type ${p.sport === 'run' || p.sport === 'cycle' ? 'endurance' : ''}">${sportType(p.sport)} · ${p.priority.toUpperCase()} ${p.locked ? '· LOCKED' : ''}</div><button class="plan-preview" data-action="preview-plan" data-id="${esc(p.id)}" aria-label="Näytä harjoitus: ${esc(p.title)}"><span class="name">${esc(p.title)}</span><span class="preview-link">Näytä harjoitus →</span></button><div class="detail">${p.duration} min · ${p.status === 'done' ? 'Valmis' : p.status === 'adjusted' ? 'Mukautettu: '+(p.actualDuration||'?')+' / '+p.duration+' min · '+(TEMPLATES[p.actualKind]?.title||'Kevennetty') : p.status === 'skipped' ? 'Ohitettu' : p.adjustment ? 'Kevennetty suunnitelma' : 'Suunniteltu'}</div></div><div class="controls"><button class="btn sm ghost" data-action="edit-plan" data-id="${esc(p.id)}" aria-label="Muokkaa ${esc(p.title)}">✎</button><button class="btn sm ${p.locked ? 'primary' : 'ghost'}" data-action="lock-plan" data-id="${esc(p.id)}" aria-label="Lukitse harjoitus">${p.locked ? '◆' : '◇'}</button></div></div>`; }
 function activityRow(a) { return `<div class="history-row"><div><div class="date">${formatDay(a.date)} · ${esc(a.source === 'legacy' ? 'OLD DATA' : a.source.toUpperCase())}</div><b>${esc(displayActivityTitle(a))}</b><p>${a.duration} min${a.distanceKm ? ' · ' + fmt(a.distanceKm, 1) + ' km' : ''}${a.sessionRpe ? ' · sRPE ' + a.sessionRpe : ''}${a.sets.length ? ' · ' + a.sets.length + ' sarjaa' : ''}</p></div>${pill(categoryName(a), '')}</div>`; }
 function planStartButton(plan) {
-    const choice = plannedPreview(plan);
-    const block = workoutStartBlock(choice.day);
+    const choice = plannedWorkoutDecision(plan);
+    const { session, adjustment, startBlock: block } = choice;
     const warningId = 'plan-start-warning-' + plan.id;
-    return workoutStartWarning(block, warningId) + btn('start-plan', translate('startWorkout'), 'ghost',
+    const actual = adjustment.modified || session.title !== plan.title || session.estimatedMinutes !== plan.duration ? `<p class="soft">${esc(session.title)} · ${esc(workoutMinutes(session.estimatedMinutes))}
+        ${block ? '' : esc(adjustment.reason)}</p>` : '';
+    return actual + workoutStartWarning(block, warningId) + btn('start-plan', startWorkoutLabel(session), 'ghost',
         `data-id="${esc(plan.id)}" data-workout="${esc(workoutSelectionKey(choice))}" ${block ? `disabled aria-describedby="${esc(warningId)}"` : ''}`);
 }
 function planView() {
@@ -2551,9 +2560,8 @@ function trainView() {
     const day = today();
     const recommendation = coachRecommendation(state, day);
     const choice = trainSelection(day, recommendation);
-    const { session } = choice;
+    const { session, startBlock: block } = choice;
     const planned = recommendation.plan;
-    const block = workoutStartBlock(day);
     const budget = choice.plan ? budgetForDay(day) ?? choice.plan.duration : selectedMinutes;
     const presets = [...new Set([20, 30, 45, 60, 75, 90, budget])].sort((a, b) => a - b);
     const types = kindsBySport().map(([label, ids]) => `<div class="section-label">${esc(translate(label))}</div>
@@ -2566,12 +2574,12 @@ function trainView() {
         ${workoutMeta(session)}
         ${workoutStartWarning(block)}
         <button class="btn primary block quick-start" data-action="start-selected" data-workout="${esc(workoutSelectionKey(choice))}"
-          ${block ? 'disabled aria-describedby="workout-start-warning"' : ''}>${esc(translate('startWorkout'))}</button>
+          ${block ? 'disabled aria-describedby="workout-start-warning"' : ''}>${esc(startWorkoutLabel(session))}</button>
         ${workoutPanel('train-content', 'viewWorkout', sessionDetails(session))}
         ${workoutPanel('train-time', 'workoutTimeLimit', `
           <p class="soft mb">${esc(translate('workoutAvailable'))} · ${esc(workoutMinutes(budget))}</p>
           ${workoutTimeChoices(presets, budget, 'minutes')}`)}
-        ${workoutPanel('train-reasons', 'workoutReasons', `<p class="soft">${esc(session.reason)}</p>${runningAdviceView(choice.kind)}`)}
+        ${workoutPanel('train-reasons', 'workoutReasons', `<p class="soft">${esc(choice.adjustment?.reason || session.reason)}</p>${runningAdviceView(choice.kind)}`)}
       </section>
       <button class="btn ghost block mt library-toggle" data-action="library-toggle" aria-expanded="${workoutLibraryOpen}">
         ${esc(translate(workoutLibraryOpen ? 'hideWorkoutLibrary' : 'showWorkoutLibrary'))}
@@ -2918,14 +2926,13 @@ window.addEventListener('click', async (evt) => {
         return;
     }
     if (action === 'start-selected') {
-        return startDisplayedWorkout(b.dataset.workout, () => trainSelection());
+        return startDisplayedWorkout(b.dataset.workout, (day, safety, now) => trainSelection(day, undefined, safety, now));
     }
     if (action === 'start-plan') {
-        return startDisplayedWorkout(b.dataset.workout, () => {
-            const day = today();
+        return startDisplayedWorkout(b.dataset.workout, (day, safety, now) => {
             const p = previewPlanId || tab === 'plan' ? state.plan.find(x => x.id === (previewPlanId || id))
                 : coachRecommendation(state, day).plan;
-            return p?.id === id && p.date === day && p.status === 'planned' ? plannedPreview(p, day) : null;
+            return p?.id === id && p.date === day && p.status === 'planned' ? plannedWorkoutDecision(p, day, { safety, now }) : null;
         });
     }
     if (action === 'resume-active') {
