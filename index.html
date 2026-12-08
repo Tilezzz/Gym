@@ -403,7 +403,7 @@ const __i18n = (() => {
             coachCheckInExpired: 'The previous check-in has expired. Confirm how you feel again.',
             coachOpenCheckIn: 'Confirm how you feel', coachRefresh: 'Refresh assessment',
             coachCheckInTitle: 'Local Coach check-in',
-            coachCheckInScope: 'These answers stay in this session and only inform the Local Coach assessment.',
+            coachCheckInScope: 'Symptoms that block a workout start are stored on this device. Other answers stay in this session.',
             coachSubmit: 'Update assessment', coachSelect: 'Select an answer', coachOptional: 'Optional',
             coachRecent: 'Check-in confirmed', coachSymptoms: 'Pain or symptoms of illness right now?',
             coachEnergy: 'Energy now · 1–5', coachLegs: 'How heavy your legs feel · 0–3',
@@ -455,6 +455,12 @@ const __i18n = (() => {
             originalWorkout: 'Original plan', workoutAdjusted: 'Adjusted',
             startChanged: 'Your workout selection changed. Check it and confirm the start again.',
             painBeforeStart: 'Pain or illness was reported. Review your symptoms before starting.',
+            coachSafetyUnavailable: 'Shared safety status could not be verified. Starting is paused. Retry the symptom check-in when local storage is available.',
+            coachSafetyPrevious: 'A previous check-in flagged a symptom. The start remains blocked until you explicitly review it.',
+            coachSafetyUrgentPrevious: 'A previously recorded urgent symptom still blocks starting. Seek urgent assessment before returning to training.',
+            coachSafetyClear: 'I confirm the previous symptoms have resolved.',
+            coachSafetyClearUrgent: 'I confirm I have been cleared by a healthcare professional to return to training.',
+            coachSafetyReviewChanged: 'The safety status changed in another view. Reopen Check-in and review the current status.',
             coachSymptomBeforeStart: 'Today’s Coach check-in flagged a symptom. Review it before starting a workout.',
             coachUrgentBeforeStart: 'Today’s Coach check-in flagged an urgent symptom. Seek urgent assessment before training.',
             assessment: 'Take a Smart Check-in', recoveryCheckIn: 'Today’s check-in', logActivity: 'Log an activity',
@@ -557,7 +563,7 @@ const __i18n = (() => {
             coachCheckInExpired: 'Edellinen check-in vanheni. Vahvista tämänhetkinen olosi uudelleen.',
             coachOpenCheckIn: 'Vahvista olosi', coachRefresh: 'Päivitä arvio',
             coachCheckInTitle: 'Paikallisen Coachin check-in',
-            coachCheckInScope: 'Vastaukset säilyvät tässä istunnossa ja vaikuttavat vain paikallisen Coachin arvioon.',
+            coachCheckInScope: 'Harjoituksen aloituksen estävä oire tallennetaan tälle laitteelle. Muut vastaukset säilyvät vain tässä istunnossa.',
             coachSubmit: 'Päivitä arvio', coachSelect: 'Valitse vastaus', coachOptional: 'Valinnainen',
             coachRecent: 'Check-in vahvistettu', coachSymptoms: 'Onko sinulla nyt kipua tai sairausoireita?',
             coachEnergy: 'Tämänhetkinen vire · 1–5', coachLegs: 'Jalkojen raskaus · 0–3',
@@ -609,6 +615,12 @@ const __i18n = (() => {
             originalWorkout: 'Alkuperäinen suunnitelma', workoutAdjusted: 'Mukautettu',
             startChanged: 'Harjoitusvalinta muuttui. Tarkista harjoitus ja vahvista aloitus uudelleen.',
             painBeforeStart: 'Kipu- tai sairausoire on kirjattu. Arvioi oire ennen aloittamista.',
+            coachSafetyUnavailable: 'Yhteistä turvallisuustilaa ei voitu varmistaa. Harjoituksen aloitus estettiin. Yritä oirekirjausta uudelleen, kun paikallinen tallennus toimii.',
+            coachSafetyPrevious: 'Aiemmassa check-inissä ilmoitettiin oireesta. Aloitus on estetty, kunnes arvioit oireen uudelleen.',
+            coachSafetyUrgentPrevious: 'Aiemmin ilmoitettu kiireellinen oire estää yhä aloituksen. Hakeudu kiireelliseen arvioon ennen harjoitteluun palaamista.',
+            coachSafetyClear: 'Vahvistan, että aiemmin ilmoitetut oireet ovat poistuneet.',
+            coachSafetyClearUrgent: 'Vahvistan, että terveydenhuollon ammattilainen on arvioinut harjoitteluun palaamisen turvalliseksi.',
+            coachSafetyReviewChanged: 'Turvallisuustila muuttui toisessa näkymässä. Avaa check-in uudelleen ja tarkista nykyinen tila.',
             coachSymptomBeforeStart: 'Tämän päivän Coach-check-inissä ilmoitettiin oireesta. Selvitä oire ennen harjoituksen aloittamista.',
             coachUrgentBeforeStart: 'Tämän päivän Coach-check-inissä ilmoitettiin kiireellisestä oireesta. Hakeudu kiireelliseen arvioon ennen harjoittelua.',
             assessment: 'Tee Smart Check-in', recoveryCheckIn: 'Päivän check-in', logActivity: 'Kirjaa muu liikunta',
@@ -1167,6 +1179,7 @@ const KEY = 'ultra-performance-v6-fresh-20261106';
 let savedRaw = null;
 let writes = Promise.resolve();
 let writeDatabase;
+let startGeneration = 0;
 function load() {
     let state = initial();
     const existing = localStorage.getItem(KEY);
@@ -1203,35 +1216,118 @@ function writerDatabase() {
     }
     return writeDatabase;
 }
+const SAFETY_KEY = 'coach-safety';
+const SAFETY_SIGNAL = 'stride-coach-safety-signal';
+const symptoms = ['pain', 'illness', 'unclear', 'urgent'];
+const initialSafety = Object.freeze({ version: 1, revision: null, hold: null });
+
+function writeTurn(key, run) {
+    const write = writes.then(async () => {
+        const db = await writerDatabase();
+        return new Promise((resolve, reject) => {
+            // PR #24 and the safety gate share this readwrite scope across views.
+            const transaction = db.transaction('lock', 'readwrite');
+            const store = transaction.objectStore('lock');
+            let result;
+            transaction.onabort = () => reject(transaction.error);
+            transaction.oncomplete = () => resolve(result);
+            const turn = store.get(key);
+            turn.onsuccess = () => {
+                try { result = run(turn.result, store); }
+                catch (error) { reject(error); transaction.abort(); }
+            };
+        });
+    });
+    writes = write.catch(() => {});
+    return write;
+}
+function persistRaw(next) {
+    if (localStorage.getItem(KEY) !== savedRaw) return 'conflict';
+    localStorage.setItem(KEY, next);
+    savedRaw = next;
+    return 'saved';
+}
 async function save(state) {
     try {
         // Capture at invocation so later edits cannot leak into an earlier save.
         const next = JSON.stringify(state);
-        const write = writes.then(async () => {
-            const db = await writerDatabase();
-            return new Promise((resolve, reject) => {
-                // Every tab uses the same readwrite scope, even without Web Locks.
-                // The store stays empty. Both localStorage operations are synchronous
-                // while this transaction owns the scope.
-                const transaction = db.transaction('lock', 'readwrite');
-                transaction.onabort = () => reject(transaction.error);
-                const turn = transaction.objectStore('lock').get(0);
-                turn.onsuccess = () => {
-                    try {
-                        if (localStorage.getItem(KEY) !== savedRaw) return resolve('conflict');
-                        localStorage.setItem(KEY, next);
-                        savedRaw = next;
-                        resolve('saved');
-                    } catch (error) { reject(error); }
-                };
-            });
-        });
-        writes = write.catch(() => {});
-        return await write;
+        const generation = startGeneration;
+        return await writeTurn(0, () => generation === startGeneration ? persistRaw(next) : 'conflict');
     } catch (e) {
         console.error('Tallennus epäonnistui', e);
         return 'unavailable';
     }
+}
+function validatedSafety(raw) {
+    if (raw === undefined) return initialSafety;
+    if (raw?.version !== 1 || typeof raw.revision !== 'string'
+        || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(raw.revision)
+        || (raw.hold !== null && (!symptoms.includes(raw.hold?.symptom) || !/^\d{4}-\d{2}-\d{2}$/.test(raw.hold.day))))
+        throw Error('Unsupported local safety state');
+    return raw;
+}
+function readSafety(raw) {
+    const saved = validatedSafety(raw);
+    const signal = localStorage.getItem(SAFETY_SIGNAL);
+    return signal && signal !== saved.revision ? null : saved;
+}
+async function safetySnapshot() {
+    try { return await writeTurn(SAFETY_KEY, raw => readSafety(raw)); }
+    catch { return null; }
+}
+async function changeSafety(symptom, day, clearRevision) {
+    let signalWritten = false;
+    const protective = symptoms.includes(symptom);
+    try {
+        const result = await writeTurn(SAFETY_KEY, (raw, store) => {
+            const saved = validatedSafety(raw);
+            const verified = readSafety(raw);
+            let hold;
+            if (protective) {
+                hold = { symptom: saved.hold?.symptom === 'urgent' ? 'urgent' : symptom, day };
+            } else if (symptom === 'none' && clearRevision && verified?.revision === clearRevision
+                && saved.hold && day > saved.hold.day && day === today()) {
+                hold = null;
+            } else {
+                return { safety: verified, changed: false };
+            }
+            const safety = { version: 1, revision: crypto.randomUUID(), hold };
+            // Publish a local interlock before the durable write. On abort a
+            // mismatch blocks other views and survives reopening the app.
+            try {
+                localStorage.setItem(SAFETY_SIGNAL, safety.revision);
+                signalWritten = true;
+            } catch { /* IndexedDB is authoritative when the write completes. */ }
+            store.put(safety, SAFETY_KEY);
+            return { safety, changed: true };
+        });
+        if (result.changed) {
+            try {
+                if (localStorage.getItem(SAFETY_SIGNAL) === result.safety.revision)
+                    localStorage.removeItem(SAFETY_SIGNAL);
+            } catch { /* A matching signal does not block the durable record. */ }
+        }
+        // If a concurrently queued update replaced the signal, the caller
+        // still checks the durable state again before starting a workout.
+        return result;
+    } catch {
+        let signalMissing = false;
+        if (protective && !signalWritten) {
+            try { localStorage.setItem(SAFETY_SIGNAL, 'unverified'); } catch { signalMissing = true; }
+        }
+        return { safety: null, changed: false, signalMissing };
+    }
+}
+async function startWithSafety(check) {
+    try {
+        return await writeTurn(SAFETY_KEY, raw => check(readSafety(raw), next => {
+            let result;
+            try { result = persistRaw(next); } catch { return 'unavailable'; }
+            if (result === 'saved') startGeneration++;
+            return result;
+        }));
+    }
+    catch { return { block: 'coachSafetyUnavailable', safety: null }; }
 }
 function migrateLegacy(state, old) {
     if (!old || !Array.isArray(old.history))
@@ -1301,7 +1397,7 @@ function csvExport(state) {
     return '\ufeff' + rows.map(row => row.map(x => '"' + String(x ?? '').replaceAll('"', '""') + '"').join(';')).join('\r\n');
 }
 
-return { load, save, migrateLegacy, importBackup, filenameDate, download, csvExport };
+return { load, save, safetySnapshot, changeSafety, startWithSafety, SAFETY_SIGNAL, migrateLegacy, importBackup, filenameDate, download, csvExport };
 })();
 
 
@@ -1499,7 +1595,7 @@ return { importGarminJSON, importOuraJSON, importOuraWorkoutJSON };
 // main.js
 const { ACTIVITIES, EXERCISES, TEMPLATES } = __catalog;
 const { addActivity, coachEvidence, coachRecommendation, exerciseHistory, finishSession, formatDuration, generate, getRecovery, initial, makeWeek, recordRecovery, progression, recoveryAdvice, startSession, swapPlan, weekStats } = __engine;
-const { csvExport, download, filenameDate, importBackup, load, save } = __store;
+const { csvExport, download, filenameDate, importBackup, load, save, safetySnapshot, changeSafety, startWithSafety, SAFETY_SIGNAL } = __store;
 const { importGarminJSON, importOuraJSON, importOuraWorkoutJSON } = __external;
 const { addDays, clamp, localDate, monday, num, today, uid } = __types;
 const localization = __i18n.create(navigator.language, () => localStorage);
@@ -1610,6 +1706,41 @@ let workoutLibraryOpen = false;
 let coachBudget = null;
 let localCoachModule;
 let localCoachCheckIn = null;
+let sharedSafety = null;
+let safetyRead = 0;
+let safetySubmitting = false;
+let safetyUnverifiedInView = false;
+let startPending = false;
+let safetyUpdates;
+try { safetyUpdates = new BroadcastChannel('stride-coach-safety'); } catch { /* Storage events remain available. */ }
+
+function useSharedSafety(snapshot, redraw = true) {
+    if ((!sharedSafety && !snapshot) || (sharedSafety && snapshot && sharedSafety.revision === snapshot.revision)) return;
+    sharedSafety = snapshot;
+    localCoachCheckIn = null;
+    coachChatSession?.clear();
+    if (redraw && !activeModal) render();
+}
+async function refreshSharedSafety() {
+    const request = ++safetyRead;
+    const snapshot = await safetySnapshot();
+    if (request === safetyRead) useSharedSafety(safetyUnverifiedInView ? null : snapshot);
+}
+async function submitSharedSafety(symptom, day, clearRevision) {
+    safetySubmitting = true;
+    ++safetyRead;
+    const result = await changeSafety(symptom, day, clearRevision);
+    const latest = await safetySnapshot();
+    ++safetyRead;
+    const changed = result.changed && latest?.revision === result.safety.revision;
+    if (changed && latest.hold) safetyUnverifiedInView = false;
+    if (result.signalMissing) safetyUnverifiedInView = true;
+    const safety = result.safety && !safetyUnverifiedInView ? latest : null;
+    useSharedSafety(safety, false);
+    safetySubmitting = false;
+    if (result.changed || !safety) safetyUpdates?.postMessage(result.signalMissing ? 'unverified' : 'refresh');
+    return { safety, changed };
+}
 let localCoachRefreshTimer;
 const coachQaChatEnabled = (location.protocol === 'https:' && /^[a-z0-9-]+\.stride-66-qa\.pages\.dev$/.test(location.hostname))
     || (['http:', 'https:'].includes(location.protocol) && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
@@ -1829,7 +1960,9 @@ async function disconnectOura(){
 const logAction = (message, reason, type = 'user') => state.changes.unshift({ id: uid('log'), date: new Date().toISOString(), message, reason, type });
 let saveFailure = null;
 async function commit(reRender = true) {
-  const result = await save(state);
+  return reportSave(await save(state), reRender);
+}
+function reportSave(result, reRender = true) {
   const previousFailure = saveFailure;
   const saved = result === 'saved';
   saveFailure = saved ? null : result === 'conflict' ? 'workoutSaveConflict' : 'workoutSaveFailed';
@@ -1850,6 +1983,8 @@ function nav() {
 }
 function header() { return `<header class="top"><div class="brand"><div class="brand-icon"><img src="symbol.svg" alt="" width="39" height="39"></div><div><strong>STRIDE</strong><span>HYBRID TRAINING SYSTEM · 7.0.0</span></div></div><div class="top-right"><div class="meta-date">${esc(formatDate(new Date(), { day: 'numeric', month: 'short' }))}<br><span style="color:#cdd6d6">${esc(formatDate(new Date(), { weekday: 'long' }))}</span></div><div class="avatar">HYB</div></div></header>`; }
 function localCoachResult(plan, now, showProposal = true) {
+    const sharedBlock = sharedSafetyBlock(localDate(now));
+    if (sharedBlock) return `<p class="warning mt">${esc(translate(sharedBlock))}</p>`;
     if (!localCoachModule) {
         const key = localCoachModule === null ? 'coachUnavailable' : 'coachLoading';
         return `<p class="soft mt">${esc(translate(key))}</p>`;
@@ -1904,9 +2039,9 @@ function localCoachCard(planned, day) {
       <h2 id="local-coach-title" tabindex="-1">${esc(translate('localCoach'))}</h2>
       <p class="soft mt">${esc(translate('localCoachScope'))}</p>
       <div id="local-coach-result" aria-live="polite">${localCoachResult(plan, new Date())}</div>
-      <div id="local-coach-actions" ${localCoachModule ? '' : 'hidden'}><div class="btn-row mt">
-        ${btn('local-coach-check-in', translate('coachOpenCheckIn'), 'ghost', plan ? '' : 'hidden')}
-        ${btn('local-coach-refresh', translate('coachRefresh'), 'ghost')}
+      <div id="local-coach-actions"><div class="btn-row mt">
+        ${btn('local-coach-check-in', translate('coachOpenCheckIn'), 'ghost')}
+        ${btn('local-coach-refresh', translate('coachRefresh'), 'ghost', localCoachModule ? '' : 'hidden')}
       </div></div>
       ${coachChatEnabled() ? btn('coach-chat-open', translate(coachPilotEnabled ? 'pilotOpen' : 'chatOpen'), 'ghost block mt', 'id="coach-chat-entry"') : ''}
     </section>`;
@@ -1935,8 +2070,7 @@ function refreshLocalCoach() {
     // Keep the workout controls intact so a stale Start still requires the existing confirmation.
     panel.querySelector('#local-coach-result').innerHTML = current ? localCoachResult(plan, now)
         : `<p class="soft mt">${esc(translate('coachDayChanged'))}</p>`;
-    panel.querySelector('#local-coach-actions').hidden = !localCoachModule;
-    panel.querySelector('[data-action="local-coach-check-in"]').hidden = !plan;
+    panel.querySelector('[data-action="local-coach-refresh"]').hidden = !localCoachModule;
     scheduleLocalCoachRefresh(now);
 }
 function coachChatView() {
@@ -2118,13 +2252,15 @@ function closeCoachChat() {
     window.scrollTo({ top: coachChatReturn.y, behavior: 'auto' });
 }
 function localCoachCheckInModal() {
+    const hold = sharedSafety?.hold;
+    const review = hold && today() > hold.day;
     const option = (value, key) => `<option value="${value}">${esc(translate(key))}</option>`;
     const scores = values => values.map(value => `<option value="${value}">${fmt(value)}</option>`).join('');
     return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true" aria-labelledby="local-coach-check-in-title">
       <div class="row between"><h2 id="local-coach-check-in-title">${esc(translate('coachCheckInTitle'))}</h2>
         ${btn('close', translate('close'), 'sm ghost')}</div>
       <p class="soft mt">${esc(translate('coachCheckInScope'))}</p>
-      <form id="local-coach-check-in-form" data-day="${esc(today())}">
+      <form id="local-coach-check-in-form" data-day="${esc(today())}" data-review="${esc(review ? sharedSafety.revision : '')}">
         <div class="field"><label for="local-coach-symptoms">${esc(translate('coachSymptoms'))}</label>
           <select id="local-coach-symptoms" name="symptoms" required>
             ${option('', 'coachSelect')}${option('none', 'coachNone')}${option('pain', 'coachPain')}
@@ -2144,6 +2280,7 @@ function localCoachCheckInModal() {
               ${option('single_night', 'coachOneNight')}${option('several_nights', 'coachManyNights')}${option('unknown', 'coachUnsure')}
             </select></div>
         </details>
+        ${review ? `<label class="check-row mt"><input type="checkbox" name="clearSafety"> ${esc(translate(hold.symptom === 'urgent' ? 'coachSafetyClearUrgent' : 'coachSafetyClear'))}</label>` : ''}
         <button type="submit" class="btn primary block mt">${esc(translate('coachSubmit'))}</button>
       </form>
     </section></div>`;
@@ -2190,10 +2327,19 @@ function trainSelection(day = today(), recommendation = coachRecommendation(stat
     const session = generate(state, selectedKind, selectedMinutes, undefined, { date: day });
     return { day, plan: null, session, kind: session.kind, minutes: session.timeBudget };
 }
-function workoutSelectionKey({ day, plan, session }) {
-    return JSON.stringify([day, plan?.id ?? null, plan?.kind ?? null, plan?.duration ?? null, session]);
+function workoutSelectionKey({ day, plan, session }, safety = sharedSafety) {
+    return JSON.stringify([day, plan?.id ?? null, plan?.kind ?? null, plan?.duration ?? null, session, safety?.revision]);
 }
-function workoutStartBlock(day) {
+function sharedSafetyBlock(day, safety = sharedSafety) {
+    if (!safety || safetySubmitting || safetyUnverifiedInView) return 'coachSafetyUnavailable';
+    if (!safety.hold) return '';
+    const urgent = safety.hold.symptom === 'urgent';
+    if (safety.hold.day === day) return urgent ? 'coachUrgentBeforeStart' : 'coachSymptomBeforeStart';
+    return urgent ? 'coachSafetyUrgentPrevious' : 'coachSafetyPrevious';
+}
+function workoutStartBlock(day, safety = sharedSafety) {
+    const shared = sharedSafetyBlock(day, safety);
+    if (shared) return shared;
     // A symptom flagged this local day remains a stop signal after a later symptom-free answer.
     if (localCoachCheckIn?.day === day) {
         const symptoms = [localCoachCheckIn.symptoms, localCoachCheckIn.lastSymptom?.value];
@@ -2202,18 +2348,43 @@ function workoutStartBlock(day) {
     }
     return getRecovery(state, day)?.pain ? 'painBeforeStart' : '';
 }
-function workoutStartWarning(block) {
-    return block ? `<p id="workout-start-warning" class="warning mt">${esc(translate(block))}</p>` : '';
+function workoutStartWarning(block, id = 'workout-start-warning') {
+    return block ? `<p id="${esc(id)}" class="warning mt">${esc(translate(block))}</p>` : '';
 }
-function startDisplayedWorkout(expected, choice) {
-    if (!choice || workoutSelectionKey(choice) !== expected) {
-        render();
-        notify(translate('startChanged'));
-        return;
-    }
-    const block = workoutStartBlock(choice.day);
-    if (block) return alert(translate(block));
-    return start(choice);
+async function startDisplayedWorkout(expected, select) {
+    if (startPending) return;
+    startPending = true;
+    try {
+        const outcome = await startWithSafety((safety, persist) => {
+            const day = today();
+            const block = workoutStartBlock(day, safety);
+            if (block) return { block, safety };
+            const choice = select();
+            if (!choice || choice.day !== day || workoutSelectionKey(choice, safety) !== expected || state.active)
+                return { changed: true, safety };
+            const { session, plan } = choice;
+            const candidate = { ...state };
+            startSession(candidate, session.kind, session.timeBudget, plan?.id, session);
+            if (candidate.active.date !== day) return { changed: true, safety };
+            const result = persist(JSON.stringify(candidate));
+            if (result === 'saved') state.active = candidate.active;
+            return { result, safety };
+        });
+        if ('safety' in outcome) useSharedSafety(safetyUnverifiedInView ? null : outcome.safety, false);
+        if (outcome.block || outcome.changed) {
+            render();
+            if (outcome.block) return alert(translate(outcome.block));
+            return notify(translate('startChanged'));
+        }
+        if (outcome.result === 'saved') {
+            restUntil = 0;
+            tab = 'train';
+            previewPlanId = '';
+            activeModal = '';
+            window.scrollTo(0, 0);
+        }
+        reportSave(outcome.result);
+    } finally { startPending = false; }
 }
 function runningAdviceView(kind) {
     if (!kind.startsWith('run')) return '';
@@ -2236,7 +2407,7 @@ function previewView() {
       ${workoutMeta(session)}
       <div class="badge-line">${pill(ACTIVITIES[p.sport])}${p.locked ? pill('Lukittu') : ''}</div>
       <section class="card"><h2>Suunnitelma ja perustelu</h2><p class="soft mt">Suunniteltu: ${esc(p.title)} · ${p.duration} min.</p>
-      <p class="soft mt">${isToday ? esc(proposal?.reason || session.reason) : 'Suunnitelman tämänhetkinen sisältö. Päivän palautuminen ja siihen mennessä kertyneet suoritukset voivat vielä tarkentaa harjoitusta. Painoehdotukset perustuvat nykyiseen historiaan.'}</p>
+      <p class="soft mt">${isToday ? (block ? esc(translate(block)) : esc(proposal?.reason || session.reason)) : 'Suunnitelman tämänhetkinen sisältö. Päivän palautuminen ja siihen mennessä kertyneet suoritukset voivat vielä tarkentaa harjoitusta. Painoehdotukset perustuvat nykyiseen historiaan.'}</p>
       ${p.status !== 'planned' ? '<p class="soft mt">Tämä on suunnitelman esikatselu. Toteutunut harjoitus löytyy historiasta.</p>' : ''}</section>
       <section class="card mt"><h2>Harjoituksen sisältö</h2>${session.sport === 'strength' ? `<p class="soft mt">Alkulämmittely noin ${session.warmupMinutes} min.</p>` : ''}${sessionDetails(session)}</section>
       ${runningAdviceView(p.kind)}
@@ -2278,6 +2449,7 @@ function todayWorkoutCard(day, recommendation) {
           <p class="eyebrow">${esc(translate('workoutInProgress'))}</p>
           <h2 class="headline">${esc(state.active.session.title)}</h2>
           ${btn('tab', translate('continueWorkout'), 'primary block quick-start', 'data-tab="train"')}
+          ${btn('local-coach-check-in', translate('coachOpenCheckIn'), 'ghost mt')}
         </section>`;
     }
 
@@ -2314,7 +2486,7 @@ function todayWorkoutCard(day, recommendation) {
       </div>`;
     return `<section class="card hero mt workout-focus">
       <div class="row between"><p class="eyebrow">${esc(translate('todayWorkout'))}</p>
-        ${proposal.modified ? pill(translate('workoutAdjusted'), 'warn') : ''}</div>
+        ${!block && proposal.modified ? pill(translate('workoutAdjusted'), 'warn') : ''}</div>
       <h2 class="headline">${esc(session.title)}</h2>
       ${workoutMeta(session)}
       ${workoutStartWarning(block)}
@@ -2327,8 +2499,7 @@ function todayWorkoutCard(day, recommendation) {
       ${workoutPanel('today-time', 'workoutTimeLimit', timeControls)}
       ${workoutPanel('today-reasons', 'workoutReasons', `
         <p class="soft mb">${esc(translate('originalWorkout'))} · ${esc(plan.title)} · ${esc(workoutMinutes(plan.duration))}</p>
-        ${proposal.reason || proposal.intensity ? `<p class="soft mb">${esc([proposal.reason, proposal.intensity].filter(Boolean).join(' '))}</p>` : ''}
-        ${coachDetails}`)}
+        ${block ? '' : `${proposal.reason || proposal.intensity ? `<p class="soft mb">${esc([proposal.reason, proposal.intensity].filter(Boolean).join(' '))}</p>` : ''}${coachDetails}`}`)}
       ${btn('choose-other', translate('chooseOtherWorkout'), 'ghost mt')}
     </section>`;
 }
@@ -2351,12 +2522,19 @@ function todayView() {
 }
 function planEvent(p) { return `<div class="event ${['done','adjusted'].includes(p.status) ? 'complete' : ''}"><div class="day"><b>${dayNum(p.date)}</b><small>${dayName(p.date)}</small></div><div><div class="type ${p.sport === 'run' || p.sport === 'cycle' ? 'endurance' : ''}">${sportType(p.sport)} · ${p.priority.toUpperCase()} ${p.locked ? '· LOCKED' : ''}</div><button class="plan-preview" data-action="preview-plan" data-id="${esc(p.id)}" aria-label="Näytä harjoitus: ${esc(p.title)}"><span class="name">${esc(p.title)}</span><span class="preview-link">Näytä harjoitus →</span></button><div class="detail">${p.duration} min · ${p.status === 'done' ? 'Valmis' : p.status === 'adjusted' ? 'Mukautettu: '+(p.actualDuration||'?')+' / '+p.duration+' min · '+(TEMPLATES[p.actualKind]?.title||'Kevennetty') : p.status === 'skipped' ? 'Ohitettu' : p.adjustment ? 'Kevennetty suunnitelma' : 'Suunniteltu'}</div></div><div class="controls"><button class="btn sm ghost" data-action="edit-plan" data-id="${esc(p.id)}" aria-label="Muokkaa ${esc(p.title)}">✎</button><button class="btn sm ${p.locked ? 'primary' : 'ghost'}" data-action="lock-plan" data-id="${esc(p.id)}" aria-label="Lukitse harjoitus">${p.locked ? '◆' : '◇'}</button></div></div>`; }
 function activityRow(a) { return `<div class="history-row"><div><div class="date">${formatDay(a.date)} · ${esc(a.source === 'legacy' ? 'OLD DATA' : a.source.toUpperCase())}</div><b>${esc(displayActivityTitle(a))}</b><p>${a.duration} min${a.distanceKm ? ' · ' + fmt(a.distanceKm, 1) + ' km' : ''}${a.sessionRpe ? ' · sRPE ' + a.sessionRpe : ''}${a.sets.length ? ' · ' + a.sets.length + ' sarjaa' : ''}</p></div>${pill(categoryName(a), '')}</div>`; }
+function planStartButton(plan) {
+    const choice = plannedPreview(plan);
+    const block = workoutStartBlock(choice.day);
+    const warningId = 'plan-start-warning-' + plan.id;
+    return workoutStartWarning(block, warningId) + btn('start-plan', translate('startWorkout'), 'ghost',
+        `data-id="${esc(plan.id)}" data-workout="${esc(workoutSelectionKey(choice))}" ${block ? `disabled aria-describedby="${esc(warningId)}"` : ''}`);
+}
 function planView() {
     const weekEnd = addDays(planWeek, 6);
     const arr = state.plan.filter(p => p.date >= planWeek && p.date <= weekEnd).sort((a, b) => a.date.localeCompare(b.date));
     const done = arr.filter(p => ['done','adjusted'].includes(p.status)).length;
     return `<div class="eyebrow">ADAPTIVE PLANNING</div><h1 class="mt">${esc(translate('planHeading'))}</h1><p class="lead">Key Session ensin. Lukitut harjoitukset säilyvät, eikä väliin jääneitä treenejä siirretä automaattisesti kuormittamaan seuraavia päiviä.</p>
- <section class="card mt"><div class="row between"><button class="btn sm ghost" data-action="prev-week">← Edellinen</button><strong>${formatDay(planWeek)} – ${formatDay(weekEnd)}</strong><button class="btn sm ghost" data-action="next-week">Seuraava →</button></div><div class="badge-line">${pill(`${done}/${arr.length} toteutunut`, 'green')}${pill(state.profile.capacity.toUpperCase())}</div><div class="divider"></div><div class="events">${arr.map(p => `<div>${planEvent(p)}<div class="btn-row mt" style="justify-content:flex-end">${p.status === 'planned' ? `${btn('preview-plan', translate('viewWorkout'), 'primary', `data-id="${esc(p.id)}"`)}${btn('start-plan', 'Aloita', 'ghost', `data-id="${esc(p.id)}" ${p.date === today() ? 'data-coach="1"' : ''}`)}${btn('skip-plan', 'Ohita', 'ghost', `data-id="${esc(p.id)}"`)}` : ''}</div></div>`).join('')}</div></section>
+ <section class="card mt"><div class="row between"><button class="btn sm ghost" data-action="prev-week">← Edellinen</button><strong>${formatDay(planWeek)} – ${formatDay(weekEnd)}</strong><button class="btn sm ghost" data-action="next-week">Seuraava →</button></div><div class="badge-line">${pill(`${done}/${arr.length} toteutunut`, 'green')}${pill(state.profile.capacity.toUpperCase())}</div><div class="divider"></div><div class="events">${arr.map(p => `<div>${planEvent(p)}<div class="btn-row mt" style="justify-content:flex-end">${p.status === 'planned' ? `${btn('preview-plan', translate('viewWorkout'), 'primary', `data-id="${esc(p.id)}"`)}${p.date === today() && !state.active ? planStartButton(p) : ''}${btn('skip-plan', 'Ohita', 'ghost', `data-id="${esc(p.id)}"`)}` : ''}</div></div>`).join('')}</div></section>
  <div class="title-row"><h2>Viikon kapasiteetti</h2>${pill('SUSTAINABLE')}</div><section class="card"><p class="soft">Ohjelma voi painottua 4, 5 tai 6–7 harjoitukseen. Harjoitusmäärän merkittävä lisäys vaatii hyväksyntäsi.</p><div class="choice-row mt">${[['minimum', 'Minimum · 4'], ['balanced', 'Balanced · 5'], ['performance', 'Performance · 6–7']].map(([k, l]) => `<button class="choice ${state.profile.capacity === k ? 'on' : ''}" data-action="capacity" data-value="${k}">${l}</button>`).join('')}</div><p class="micro mt">Kapasiteetin valinta koskee uutta viikkosuunnitelmaa. Ohjelma ei kasva automaattisesti vain siksi, että aikaa olisi enemmän.</p><div class="btn-row mt">${btn('rebuild-plan', 'Luo viikko uudelleen', 'primary')}${btn('activity', 'Kirjaa muu liikunta')}</div></section>
  <div class="title-row"><h2>Ohjelman muutokset</h2></div><section class="card">${state.changes.slice(0, 10).map(c => `<div class="history-row"><div><div class="date">${formatDate(c.date)} · ${c.type.toUpperCase()}</div><b>${esc(c.message)}</b><p>${esc(c.reason)}</p></div></div>`).join('') || '<div class="empty">Muutoksia ei ole vielä tehty.</div>'}</section>`;
 }
@@ -2591,18 +2769,6 @@ function changeTab(target) { if (!['today', 'plan', 'train', 'analyze', 'setting
     window.scrollTo({ top: 0, behavior: 'auto' }); render(); }
 function notify(msg) { flash(msg); }
 function openModal(s) { activeModal = s; render(); }
-function start({ session, plan }) { try {
-    startSession(state, session.kind, session.timeBudget, plan?.id, session);
-    restUntil=0;
-    tab = 'train';
-    previewPlanId = '';
-    activeModal = '';
-    commit();
-    window.scrollTo(0, 0);
-}
-catch (e) {
-    alert(e.message);
-} }
 function updateTimer() { const d = state.active; if (!d)
     return; const seconds = Math.max(0, Math.floor((Date.now() - Date.parse(d.startedAt)) / 1000)); const e = document.getElementById('elapsed'); if (e)
     e.textContent = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`; const rest = document.getElementById('rest'); if (rest) {
@@ -2703,7 +2869,7 @@ window.addEventListener('click', async (evt) => {
     }
     if (action === 'recovery')
         return openModal('recovery');
-    if (action === 'local-coach-check-in' && localCoachModule && !state.active) {
+    if (action === 'local-coach-check-in') {
         openModal('local-coach-check-in');
         document.getElementById('local-coach-symptoms')?.focus();
         return;
@@ -2752,13 +2918,15 @@ window.addEventListener('click', async (evt) => {
         return;
     }
     if (action === 'start-selected') {
-        return startDisplayedWorkout(b.dataset.workout, trainSelection());
+        return startDisplayedWorkout(b.dataset.workout, () => trainSelection());
     }
     if (action === 'start-plan') {
-        const day = today();
-        const p = previewPlanId ? state.plan.find(x => x.id === previewPlanId) : coachRecommendation(state, day).plan;
-        const choice = p?.id === id && p.date === day && p.status === 'planned' ? plannedPreview(p, day) : null;
-        return startDisplayedWorkout(b.dataset.workout, choice);
+        return startDisplayedWorkout(b.dataset.workout, () => {
+            const day = today();
+            const p = previewPlanId || tab === 'plan' ? state.plan.find(x => x.id === (previewPlanId || id))
+                : coachRecommendation(state, day).plan;
+            return p?.id === id && p.date === day && p.status === 'planned' ? plannedPreview(p, day) : null;
+        });
     }
     if (action === 'resume-active') {
         const log = document.getElementById('workout-log');
@@ -3032,13 +3200,19 @@ window.addEventListener('submit', async evt => {
         if (!form.reportValidity()) return;
         const fields = new FormData(form);
         const symptoms = String(fields.get('symptoms'));
-        const prior = localCoachCheckIn?.day === day ? localCoachCheckIn.lastSymptom : null;
-        const lastSymptom = symptoms === 'none' || prior?.value === 'urgent' ? prior : { value: symptoms, observedAt };
-        localCoachCheckIn = { day, observedAt, symptoms, lastSymptom, energy: Number(fields.get('energy')),
+        if (safetySubmitting) return;
+        const clear = fields.has('clearSafety') ? form.dataset.review : undefined;
+        const result = await submitSharedSafety(symptoms, day, clear);
+        if (!result.safety || ((symptoms !== 'none' || clear) && !result.changed)) {
+            render();
+            alert(translate(result.safety ? 'coachSafetyReviewChanged' : 'coachSafetyUnavailable'));
+            return;
+        }
+        localCoachCheckIn = { day, observedAt, symptoms, energy: Number(fields.get('energy')),
             legs: parseOptional(fields, 'legs'), sleepHours: parseOptional(fields, 'sleep'), sleepPattern: fields.get('pattern') || undefined };
         activeModal = '';
         render();
-        document.getElementById('local-coach-title')?.focus({ preventScroll: true });
+        (document.getElementById('local-coach-title') ?? document.querySelector('.workout-focus [data-action="local-coach-check-in"]'))?.focus({ preventScroll: true });
         return;
     }
     const fd = formData(form);
@@ -3059,6 +3233,11 @@ window.addEventListener('submit', async evt => {
                 const n = parseOptional(fd, k);
                 if (n !== undefined)
                     entry[name] = n;
+            }
+            if (entry.pain) {
+                if (safetySubmitting) return;
+                const result = await submitSharedSafety('unclear', entry.date);
+                if (!result.safety) alert(translate('coachSafetyUnavailable'));
             }
             recordRecovery(state, entry);
             activeModal = '';
@@ -3120,7 +3299,18 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
       }catch(e){console.info('Offline-välimuisti ei käynnistynyt',e)}
     });
 }
+safetyUpdates?.addEventListener('message', event => {
+    if (event.data === 'unverified') {
+        safetyUnverifiedInView = true;
+        useSharedSafety(null);
+    } else if (event.data === 'refresh') void refreshSharedSafety();
+});
+window.addEventListener('storage', event => {
+    if (event.key === SAFETY_SIGNAL) void refreshSharedSafety();
+});
+window.addEventListener('focus', refreshSharedSafety);
 window.addEventListener('pageshow',()=>{
+    void refreshSharedSafety();
     ensureTrainingWeeks();
     refreshLocalCoach();
     refreshCoachChatLocal();
@@ -3132,6 +3322,7 @@ window.addEventListener('pagehide',()=>coachChatSession?.cancel());
 document.addEventListener('visibilitychange',()=>{
     coachChatSession?.refresh();
     if(document.visibilityState==='visible'){
+        void refreshSharedSafety();
         ensureTrainingWeeks();
         if (coachChatOpen) {
             refreshCoachChatLocal();
@@ -3153,6 +3344,7 @@ window.addEventListener('online',()=>{
 setInterval(()=>void autoSyncIfDue(),30*60e3);
 ensureTrainingWeeks();
 render();
+void refreshSharedSafety();
 void import('./src/coach/today.mjs').then(module => {
     localCoachModule = typeof module.evaluateTodayCoach === 'function' && Number.isFinite(module.CHECK_IN_MAX_AGE_MS) ? module : null;
 }, () => { localCoachModule = null; }).then(() => {

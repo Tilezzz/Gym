@@ -14,11 +14,13 @@ const storage = new Map();
 const localStorage = {getItem:k=>storage.has(k)?storage.get(k):null,setItem:(k,v)=>storage.set(k,String(v))};
 const indexedDB = {open() {
   const request = {result: {transaction() {
-    return {objectStore: () => ({get() {
+    let aborted = false;
+    const transaction = {abort() { aborted = true; transaction.onabort(); }, objectStore: () => ({get() {
       const read = {};
-      queueMicrotask(() => read.onsuccess());
+      queueMicrotask(() => { read.onsuccess(); if (!aborted) transaction.oncomplete(); });
       return read;
     }})};
+    return transaction;
   }}};
   queueMicrotask(() => request.onsuccess());
   return request;
