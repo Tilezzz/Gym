@@ -12,6 +12,8 @@ Aja Node-regressiot komennolla `node --test tests/*.test.cjs`. Selainajot tarvit
 
 ## Fyysisen iPhonen hyväksyntätesti
 
+Päivitä kaikki testinäkymät samaan versioon. Aiemman version avoin näkymä tarvitsee uudelleenlatauksen ennen kuin se käyttää uutta oireporttia.
+
 1. Käytä erillistä hyväksyttyä HTTPS-QA-originia ja sen `/Gym/`-polkua. Asenna testioriginin PWA kotinäytölle. Avaa sovellus verkossa ja varmista, että se aukeaa uudelleen ilman verkkoa. Käytä synteettistä 40 minuutin treeniä ja yhtä aiempaa suoritusta. Pidä oikeat käyttäjätiedot ja palvelut testin ulkopuolella.
 2. Avaa sama QA-osoite kahdessa Safari-välilehdessä. Näytä toisessa Tänään tai esikatselu valmiina aloitukseen. Kirjaa ensimmäisessä kiireellinen oire. Palaa toiseen ja tarkista, että Tänään, Suunnitelma, Treeni, oma harjoitus ja esikatselu estävät aloituksen ja näyttävät syyn. Oireeton vastaus samana päivänä ei saa poistaa estoa. Jos iOS sallii kaksi näkymää samasta kotinäyttöasennuksesta, toista testi niissä. Safari ja kotinäyttösovellus voivat tallentaa erikseen.
 3. Tee kotinäyttö-PWA:ssa oirekirjaus. Sulje sovellus, kytke lentotila ja avaa PWA uudelleen. Tarkista esto myös paikallisen vuorokauden vaihduttua, esimerkiksi QA-laitteen testikelloa käyttäen. Tarkista, että oireeton kirjaus ilman erillistä kuittausta pitää eston päällä ja että oireen kuittaus vaatii oikean vahvistustekstin. Palauta testikello ennen muuta QA:ta.
