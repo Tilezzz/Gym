@@ -3,6 +3,7 @@ import { localDay } from './contracts.mjs';
 import { evaluateCoach, validateProposal } from './engine.mjs';
 
 export { CHECK_IN_MAX_AGE_MS } from './context.mjs';
+export { RULE_VERSION } from './contracts.mjs';
 
 // The engine contract carries Finnish questions. Map their reason or field to UI keys.
 const questionByReason = {
