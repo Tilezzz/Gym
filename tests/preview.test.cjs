@@ -20,10 +20,11 @@ function setup(language = 'fi') {
   vm.runInNewContext(engine+`
     const {generate,coachEvidence,coachRecommendation,getRecovery,progression,recoveryAdvice,weekStats,formatDuration,startSession}=__engine;
     const {TEMPLATES,ACTIVITIES}=__catalog;
-    const {today}=__types;
+    const {today,localDate}=__types;
     const {translate,formatDay}=__i18n.create(${JSON.stringify(language)},()=>localStorage);
     let state=__engine.initial(),coachBudget=null,localCoachCheckIn=null,customWorkout=false,selectedKind='gym-full-a',selectedMinutes=45,previewPlanId='';
     let restUntil = 0, tab = 'today', activeModal = '';
+    const localCoachModule = null;
     let startPending = false, safetySubmitting = false, safetyUnverifiedInView = false;
     let sharedSafety = { version: 1, revision: null, hold: null };
     const startWithSafety = async check => check(sharedSafety, () => 'saved');
@@ -44,7 +45,7 @@ function setup(language = 'fi') {
     const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const pill = v => '<span>'+esc(v)+'</span>';
     const btn = (action, title, variant = 'ghost', extra = '') => \`<button class="btn \${variant}" data-action="\${action}" \${extra}>\${esc(title)}</button>\`;
-  `+view+train+active+`;globalThis.api={engine:__engine,state,today,plannedPreview,trainSelection,previewView,todayView,trainView,
+  `+view+train+active+`;globalThis.api={engine:__engine,state,today,plannedWorkoutDecision,trainSelection,previewView,todayView,trainView,
     workoutSelectionKey,startDisplayedWorkout,events,
     configure(o){if('budget' in o)coachBudget={day:today(),minutes:o.budget};if('coach' in o)localCoachCheckIn=o.coach;
       if('custom' in o)customWorkout=o.custom;if('safety' in o)sharedSafety=o.safety;if(o.id)previewPlanId=o.id;}};`,ctx);
@@ -66,7 +67,7 @@ test('Preview leaves history, plan and an active workout byte-for-byte unchanged
 test('Future interval preview retains planned intensity despite poor recovery today',()=>{
   const a=setup(),p=plan(a,'run-quality','2099-01-01');
   a.state.recovery=[{date:a.today(),energy:1,legs:3,sleepHours:4,pain:false}];
-  const before=JSON.stringify(a.state),future=a.plannedPreview(p);
+  const before=JSON.stringify(a.state),future=a.plannedWorkoutDecision(p);
   assert.equal(future.session.kind,'run-quality');assert.ok(future.session.segments.length>1);
   assert.equal(JSON.stringify(a.state),before);
 });
@@ -74,7 +75,7 @@ test('Today preview, Train selection and started session agree on recovery adjus
   const a=setup(),p=plan(a,'run-long');
   a.state.recovery=[{date:a.today(),energy:1,legs:3,sleepHours:4,pain:false}];
   a.configure({budget:30});
-  const preview=a.plannedPreview(p),choice=a.trainSelection();
+  const preview=a.plannedWorkoutDecision(p),choice=a.trainSelection();
   assert.equal(choice.plan.id,p.id);assert.equal(choice.kind,'run-easy');assert.equal(choice.minutes,30);
   assert.equal(JSON.stringify(choice.session),JSON.stringify(preview.session));
   await a.startDisplayedWorkout(a.workoutSelectionKey(preview), () => choice);
@@ -82,7 +83,7 @@ test('Today preview, Train selection and started session agree on recovery adjus
 });
 test('Locked future plans are previewed without changing their kind or state',()=>{
   const a=setup(),p=plan(a,'run-quality','2099-01-01',true);
-  const before=JSON.stringify(a.state);assert.equal(a.plannedPreview(p).session.kind,p.kind);
+  const before=JSON.stringify(a.state);assert.equal(a.plannedWorkoutDecision(p).session.kind,p.kind);
   assert.equal(JSON.stringify(a.state),before);
 });
 test('Rest day does not select a future plan as today; explicit manual choice overrides today',()=>{
@@ -127,14 +128,14 @@ test('High leg load softens Today, Preview, Train and the saved session to the s
   const a = setup();
   const p = plan(a, 'run-quality');
   a.configure({ id: p.id });
-  const shown = a.plannedPreview(p);
+  const shown = a.plannedWorkoutDecision(p);
   a.state.recovery = [{ date: a.today(), energy: 3, legs: 3 }];
   assert.equal(a.engine.coachEvidence(a.state).level, 'check');
-  const preview = a.plannedPreview(p);
+  const preview = a.plannedWorkoutDecision(p);
   const selected = a.trainSelection();
-  assert.equal(preview.proposal.kind, 'run-easy');
+  assert.equal(preview.adjustment.kind, 'run-easy');
   assert.equal(preview.session.reduced, true);
-  assert.match(preview.proposal.reason, /Tehoharjoitus muutettiin kevyeksi/);
+  assert.match(preview.adjustment.reason, /Tehoharjoitus muutettiin kevyeksi/);
   assert.ok(a.todayView().includes(`<h2 class="headline">${preview.session.title}</h2>`));
   assert.ok(a.previewView().includes(`<h1 class="mt">${preview.session.title}</h1>`));
   assert.equal(a.workoutSelectionKey(preview), a.workoutSelectionKey(selected));
@@ -176,7 +177,7 @@ test('Today, Train and Preview show the same duration and localized goal for the
     assert.ok(keys[0]);
     assert.deepEqual(keys, [keys[0], keys[0], keys[0]]);
     for (const view of views) {
-      assert.match(view, new RegExp(`${label}</button>`));
+      assert.match(view, new RegExp(`${label} · ${session.estimatedMinutes} min</button>`));
       assert.match(view, new RegExp(`<dd>${session.estimatedMinutes} min</dd>`));
       assert.match(view, new RegExp(`<dd>${goal}</dd>`));
     }
@@ -226,7 +227,7 @@ for (const [language, messages] of [
       a.state.recovery = [{ date: a.today(), energy: 4, legs: 1, pain: false }];
       a.state.activities = [{ id: 'synthetic-history' }];
       const before = JSON.stringify(a.state);
-      const selected = a.workoutSelectionKey(a.plannedPreview(p));
+      const selected = a.workoutSelectionKey(a.plannedWorkoutDecision(p));
       const message = symptom === 'urgent' ? messages.urgent : messages.symptom;
 
       for (const [at, checkIn] of [
@@ -239,7 +240,7 @@ for (const [language, messages] of [
           assert.ok(view.includes(message));
           assert.match(view, /data-action="start-(?:plan|selected)"[^>]*disabled aria-describedby="workout-start-warning"/);
         }
-        for (const choice of [a.plannedPreview(p), a.trainSelection()]) {
+        for (const choice of [a.plannedWorkoutDecision(p), a.trainSelection()]) {
           assert.equal(a.workoutSelectionKey(choice), selected);
           await a.startDisplayedWorkout(selected, () => choice);
           assert.ok(a.events.at(-1).includes(message));
@@ -279,4 +280,43 @@ test('a symptom-free Coach check-in keeps the current choice, but a stored urgen
   await a.startDisplayedWorkout(a.workoutSelectionKey(choice), () => choice);
   assert.equal(a.state.active.planId, p.id);
   assert.deepEqual(a.state.active.session, choice.session);
+});
+
+test('A changed plan identity or lock invalidates an otherwise identical start', async () => {
+  const a = setup();
+  const p = plan(a, 'run-easy');
+  const displayed = a.plannedWorkoutDecision(p);
+  const expected = a.workoutSelectionKey(displayed);
+  p.locked = true;
+  const current = a.plannedWorkoutDecision(p);
+  assert.deepEqual(current.session, displayed.session);
+  await a.startDisplayedWorkout(expected, () => current);
+  assert.equal(a.state.active, null);
+  assert.match(a.events.at(-1), /vahvista aloitus uudelleen/);
+});
+
+test('A locked quality run keeps its planned intensity even with high leg load', async () => {
+  const a = setup();
+  const p = plan(a, 'run-quality', a.today(), true);
+  a.state.recovery = [{ date: a.today(), energy: 3, legs: 3, pain: false }];
+  const choice = a.trainSelection();
+  assert.equal(choice.session.kind, 'run-quality');
+  assert.equal(choice.assessment, null, 'the workout is available without the optional Coach module');
+  await a.startDisplayedWorkout(a.workoutSelectionKey(choice), (day, safety) =>
+    a.plannedWorkoutDecision(p, day, { safety }));
+  assert.deepEqual(a.state.active.session, choice.session);
+  assert.equal(p.status, 'planned');
+  assert.equal(p.duration, 60);
+});
+
+test('Starting a custom workout preserves the planned workout and saves no plan reference', async () => {
+  const a = setup();
+  const p = plan(a, 'run-quality');
+  a.configure({ custom: true });
+  const choice = a.trainSelection();
+  await a.startDisplayedWorkout(a.workoutSelectionKey(choice), day => a.trainSelection(day));
+  assert.equal(a.state.active.planId, undefined);
+  assert.deepEqual(a.state.active.session, choice.session);
+  assert.equal(a.state.plan[0], p);
+  assert.equal(p.status, 'planned');
 });

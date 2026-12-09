@@ -23,22 +23,22 @@ async function load(page, app, day = dayOne) {
   await page.locator('nav').waitFor();
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
 }
-async function seed(page, app) {
+async function seed(page, app, adjusted = false) {
   await load(page, app);
   await page.waitForFunction(key => localStorage.getItem(key), key);
-  await page.evaluate(key => {
+  await page.evaluate(({ key, adjusted }) => {
     const state = JSON.parse(localStorage.getItem(key));
     state.plan = ['2026-12-08', '2026-12-09'].map((date, index) => ({
-      id: 'synthetic-plan-' + index, date, kind: 'run-easy', sport: 'run', title: 'Synthetic run',
+      id: 'synthetic-plan-' + index, date, kind: adjusted && index === 0 ? 'run-quality' : 'run-easy', sport: 'run', title: 'Synthetic run',
       duration: 40, status: 'planned', locked: false, priority: 'key'
     }));
     state.activities = [{ id: 'synthetic-history', date: '2026-12-07', startedAt: '2026-12-07T10:00:00Z',
       source: 'manual', title: 'Synthetic history', sport: 'run', kind: 'run-easy', duration: 38,
       distanceKm: 0, sessionRpe: 4, legStress: 1, sets: [] }];
-    state.recovery = [{ date: '2026-12-08', energy: 4, legs: 1, pain: false }];
+    state.recovery = [{ date: '2026-12-08', energy: adjusted ? 3 : 4, legs: adjusted ? 3 : 1, pain: false }];
     state.active = null;
     localStorage.setItem(key, JSON.stringify(state));
-  }, key);
+  }, { key, adjusted });
   await page.reload();
   await todayStart(page).waitFor();
   await page.waitForFunction(() => !document.querySelector('.workout-focus [data-action="start-plan"]')?.disabled);
@@ -79,6 +79,46 @@ async function withContext(browser, locale, scenario) {
   try {
     await scenario(ctx);
   } finally { await ctx.close(); }
+}
+
+async function workoutDecision(ctx, app, language, route) {
+  const page = await ctx.newPage();
+  const adjusted = route === 'quality';
+  await seed(page, app, adjusted);
+  await fillCheckIn(page, 'none', !adjusted);
+  await submit(page);
+  if (!adjusted) await page.locator('#local-coach-result .explain').filter({ hasText: '20 min' }).waitFor();
+  const expectedKey = await todayStart(page).getAttribute('data-workout');
+  const before = JSON.parse(await raw(page));
+  const minutes = 40;
+  const label = language === 'fi' ? 'Aloita harjoitus' : 'Start workout';
+
+  if (route === 'preview') {
+    await page.locator('.workout-focus [data-action="preview-plan"]').click();
+  } else if (route === 'plan' || adjusted) {
+    await chooseTab(page, 'plan');
+    const start = page.locator('[data-action="start-plan"]');
+    if (adjusted) assert.match(await start.locator('xpath=..').innerText(), /Easy Base Run.*40 min/s);
+  } else if (route === 'train') {
+    await chooseTab(page, 'train');
+  }
+  const button = page.getByRole('button', { name: `${label} · ${minutes} min`, exact: true });
+  assert.equal(await button.getAttribute('data-workout'), expectedKey);
+  await button.click();
+  await page.locator('[data-action="finish-modal"]').waitFor();
+
+  const saved = JSON.parse(await raw(page));
+  assert.deepEqual(saved.active.session, JSON.parse(expectedKey).at(-2));
+  assert.equal(saved.active.planId, 'synthetic-plan-0');
+  assert.equal(saved.active.session.kind, 'run-easy');
+  assert.equal(saved.active.session.segments.reduce((sum, segment) => sum + segment.minutes, 0), minutes);
+  assert.deepEqual(saved.plan, before.plan);
+  assert.deepEqual(saved.activities, before.activities);
+  if (adjusted) {
+    assert.equal(before.plan[0].kind, 'run-quality');
+    assert.equal(saved.active.session.reduced, true);
+  }
+  console.log(`${language.toUpperCase()} ${route}: visible 40 min matches saved session, plan and history preserved.`);
 }
 
 async function sharedHold(ctx, app, offline) {
@@ -301,6 +341,11 @@ async function unavailableStorage(ctx, app) {
         try { await fetch('./uncached-safety-test'); return false; } catch { return true; }
       }), true);
     };
+    for (const [locale, language] of [['fi-FI', 'fi'], ['en-GB', 'en']]) {
+      for (const route of ['today', 'train', 'plan', 'preview', 'quality']) {
+        await withContext(browser, locale, ctx => workoutDecision(ctx, app, language, route));
+      }
+    }
     await withContext(browser, 'en-GB', ctx => sharedHold(ctx, app, offline));
     disconnectServer = false;
     await withContext(browser, 'fi-FI', ctx => storageFault(ctx, app, offline));
