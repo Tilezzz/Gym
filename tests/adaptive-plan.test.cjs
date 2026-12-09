@@ -87,3 +87,21 @@ test('Event acknowledgement consumes exact revisions and keeps data received whi
     const q3 = observeAdaptiveChanges(q2, { workout: 'b' });
     assert.deepEqual(acknowledgeAdaptiveChanges(q3, q1.pending).pending, [{ kind: 'workout', revision: 'b' }]);
 });
+
+test('A requested two-workout limit covers the entire planning window and cannot drop a locked workout', async () => {
+    const { buildAdaptiveContext, validateAdaptivePlan } = await coach;
+    const limitInput = { ...input, limitWeek: true };
+    const longRun = { ...state.plan[0], id: 'long', date: '2026-12-14', kind: 'run-long' };
+    const current = { ...state, plan: [...state.plan, longRun] };
+    const data = buildAdaptiveContext(current, limitInput, catalog, day);
+    assert.equal(data.sessionLimit, 2);
+    assert.throws(() => validateAdaptivePlan(proposal(), data), /session-limit/);
+    assert.equal(validateAdaptivePlan({ ...proposal(), omitted: ['interval', 'long'] }, data).sessions.length, 2);
+    assert.throws(() => buildAdaptiveContext({ ...current, plan: [...state.plan, { ...longRun, locked: true }] },
+        limitInput, catalog, day), /limit-locked/);
+    const locked = { ...longRun, date: input.slots[1].day, locked: true };
+    const selected = buildAdaptiveContext({ ...state, plan: [...state.plan, locked] }, limitInput, catalog, day);
+    assert.equal(validateAdaptivePlan({ ...proposal(), sessions: proposal().sessions.slice(0, 1) }, selected).sessions.length, 1);
+    assert.throws(() => buildAdaptiveContext({ ...state, plan: Array.from({ length: 13 }, (_, index) =>
+        ({ ...longRun, id: 'long-' + index })) }, limitInput, catalog, day), /limit-context/);
+});

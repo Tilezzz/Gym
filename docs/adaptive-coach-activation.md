@@ -8,6 +8,8 @@ Malli saa ehdottaa kirjattuja liikkeitä, annostusta ja juoksun osioita. Paikall
 
 ## Rajapinta ja tallennus
 
+Valinta ”Vain valitut treenipäivät” korvaa hyväksyttäessä jakson kaikki nykyiset lukitsemattomat suunnitellut treenit seuraavan seitsemän päivän ajalta (tänään mukaan lukien). Lukittu treeni käyttää yhden valitun päivän. Coach voi tehdä ehdotuksen, kun vähintään yksi valittu päivä jää vapaaksi. Jos viikon suunnitelmaa ei voi tarkistaa kokonaan, rajattua ehdotusta ei pyydetä. Alkuperäiset treenit säilyvät v6-suunnitelmassa ja palaavat näkyviin, jos AI-suunnitelma poistetaan.
+
 - `POST /coach/plan` käyttää samaa laiteparitusta ja allekirjoitusmuotoa kuin Coach-keskustelu. Allekirjoitus kattaa myös reitin ja pyyntörungon.
 - V6-treenitietueissa käytetään nykyistä harjoitusluonnoksen ja suorituksen muotoa. Hyväksytty AI-suunnitelma säilytetään erillisenä paikallisena tietueena. V6-varmuuskopio sisältää kirjatun harjoitushistorian. Hyväksytyn AI-suunnitelman siirto laitteiden välillä kuuluu myöhempään työhön.
 - Hyväksytty suunnitelma on käytettävissä offline-tilassa. Uusi pilvipyyntö edellyttää verkkoyhteyttä, uutta suostumusta sekä palvelimella avattua käyttöoikeutta.

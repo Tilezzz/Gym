@@ -10,6 +10,9 @@ const copy = {
         experience: 'Harjoittelukokemus', beginner: 'Aloittelija', intermediate: 'Keskitaso', advanced: 'Kokenut',
         equipment: 'Käytettävissä', gym: 'Sali', kettlebell: 'Kahvakuula', bodyweight: 'Kehonpaino', runningKit: 'Juoksu',
         slot1: 'Ensimmäinen treenipäivä', slot2: 'Toinen treenipäivä (valinnainen)', minutes: 'Minuuttia',
+        limitWeek: 'Vain valitut treenipäivät seuraavan 7 päivän aikana. Ehdotus korvaa jakson nykyiset lukitsemattomat treenit.',
+        weekLocked: 'Valitse päivät niin, että jokainen lukittu treeni mahtuu mukaan ja Coachille jää yksi vapaa päivä.',
+        weekContext: 'Viikon kaikkia treenejä ei voitu tarkistaa. Treenimäärää ei voitu rajata.',
         consent: 'Salli tämän pyynnön tavoite-, harjoitus- ja palautumisyhteenvedon lähettäminen AI-palveluun.',
         ask: 'Pyydä harjoitusehdotus', checking: 'Valmentaja muodostaa ehdotusta…',
         noAccess: 'Yhdistä tähän asennukseen Striden palvelin ja parita laite Asetuksissa.',
@@ -33,6 +36,9 @@ const copy = {
         experience: 'Training experience', beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced',
         equipment: 'Available equipment', gym: 'Gym', kettlebell: 'Kettlebell', bodyweight: 'Bodyweight', runningKit: 'Running',
         slot1: 'First training day', slot2: 'Second training day (optional)', minutes: 'Minutes',
+        limitWeek: 'Train only on the selected days over the next 7 days. The proposal replaces existing unlocked workouts in that period.',
+        weekLocked: 'Choose days that include every locked workout and leave one day free for Coach.',
+        weekContext: 'Coach could not check every workout in this period, so it could not limit the workout count.',
         consent: 'Allow this request to send a summary of your goals, training and recovery to the AI service.',
         ask: 'Request workout proposal', checking: 'Coach is building a proposal…',
         noAccess: 'Connect the Stride server and pair this installation in Settings.',
@@ -89,6 +95,7 @@ export function adaptiveForm({ language, esc, input, start, end, available, busy
             <input id="adaptive-day-${n}" name="day${n}" type="date" min="${esc(start)}" max="${esc(end)}" value="${esc(defaults.slots[i]?.day ?? '')}" ${n === 1 ? 'required' : ''}></div>
           <div class="field"><label for="adaptive-minutes-${n}">${t('minutes')} ${n}</label>
             <input id="adaptive-minutes-${n}" name="minutes${n}" type="number" inputmode="numeric" min="20" max="120" value="${esc(defaults.slots[i]?.minutes ?? 40)}" required></div></div>`).join('')}
+        <label class="check-row"><input type="checkbox" name="limitWeek" ${defaults.limitWeek ? 'checked' : ''}> ${t('limitWeek')}</label>
         <label class="check-row"><input type="checkbox" name="consent" required> ${t('consent')}</label>
         <button type="submit" class="btn primary block mt">${t(busy ? 'checking' : 'ask')}</button>
       </fieldset>
@@ -105,6 +112,7 @@ export function readAdaptiveForm(form) {
             intent: String(fd.get('intent') ?? '').trim(), experience: String(fd.get('experience') ?? ''),
             goals: kinds.map(kind => ({ kind, label: String(fd.get(kind) ?? '').trim() })).filter(goal => goal.label),
             equipment: fd.getAll('equipment').map(String),
+            limitWeek: fd.has('limitWeek'),
             slots: [1, 2].filter(n => fd.get('day' + n)).map(n => ({
                 day: String(fd.get('day' + n)), minutes: Number(fd.get('minutes' + n))
             }))

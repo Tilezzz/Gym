@@ -1,5 +1,5 @@
 /* Stride 7.0.0 — network-first pages, offline fallback, update discovery. */
-const CACHE_NAME='ultra-performance-v7.0.0-stride-local-safety';
+const CACHE_NAME='ultra-performance-v7.0.0-stride-adaptive-coach';
 const ASSETS=['./','./index.html','./privacy.html','./manifest.webmanifest','./symbol.svg','./icon.svg','./icon-32.png','./icon-180.png','./icon-192.png','./icon-512.png'];
 const COACH_ASSETS=['./src/coach/today.mjs','./src/coach/context.mjs','./src/coach/contracts.mjs','./src/coach/engine.mjs'];
 const ADAPTIVE_ASSETS=['./src/coach/adaptive-ui.mjs','./src/coach/adaptive-plan.mjs','./src/coach/request-wire.mjs'];

@@ -2448,7 +2448,7 @@ function adaptiveStartChoice(id, day, safety, record) {
     if (!startBlock && approved.safetyRevision !== safety.revision) startBlock = 'adaptiveWorkoutReview';
     if (!startBlock) {
         try {
-            const context = adaptiveContext({ ...approved.preferences, intent: 'Review approved training',
+            const context = adaptiveContext({ ...approved.preferences, limitWeek: false, intent: 'Review approved training',
                 slots: [{ day, minutes: approved.slots[slot.slot].minutes }] }, day);
             const omitted = approved.plan.omitted.filter(id => context.planned.some(p => p.id === id && !p.locked));
             adaptiveUi.validateAdaptivePlan({ ...approved.plan, omitted, sessions: [{ ...slot, slot: 0 }] }, context);
@@ -2545,7 +2545,13 @@ async function requestAdaptiveOffer(form) {
     try {
         context = adaptiveContext(input);
         adaptiveCapture(context);
-    } catch { adaptiveStatus = 'invalid'; render(); return; }
+    } catch (error) {
+        adaptiveStatus = {
+            'adaptive-plan:limit-locked': 'weekLocked', 'adaptive-plan:limit-context': 'weekContext'
+        }[error.message] ?? 'invalid';
+        render();
+        return;
+    }
     const { safety, adaptive } = await workoutSelectionSnapshot();
     if (workoutStartBlock(today(), safety) || !form.isConnected || adaptiveRequest || context.day !== today()) {
         adaptiveStatus = 'changed'; render(); return;

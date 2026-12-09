@@ -80,8 +80,13 @@ export function buildAdaptiveContext(state, input, catalog, day) {
     const portable = eligible.filter(item => !item.equipment.includes('gym'));
     const options = [...gym.slice(0, Math.max(12, 24 - portable.length)), ...portable].slice(0, 24);
     const allowed = new Set(options.map(exercise => exercise.id));
-    const planned = (state.plan ?? []).filter(item => item.status === 'planned' && validDate(item.date)
-        && number(age(day, item.date), 0, 6) && localId(item.id) && localId(item.kind) && integer(item.duration, 15, 240))
+    const pending = (state.plan ?? []).filter(item => item.status === 'planned' && validDate(item.date)
+        && number(age(day, item.date), 0, 6));
+    const eligiblePending = pending.filter(item => localId(item.id) && localId(item.kind)
+        && integer(item.duration, 15, 240));
+    if (input.limitWeek) demand(pending.length <= 12 && pending.length === eligiblePending.length
+        && new Set(pending.map(item => item.id)).size === pending.length, 'limit-context');
+    const planned = eligiblePending
         .slice(0, 12).map(item => ({ id: item.id, day: item.date, kind: item.kind, minutes: item.duration, locked: item.locked === true }));
 
     const history = recentHistory(state, day, allowed);
@@ -89,6 +94,13 @@ export function buildAdaptiveContext(state, input, catalog, day) {
         day, intent: input.intent.trim(), goals, experience: input.experience, equipment, slots, catalog: options, planned, history,
         recovery: { status: safetyStatus(input.recovery?.status), legLoad: legStatus(input.recovery?.legLoad) }
     };
+    if (input.limitWeek) {
+        const locked = planned.filter(item => item.locked);
+        const lockedDays = new Set(locked.map(item => item.day));
+        demand(lockedDays.size === locked.length && locked.length < slots.length
+            && locked.every(item => slots.some(slot => slot.day === item.day)), 'limit-locked');
+        context.sessionLimit = slots.length;
+    }
     if (input.memory) {
         const memory = Object.fromEntries(['completed', 'accepted', 'rejected']
             .filter(key => integer(input.memory[key], 0, 10000)).map(key => [key, input.memory[key]]));
@@ -133,6 +145,11 @@ export function validateAdaptivePlan(plan, context) {
     demand(unlocked.length && Array.isArray(plan.sessions) && plan.sessions.length === unlocked.length, 'sessions');
     demand(Array.isArray(plan.omitted) && plan.omitted.length <= 12 && new Set(plan.omitted).size === plan.omitted.length
         && plan.omitted.every(id => context.planned.some(p => p.id === id && !p.locked)), 'omitted');
+    if (Object.hasOwn(context, 'sessionLimit')) {
+        const remaining = context.planned.filter(item => !plan.omitted.includes(item.id));
+        demand(context.sessionLimit === context.slots.length && remaining.every(item => item.locked)
+            && remaining.length + plan.sessions.length === context.sessionLimit, 'session-limit');
+    }
     demand(label(plan.nextWeek, 800) && Array.isArray(plan.goalImpacts) && plan.goalImpacts.length === context.goals.length
         && plan.goalImpacts.every(value => label(value, 500)), 'explanation');
     const seenSlots = new Set();

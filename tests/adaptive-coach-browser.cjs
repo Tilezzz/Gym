@@ -25,7 +25,7 @@ function modelStub(locale) {
         rationale: fi ? 'Pidä juoksun rytmi kevyellä lenkillä.' : 'Keep running consistency with an easy session.',
         exercises: [], segments: [{ title: fi ? 'Kevyt juoksu' : 'Easy run', effort: 'easy', minutes: 30 }] }
     ],
-    omitted: ['planned-strength', 'planned-quality'],
+    omitted: ['planned-strength', 'planned-quality', 'planned-long', 'planned-upper'],
     nextWeek: fi ? 'Arvioi kyykky uudelleen palautumisen perusteella.' : 'Reassess squatting after recovery.',
     goalImpacts: fi ? ['Voimaärsyke säilyy.', 'Aerobinen harjoittelu jatkuu.'] : ['Keep strength stimulus.', 'Maintain aerobic continuity.']
   };
@@ -57,6 +57,10 @@ async function seed(page, id, privateKey) {
       plan: [{ id: 'planned-strength', title: 'Original lower body', date, sport: 'strength', kind: 'gym-lower',
         duration: 55, status: 'planned', locked: false, priority: 'key' },
       { id: 'planned-quality', title: 'Original intervals', date: '2026-12-10', sport: 'run', kind: 'run-quality',
+        duration: 45, status: 'planned', locked: false, priority: 'key' },
+      { id: 'planned-long', title: 'Original long run', date: '2026-12-11', sport: 'run', kind: 'run-long',
+        duration: 60, status: 'planned', locked: false, priority: 'key' },
+      { id: 'planned-upper', title: 'Original upper body', date: '2026-12-12', sport: 'strength', kind: 'gym-upper',
         duration: 45, status: 'planned', locked: false, priority: 'key' }]
     }));
   }, { key, id, privateKey, api, date });
@@ -109,6 +113,7 @@ async function run(browser, locale, width) {
     strength: 'Stronger squat', running: 'Sub 1:35 half marathon', day2: '2026-12-10' };
   const publish = async () => {
     for (const [name, value] of Object.entries(fields)) await form.locator(`[name="${name}"]`).fill(value);
+    await form.locator('[name="limitWeek"]').check();
   };
   await publish();
   await submit.click();
@@ -119,6 +124,8 @@ async function run(browser, locale, width) {
   assert.equal(sent.length, 1);
   assert.equal(sent[0].context.recovery.status, 'limited');
   assert.equal(sent[0].context.recovery.legLoad, 'high');
+  assert.equal(sent[0].context.sessionLimit, 2);
+  assert.equal(sent[0].context.planned.length, 4);
   const read = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
   const before = await read();
   await page.locator('[data-action="adaptive-approve"]').click();
@@ -128,6 +135,8 @@ async function run(browser, locale, width) {
   await page.locator('nav [data-tab="plan"]').click();
   await page.locator(`[data-adaptive-workout="${savedId}"]`).waitFor();
   assert.equal(await page.locator('[data-adaptive-workout]').count(), 2);
+  assert.equal(await page.getByText('Original long run', { exact: true }).count(), 0);
+  assert.equal(await page.getByText('Original upper body', { exact: true }).count(), 0);
   await page.locator('nav [data-tab="train"]').click();
   await adaptive.locator('[data-action="preview-adaptive"]').click();
   await adaptive.getByText('RIR 3', { exact: false }).first().waitFor();
