@@ -773,22 +773,22 @@ const TEMPLATES = {
     'gym-push': { title: 'Push', sport: 'strength', venue: 'gym', ids: ['bench', 'incline', 'shoulderpress', 'lateral', 'triceps'], focus: 'Työntävät · hypertrofia' },
     'gym-pull': { title: 'Pull', sport: 'strength', venue: 'gym', ids: ['row', 'latpull', 'cable-row', 'rear', 'biceps'], focus: 'Vetävät · hypertrofia' },
     'gym-strength-a': {
-        title: 'Gym Strength A · Squat', sport: 'strength', venue: 'gym', ids: ['squat', 'bench', 'row', 'hamcurl', 'lateral', 'abs'],
+        title: 'Gym Strength A · Squat', libraryOnly: true, sport: 'strength', venue: 'gym', ids: ['squat', 'bench', 'row', 'hamcurl', 'lateral', 'abs'],
         focus: 'Kyykkyvoima ja ylävartalon työmäärä',
         prescription: { 'squat': { sets: 4, min: 4, max: 6, rest: 180 }, 'bench': { sets: 3, min: 5, max: 8, rest: 150 } }
     },
     'gym-strength-b': {
-        title: 'Gym Strength B · Hinge', sport: 'strength', venue: 'gym', ids: ['rdl', 'latpull', 'incline', 'legpress', 'rear', 'biceps'],
+        title: 'Gym Strength B · Hinge', libraryOnly: true, sport: 'strength', venue: 'gym', ids: ['rdl', 'latpull', 'incline', 'legpress', 'rear', 'biceps'],
         focus: 'Lonkkasaranan voima ja ylävartalon työmäärä',
         prescription: { 'rdl': { sets: 4, min: 5, max: 7, rest: 180 }, 'latpull': { sets: 3, min: 6, max: 10, rest: 120 } }
     },
     'kb-strength-a': {
-        title: 'Kettlebell Strength A · Squat', sport: 'strength', venue: 'home', ids: ['kb-split', 'kb-row', 'kb-floor', 'kb-rdl', 'kb-core'],
+        title: 'Kettlebell Strength A · Squat', libraryOnly: true, sport: 'strength', venue: 'home', ids: ['kb-split', 'kb-row', 'kb-floor', 'kb-rdl', 'kb-core'],
         focus: 'Yksi kuula · yhden jalan voima ja soutu',
         prescription: { 'kb-split': { sets: 4, min: 6, max: 10, rest: 120 }, 'kb-row': { sets: 3, min: 8, max: 12, rest: 105 } }
     },
     'kb-strength-b': {
-        title: 'Kettlebell Strength B · Hinge', sport: 'strength', venue: 'home', ids: ['kb-rdl', 'kb-floor', 'kb-goblet', 'kb-row', 'kb-core'],
+        title: 'Kettlebell Strength B · Hinge', libraryOnly: true, sport: 'strength', venue: 'home', ids: ['kb-rdl', 'kb-floor', 'kb-goblet', 'kb-row', 'kb-core'],
         focus: 'Yksi kuula · lonkkasarana ja lattiapunnerrus',
         prescription: { 'kb-rdl': { sets: 4, min: 8, max: 12, rest: 120 }, 'kb-floor': { sets: 3, min: 6, max: 10, rest: 110 } }
     },
@@ -2966,7 +2966,7 @@ function modalView() {
     const p = state.plan.find(x => x.id === editPlanId);
     if (!p)
         return '';
-    return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true" aria-label="Muokkaa suunnitelmaa"><div class="row between"><h2>Muokkaa harjoitusta</h2><button class="btn sm ghost" data-action="close">${esc(translate('close'))} <span aria-hidden="true">✕</span></button></div><form id="plan-form"><div class="field"><label>Harjoitus</label><select name="kind">${Object.entries(TEMPLATES).map(([k, t]) => `<option value="${k}" ${p.kind === k ? 'selected' : ''}>${esc(t.title)} · ${ACTIVITIES[t.sport]}</option>`).join('')}</select></div><div class="split"><div class="field"><label>Päivä</label><input type="date" name="date" value="${p.date}" required></div><div class="field"><label>Aika · min</label><input type="number" name="duration" min="20" max="240" value="${p.duration}" required></div></div><p class="soft">Harjoittelulajin vaihtaminen vaatii aina erillisen vahvistuksen. Lukitun harjoituksen saa muuttaa vain itse.</p><button class="btn primary block mt" type="submit">Tallenna muutos</button></form></section></div>`;
+    return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true" aria-label="Muokkaa suunnitelmaa"><div class="row between"><h2>Muokkaa harjoitusta</h2><button class="btn sm ghost" data-action="close">${esc(translate('close'))} <span aria-hidden="true">✕</span></button></div><form id="plan-form"><div class="field"><label>Harjoitus</label><select name="kind">${Object.entries(TEMPLATES).filter(([, template]) => !template.libraryOnly).map(([k, t]) => `<option value="${k}" ${p.kind === k ? 'selected' : ''}>${esc(t.title)} · ${ACTIVITIES[t.sport]}</option>`).join('')}</select></div><div class="split"><div class="field"><label>Päivä</label><input type="date" name="date" value="${p.date}" required></div><div class="field"><label>Aika · min</label><input type="number" name="duration" min="20" max="240" value="${p.duration}" required></div></div><p class="soft">Harjoittelulajin vaihtaminen vaatii aina erillisen vahvistuksen. Lukitun harjoituksen saa muuttaa vain itse.</p><button class="btn primary block mt" type="submit">Tallenna muutos</button></form></section></div>`;
 }
 function render() {
     clearTimeout(approvalExpiryTimer);
@@ -3541,7 +3541,7 @@ window.addEventListener('submit', async evt => {
             if (!p)
                 throw Error('Harjoitusta ei löytynyt');
             const kind = String(fd.get('kind')), newType = TEMPLATES[kind];
-            if (!newType)
+            if (!newType || newType.libraryOnly)
                 throw Error('Tuntematon harjoitus');
             const changed = p.sport !== newType.sport;
             if (changed && !confirm(`Vahvistatko harjoittelulajin vaihdon (${ACTIVITIES[p.sport]} → ${ACTIVITIES[newType.sport]})?`))
