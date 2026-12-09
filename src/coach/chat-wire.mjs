@@ -1,3 +1,5 @@
+import { boundedJSON, signCoachBody } from './request-wire.mjs';
+export { boundedJSON, signCoachBody } from './request-wire.mjs';
 import { CHAT_VERSION, isChatRequest, sameDecision, sameProposal } from './chat-contract.mjs';
 import { SCHEMA_VERSION, decisionSchema, localDay, modelReplySchema, validateContext, validateSchema } from './contracts.mjs';
 import { isGeneralTrainingQuestion } from './live-question.mjs';
@@ -13,8 +15,6 @@ export function liveCoachAllowed({ origin, pathname }, workerOrigin) {
 const CONTEXT_VERSION = 'gym-04b2-1';
 const plannedScopes = ['plan', 'check_in', 'load_summary', 'wearables'];
 const safety = ['routine', 'clarify', 'stop'];
-const encode = value => new TextEncoder().encode(value);
-const base64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 const exact = (obj, keys) => obj && typeof obj === 'object' && !Array.isArray(obj)
   && Object.keys(obj).length === keys.length && keys.every(key => Object.hasOwn(obj, key));
 const failure = status => ({ status });
@@ -36,15 +36,6 @@ function consentCovers(context, consent) {
   return required.every(scope => consent.scopes.includes(scope));
 }
 
-export async function signCoachBody(origin, credential, requestId, raw, now = Date.now(), cryptoApi = crypto) {
-  const nonce = base64url(cryptoApi.getRandomValues(new Uint8Array(16)));
-  const timestamp = String(now);
-  const digest = new Uint8Array(await cryptoApi.subtle.digest('SHA-256', encode(raw)));
-  const bodyHash = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
-  const signed = ['STRIDE-COACH-V2', 'POST', '/coach/chat', origin, credential.id, timestamp, nonce, requestId, bodyHash].join('\n');
-  const signature = await cryptoApi.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, credential.privateKey, encode(signed));
-  return `CoachV2 ${credential.id}:${timestamp}:${nonce}:${base64url(signature)}`;
-}
 
 const { allowedProposalTypes, proposal, questions, ...decisionProperties } = decisionSchema.properties;
 const publicDecision = { type: 'object', additionalProperties: false,
@@ -96,23 +87,6 @@ export function reviewWireReply(result, request, wire, mode = 'mock') {
     source: profile.source, answer: reply.answer.trim().slice(0, 1600), decision: expected ?? null, proposedAction: action } };
 }
 
-export async function boundedJSON(response) {
-  if (!response.body || !/^application\/json(?:\s*;|$)/i.test(response.headers.get('Content-Type') ?? '')) return null;
-  const reader = response.body.getReader(), decoder = new TextDecoder('utf-8', { fatal: true });
-  let length = 0, text = '';
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) return JSON.parse(text + decoder.decode());
-      length += value.byteLength;
-      if (length > 16384) { await reader.cancel(); return null; }
-      text += decoder.decode(value, { stream: true });
-    }
-  } catch {
-    await reader.cancel().catch(() => {});
-    return null;
-  } finally { reader.releaseLock(); }
-}
 
 export function createSignedCoachTransport({ getConsent, getCredential, getTimezone, getLocalDecision = () => null, now = Date.now,
   fetcher = fetch, cryptoApi = crypto, mode = 'mock', allowLive = () => false }) {
@@ -160,7 +134,7 @@ export function createSignedCoachTransport({ getConsent, getCredential, getTimez
       const wire = { ...request, requestId: cryptoApi.randomUUID(), sessionId, timezone, consent, history: [],
         context: daily ? context : null, contextVersion: daily ? CONTEXT_VERSION : null };
       const raw = JSON.stringify(wire);
-      if (encode(raw).byteLength > 24576) return failure('local-unavailable');
+      if (new TextEncoder().encode(raw).byteLength > 24576) return failure('local-unavailable');
       const authorization = await signCoachBody(profile.origin, device, wire.requestId, raw, now(), cryptoApi);
       signal.throwIfAborted();
       if (!hasConsent(consent)) return failure('needs-consent');

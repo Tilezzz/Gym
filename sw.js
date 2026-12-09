@@ -2,6 +2,7 @@
 const CACHE_NAME='ultra-performance-v7.0.0-stride-local-safety';
 const ASSETS=['./','./index.html','./privacy.html','./manifest.webmanifest','./symbol.svg','./icon.svg','./icon-32.png','./icon-180.png','./icon-192.png','./icon-512.png'];
 const COACH_ASSETS=['./src/coach/today.mjs','./src/coach/context.mjs','./src/coach/contracts.mjs','./src/coach/engine.mjs'];
+const ADAPTIVE_ASSETS=['./src/coach/adaptive-ui.mjs','./src/coach/adaptive-plan.mjs','./src/coach/request-wire.mjs'];
 const CHAT_ASSETS=['./src/coach/chat-session.mjs','./src/coach/chat-mock.mjs','./src/coach/chat-contract.mjs','./src/coach/live-question.mjs'];
 self.addEventListener('install',event=>{
   // Populate the new offline cache from the release, bypassing the browser's HTTP cache.
@@ -10,6 +11,7 @@ self.addEventListener('install',event=>{
     await cache.addAll(requests(ASSETS));
     // An unavailable Coach module must not prevent the training app from working offline.
     await cache.addAll(requests(COACH_ASSETS)).catch(()=>{});
+    await cache.addAll(requests(ADAPTIVE_ASSETS)).catch(()=>{});
     const scope=new URL(self.registration.scope);
     if((scope.protocol==='https:'&&/^[a-z0-9-]+\.stride-66-qa\.pages\.dev$/.test(scope.hostname))
       ||['localhost','127.0.0.1','[::1]'].includes(scope.hostname))
