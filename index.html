@@ -333,6 +333,7 @@ const __i18n = (() => {
             theme: 'Colour theme', 'theme-forest': 'Forest', 'theme-navy': 'Midnight blue', 'theme-sand': 'Sand',
             themeStorageError: 'The theme could not be saved. It will last until you close or reload Stride.',
             calendarTitle: 'Add to Google Calendar', calendarTime: 'Start time on this device', calendarOpen: 'Open Google Calendar',
+            adaptiveWorkoutReview: 'Your recovery or schedule changed. Request an updated AI proposal.',
             dailyChoiceApproved: 'Approved for today', dailyChoiceOriginal: 'Originally planned',
             dailyChoiceReview: 'Review shorter workout', dailyChoiceAccept: 'Approve for today',
             dailyChoiceKeep: 'Keep current workout', dailyChoiceCancel: 'Undo today’s change',
@@ -500,6 +501,7 @@ const __i18n = (() => {
             theme: 'Väriteema', 'theme-forest': 'Metsänvihreä', 'theme-navy': 'Yönsininen', 'theme-sand': 'Hiekka',
             themeStorageError: 'Väriteema ei tallentunut. Valinta säilyy vain, kunnes suljet tai lataat Striden uudelleen.',
             calendarTitle: 'Lisää Google Kalenteriin', calendarTime: 'Aloitusaika laitteen ajassa', calendarOpen: 'Avaa Google Kalenteri',
+            adaptiveWorkoutReview: 'Palautuminen tai suunnitelma muuttui. Pyydä päivitetty AI-ehdotus.',
             dailyChoiceApproved: 'Hyväksytty tälle päivälle', dailyChoiceOriginal: 'Alkuperäinen suunnitelma',
             dailyChoiceReview: 'Katso lyhyempi harjoitus', dailyChoiceAccept: 'Hyväksy tälle päivälle',
             dailyChoiceKeep: 'Pidä nykyinen harjoitus', dailyChoiceCancel: 'Peru päivän muutos',
@@ -1081,7 +1083,7 @@ function startSession(state, kind, minutes, planId, preparedSession) {
             const weight = suggested != null && suggested > (previous[0]?.weight || 0) ? suggested : (lastWeight ?? 0);
             const reps = prev?.reps ? clamp(prev.reps, e.min, e.max) : e.min;
             return { id: uid('set'), exerciseId: e.id, name: e.name, group: e.group,
-                     set: ix + 1, weight, reps, rir: session.rirTarget, done: false };
+                     set: ix + 1, weight: e.adaptiveKg === null ? 0 : e.adaptiveKg ?? weight, reps, rir: e.targetRir ?? session.rirTarget, done: false };
         });
     });
     const draft = { id: uid('draft'), planId, date: today(), startedAt: new Date().toISOString(), session, sets, focusIndex: 0, restUntil: 0, plannedMinutes: plan?.duration ?? minutes, availableMinutes: minutes };
@@ -1233,11 +1235,12 @@ function writerDatabase() {
 const SAFETY_KEY = 'coach-safety';
 const SAFETY_SIGNAL = 'stride-coach-safety-signal';
 const APPROVAL_KEY = 'workout-approval';
+const ADAPTIVE_KEY = 'adaptive-plan-v1';
 const APPROVAL_SIGNAL = 'stride-workout-approval-id';
 const symptoms = ['pain', 'illness', 'unclear', 'urgent'];
 const initialSafety = Object.freeze({ version: 1, revision: null, hold: null });
 
-function writeTurn(key, run, extraKey) {
+function writeTurn(key, run, ...extraKeys) {
     const write = writes.then(async () => {
         const db = await writerDatabase();
         return new Promise((resolve, reject) => {
@@ -1248,9 +1251,9 @@ function writeTurn(key, run, extraKey) {
             transaction.onabort = () => reject(transaction.error);
             transaction.oncomplete = () => resolve(result);
             const turn = store.get(key);
-            const extra = extraKey ? store.get(extraKey) : null;
-            (extra || turn).onsuccess = () => {
-                try { result = run(turn.result, store, extra?.result); }
+            const extras = extraKeys.map(extraKey => store.get(extraKey));
+            (extras.at(-1) || turn).onsuccess = () => {
+                try { result = run(turn.result, store, ...extras.map(extra => extra.result)); }
                 catch (error) { reject(error); transaction.abort(); }
             };
         });
@@ -1267,12 +1270,17 @@ function persistRaw(next) {
     savedRaw = next;
     return 'saved';
 }
-async function save(state) {
+async function save(state, { restore = false } = {}) {
     try {
         // Capture at invocation so later edits cannot leak into an earlier save.
         const next = JSON.stringify(state);
         const generation = startGeneration;
-        return await writeTurn(0, () => generation === startGeneration ? persistRaw(next) : 'conflict');
+        return await writeTurn(0, (_, store) => {
+            if (generation !== startGeneration || localStorage.getItem(KEY) !== savedRaw) return 'conflict';
+            // Clear preview-era decisions before a restored v6 snapshot can be used.
+            if (restore) store.delete(ADAPTIVE_KEY);
+            return persistRaw(next);
+        });
     } catch (e) {
         console.error('Tallennus epäonnistui', e);
         return 'unavailable';
@@ -1349,7 +1357,7 @@ async function workoutSelectionTurn(check) {
             .then(buffer => Array.from(new Uint8Array(buffer), byte => byte.toString(16).padStart(2, '0')).join(''));
     }
     const fingerprint = await workoutHash;
-    return writeTurn(SAFETY_KEY, (rawSafety, store, approval) => {
+    return writeTurn(SAFETY_KEY, (rawSafety, store, approval, adaptive) => {
         const current = raw === savedRaw && raw === localStorage.getItem(KEY);
         const marker = localStorage.getItem(APPROVAL_SIGNAL);
         const safety = readSafety(rawSafety);
@@ -1360,11 +1368,11 @@ async function workoutSelectionTurn(check) {
             localStorage.removeItem(APPROVAL_SIGNAL);
             saved = null;
         }
-        return check(safety, saved, { current, store, fingerprint });
-    }, APPROVAL_KEY);
+        return check(safety, saved, { current, store, fingerprint }, adaptive);
+    }, APPROVAL_KEY, ADAPTIVE_KEY);
 }
 async function workoutSelectionSnapshot() {
-    try { return await workoutSelectionTurn((safety, approval) => ({ safety, approval })); }
+    try { return await workoutSelectionTurn((safety, approval, _, adaptive) => ({ safety, approval, adaptive })); }
     catch { return { safety: null, approval: null }; }
 }
 async function updateWorkoutApproval(select) {
@@ -1386,14 +1394,26 @@ async function updateWorkoutApproval(select) {
 }
 async function startWithSafety(check) {
     try {
-        return await workoutSelectionTurn((safety, approval) => check(safety, next => {
+        return await workoutSelectionTurn((safety, approval, _, adaptive) => check(safety, next => {
             let result;
             try { result = persistRaw(next); } catch { return 'unavailable'; }
             if (result === 'saved') startGeneration++;
             return result;
-        }, approval));
+        }, approval, adaptive));
     }
     catch { return { block: 'coachSafetyUnavailable', safety: null }; }
+}
+async function writeAdaptiveApproval(select) {
+    try {
+        return await workoutSelectionTurn((safety, _, { current, store }, saved) => {
+            if (!current) return { result: 'conflict' };
+            const next = select(safety, saved);
+            if (next === undefined) return { result: 'changed' };
+            if (next === null) store.delete(ADAPTIVE_KEY);
+            else store.put(next, ADAPTIVE_KEY);
+            return { result: 'saved', adaptive: next };
+        });
+    } catch { return { result: 'unavailable' }; }
 }
 function migrateLegacy(state, old) {
     if (!old || !Array.isArray(old.history))
@@ -1463,7 +1483,7 @@ function csvExport(state) {
     return '\ufeff' + rows.map(row => row.map(x => '"' + String(x ?? '').replaceAll('"', '""') + '"').join(';')).join('\r\n');
 }
 
-return { load, save, safetySnapshot, changeSafety, startWithSafety, workoutSelectionSnapshot, workoutSelectionTurn, updateWorkoutApproval, APPROVAL_SIGNAL, SAFETY_SIGNAL, migrateLegacy, importBackup, filenameDate, download, csvExport };
+return { load, save, safetySnapshot, changeSafety, startWithSafety, workoutSelectionSnapshot, workoutSelectionTurn, updateWorkoutApproval, writeAdaptiveApproval, APPROVAL_SIGNAL, SAFETY_SIGNAL, migrateLegacy, importBackup, filenameDate, download, csvExport };
 })();
 
 
@@ -1661,7 +1681,7 @@ return { importGarminJSON, importOuraJSON, importOuraWorkoutJSON };
 // main.js
 const { ACTIVITIES, EXERCISES, TEMPLATES } = __catalog;
 const { addActivity, coachEvidence, coachRecommendation, exerciseHistory, finishSession, formatDuration, generate, getRecovery, initial, makeWeek, recordRecovery, progression, recoveryAdvice, startSession, swapPlan, weekStats } = __engine;
-const { csvExport, download, filenameDate, importBackup, load, save, safetySnapshot, changeSafety, startWithSafety, workoutSelectionSnapshot, workoutSelectionTurn, updateWorkoutApproval, APPROVAL_SIGNAL, SAFETY_SIGNAL } = __store;
+const { csvExport, download, filenameDate, importBackup, load, save, safetySnapshot, changeSafety, startWithSafety, workoutSelectionSnapshot, workoutSelectionTurn, updateWorkoutApproval, writeAdaptiveApproval, APPROVAL_SIGNAL, SAFETY_SIGNAL } = __store;
 const { importGarminJSON, importOuraJSON, importOuraWorkoutJSON } = __external;
 const { addDays, clamp, localDate, monday, num, today, uid } = __types;
 const localization = __i18n.create(navigator.language, () => localStorage);
@@ -1778,6 +1798,9 @@ let safetySubmitting = false;
 let safetyUnverifiedInView = false;
 let startPending = false;
 let workoutApproval = null;
+let adaptiveUi, adaptiveQueue, adaptiveInput, adaptiveRequest;
+let adaptiveApproval = null, adaptiveOffer = null, adaptiveWritePending = false;
+let adaptiveStatus = '', adaptiveLastAcceptedRequest = '';
 let approvalPending = false;
 let approvalExpiryTimer;
 const allowNewWorkoutApprovals = true;
@@ -1793,13 +1816,16 @@ function useSharedSafety(snapshot, redraw = true) {
 }
 async function refreshSharedSafety() {
     const request = ++safetyRead;
-    const { safety, approval } = await workoutSelectionSnapshot();
+    const { safety, approval, adaptive } = await workoutSelectionSnapshot();
     if (request !== safetyRead) return;
     const previousSafety = sharedSafety;
     const previousApproval = workoutApproval;
+    const previousAdaptive = adaptiveApproval?.revision;
+    adaptiveApproval = adaptive?.version === 1 ? adaptive : null;
+    if (!adaptiveQueue && adaptiveApproval?.queue) adaptiveQueue = adaptiveApproval.queue;
     workoutApproval = approval;
     useSharedSafety(safetyUnverifiedInView ? null : safety, false);
-    if (!activeModal && (sharedSafety !== previousSafety || workoutApproval?.id !== previousApproval?.id)) render();
+    if (!activeModal && (sharedSafety !== previousSafety || workoutApproval?.id !== previousApproval?.id || adaptiveApproval?.revision !== previousAdaptive)) render();
 }
 async function submitSharedSafety(symptom, day, clearRevision) {
     safetySubmitting = true;
@@ -2034,8 +2060,8 @@ async function disconnectOura(){
 
 const logAction = (message, reason, type = 'user') => state.changes.unshift({ id: uid('log'), date: new Date().toISOString(), message, reason, type });
 let saveFailure = null;
-async function commit(reRender = true) {
-  const result = await save(state);
+async function commit(reRender = true, options) {
+  const result = await save(state, options);
   if (workoutApproval) {
       const wasApproved = workoutApproval;
       await refreshSharedSafety();
@@ -2275,7 +2301,7 @@ function refreshCoachChatLocal() {
     if (!result) return;
     const now = new Date();
     const day = localDate(now);
-    const plan = state.active ? null : coachRecommendation(state, day).plan;
+    const plan = state.active ? null : effectiveCoachRecommendation(day).plan;
     const choice = plannedWorkoutDecision(plan?.date === day ? plan : null, day, { now });
     result.innerHTML = localCoachResult(choice, !coachWireEnabled() || coachLiveEnabled());
     scheduleLocalCoachRefresh(now);
@@ -2360,6 +2386,245 @@ function localCoachCheckInModal() {
       </form>
     </section></div>`;
 }
+function adaptiveCopy(key) {
+    return adaptiveUi?.adaptiveText(localization.language, key) ?? '';
+}
+function adaptiveAccess() {
+    return coachLivePage && workerUrl === 'https://ultra-performance-api.matti-tilvis.workers.dev'
+        && Boolean(deviceCredential?.privateKey);
+}
+function adaptiveContext(input, day = today()) {
+    const evidence = coachEvidence(state, day), load = __engine.recentLegLoad(state, day);
+    const freshCheckIn = localCoachCheckIn?.day === day
+        && Date.now() - Date.parse(localCoachCheckIn.observedAt) <= (localCoachModule?.CHECK_IN_MAX_AGE_MS ?? 0)
+        ? localCoachCheckIn : null;
+    const recovery = evidence.level !== 'normal' || freshCheckIn?.energy <= 2 || freshCheckIn?.legs >= 3
+        || (freshCheckIn?.sleepHours != null && freshCheckIn.sleepHours < 5.5) ? 'limited'
+        : evidence.hasCheckIn || evidence.enoughDeviceData || freshCheckIn ? 'normal' : 'unknown';
+    const memory = { completed: Math.min(10000, state.activities.filter(activity => activity.planId?.startsWith('adaptive-')).length),
+        accepted: adaptiveApproval?.memory?.accepted ?? 0, rejected: adaptiveApproval?.memory?.rejected ?? 0 };
+    return adaptiveUi.buildAdaptiveContext(state, { ...input, memory, recovery: { status: recovery,
+        legLoad: load.high || freshCheckIn?.legs >= 3 ? 'high' : recovery === 'unknown' ? 'unknown' : 'normal' }
+    }, EXERCISES, day);
+}
+function adaptiveCapture(context) {
+    adaptiveQueue = adaptiveUi.observeAdaptiveChanges(adaptiveQueue, adaptiveUi.adaptiveObservations(context, {
+        week: monday(today()), block: adaptiveApproval?.id ?? 'none'
+    }));
+}
+function activeAdaptiveApproval(record = adaptiveApproval) {
+    return record?.version === 1 && record.plan && record.expiresDay >= today()
+        && record.timezone === Intl.DateTimeFormat().resolvedOptions().timeZone ? record : null;
+}
+function omittedByAdaptivePlan(plan, record) {
+    return !plan.locked && activeAdaptiveApproval(record)?.plan.omitted.includes(plan.id);
+}
+function effectiveCoachRecommendation(day) {
+    const approved = activeAdaptiveApproval();
+    const effective = approved ? { ...state, plan: state.plan.filter(p => !omittedByAdaptivePlan(p, approved)) } : state;
+    return coachRecommendation(effective, day);
+}
+function adaptiveRow(slot, choice) {
+    const date = choice.slots[slot.slot].day;
+    const id = 'adaptive-' + choice.id + '-' + slot.slot;
+    return { id, date, title: slot.title, duration: slot.minutes, kind: slot.kind,
+        status: state.activities.some(activity => activity.planId === id) ? 'done' : 'planned' };
+}
+function adaptiveWorkoutDetails(session) {
+    return session.sport === 'strength'
+        ? session.exercises.map(exercise => `<div class="history-row"><div><b>${esc(exercise.name)}</b>
+          <p>${exercise.sets} × ${exercise.min} · ${esc(adaptiveCopy('time'))} ${exercise.rest} s · RIR ${exercise.targetRir}</p></div>
+          <strong>${exercise.adaptiveKg === null ? '—' : esc(exercise.adaptiveKg) + ' kg'}</strong></div>`).join('')
+        : session.segments.map(segment => `<div class="history-row"><div><b>${esc(segment.title)}</b>
+          <p>${esc(adaptiveCopy(segment.effort))}</p></div><strong>${esc(workoutMinutes(segment.minutes))}</strong></div>`).join('');
+}
+function adaptiveStartChoice(id, day, safety, record) {
+    const approved = activeAdaptiveApproval(record);
+    const slot = approved?.plan.sessions.find(workout => adaptiveRow(workout, approved).id === id);
+    if (!slot || !adaptiveUi) return null;
+    const row = adaptiveRow(slot, approved);
+    if (row.date !== day || row.status !== 'planned') return null;
+    let startBlock = workoutStartBlock(day, safety);
+    if (!startBlock && approved.safetyRevision !== safety.revision) startBlock = 'adaptiveWorkoutReview';
+    if (!startBlock) {
+        try {
+            const context = adaptiveContext({ ...approved.preferences, limitWeek: false, intent: 'Review approved training',
+                slots: [{ day, minutes: approved.slots[slot.slot].minutes }] }, day);
+            const omitted = approved.plan.omitted.filter(id => context.planned.some(p => p.id === id && !p.locked));
+            adaptiveUi.validateAdaptivePlan({ ...approved.plan, omitted, sessions: [{ ...slot, slot: 0 }] }, context);
+        } catch { startBlock = 'adaptiveWorkoutReview'; }
+    }
+    const session = adaptiveUi.adaptSession(slot, EXERCISES);
+    return { day, plan: row, session, startBlock };
+}
+function adaptiveAcceptedCards(first, last = first, onlyId = '') {
+    const approved = activeAdaptiveApproval();
+    if (!approved || !adaptiveUi) return '';
+    const cards = approved.plan.sessions.map(workout => {
+        const row = adaptiveRow(workout, approved);
+        if (row.date < first || row.date > last || (onlyId && row.id !== onlyId)) return '';
+        const session = adaptiveUi.adaptSession(workout, EXERCISES);
+        const choice = row.date === today() ? adaptiveStartChoice(row.id, row.date, sharedSafety, approved) : null;
+        const key = choice ? workoutSelectionKey(choice) : '';
+        const block = choice?.startBlock;
+        return `<article class="card mt" data-adaptive-workout="${esc(row.id)}">
+          <p class="eyebrow">${esc(adaptiveCopy('approved'))} · ${esc(formatDay(row.date))}</p>
+          <h2 class="mt">${esc(row.title)}</h2><p class="micro">${esc(workoutMinutes(row.duration))}</p>
+          <p class="soft mt">${esc(workout.rationale)}</p>
+          ${onlyId ? adaptiveWorkoutDetails(session) : btn('preview-adaptive', translate('viewWorkout'), 'ghost mt', `data-id="${esc(row.id)}"`)}
+          ${row.status === 'done' ? `<p class="soft mt">${esc(adaptiveCopy('completed'))}</p>` : ''}
+          ${block ? `<p class="warning mt">${esc(translate(block))}</p>` : ''}
+          ${choice && !state.active ? btn('start-adaptive', startWorkoutLabel(session), 'primary block mt',
+              `data-id="${esc(row.id)}" data-workout="${esc(key)}" ${block ? 'disabled' : ''}`) : ''}
+        </article>`;
+    }).join('');
+    return cards;
+}
+function adaptiveRequestView() {
+    if (!adaptiveUi || !(coachLivePage || adaptiveApproval || adaptiveOffer)) return '';
+    const escText = key => esc(adaptiveCopy(key));
+    let pending = false;
+    const prior = adaptiveInput ?? adaptiveApproval?.preferences;
+    if (prior) {
+        // A new date may have pushed previously requested slots out of the window.
+        const future = (prior.slots ?? []).filter(slot => slot.day >= today());
+        if (future.length) {
+            try {
+                adaptiveCapture(adaptiveContext({ ...prior, slots: future, intent: prior.intent || 'Review training' }));
+                pending = adaptiveQueue.pending.length > 0;
+            } catch { /* The new request form lets the user correct stale inputs. */ }
+        }
+    }
+    const approved = activeAdaptiveApproval();
+    const offer = adaptiveOffer;
+    const busy = Boolean(adaptiveRequest);
+    const online = navigator.onLine;
+    return `<section class="card mt" aria-labelledby="adaptive-heading">
+      <h2 id="adaptive-heading">${escText('heading')}</h2>
+      <p class="soft mt">${escText('help')}</p>
+      ${!online ? `<p class="soft mt">${escText('offline')}</p>` : !adaptiveAccess() ? `<p class="soft mt">${escText('noAccess')}</p>` : ''}
+      ${approved && pending && !offer ? `<p class="soft mt">${escText('refresh')}</p>` : ''}
+      ${adaptiveStatus ? `<p class="soft mt" role="status">${escText(adaptiveStatus)}</p>` : ''}
+      ${offer ? adaptiveOfferView(offer) : adaptiveUi.adaptiveForm({
+          language: localization.language, esc, input: prior ? { ...prior, slots: prior.slots?.filter(slot => slot.day >= today())
+              .slice(0, 2) ?? [], intent: prior.intent ?? '' } : null,
+          start: today(), end: addDays(today(), 6), available: online && adaptiveAccess() && !state.active, busy
+      })}
+      ${approved && !state.active ? btn('adaptive-cancel-plan', adaptiveCopy('cancel'), 'ghost mt', `data-id="${esc(approved.id)}"`) : ''}
+    </section>`;
+}
+function adaptiveOfferView(offer) {
+    const escText = key => esc(adaptiveCopy(key));
+    const { plan, context } = offer;
+    return `<div class="mt" id="adaptive-proposal">
+      <h3>${escText('proposed')}</h3>
+      ${plan.sessions.map(workout => `<section class="mt" data-adaptive-proposal-slot="${workout.slot}">
+        <h4>${esc(workout.title)} · ${esc(formatDay(context.slots[workout.slot].day))} · ${esc(workoutMinutes(workout.minutes))}</h4>
+        <p class="soft">${esc(workout.rationale)}</p>
+        ${adaptiveWorkoutDetails(adaptiveUi.adaptSession(workout, EXERCISES))}
+      </section>`).join('')}
+      <h4 class="mt">${escText('omitted')}</h4>
+      ${plan.omitted.length ? `<ul>${plan.omitted.map(id => `<li>${esc(state.plan.find(item => item.id === id)?.title ?? id)}</li>`).join('')}</ul>` : `<p>${escText('none')}</p>`}
+      <h4 class="mt">${escText('nextWeek')}</h4><p>${esc(plan.nextWeek)}</p>
+      <h4 class="mt">${escText('impacts')}</h4>
+      <ul>${plan.goalImpacts.map((impact, i) => `<li><strong>${esc(context.goals[i].label)}</strong> · ${esc(impact)}</li>`).join('')}</ul>
+      <div class="btn-row mt">${btn('adaptive-approve', adaptiveCopy('approve'), 'primary', `data-id="${esc(offer.id)}"`)}
+        ${btn('adaptive-edit', adaptiveCopy('edit'), 'ghost')}${btn('adaptive-reject', adaptiveCopy('reject'), 'ghost')}</div>
+    </div>`;
+}
+async function requestAdaptiveOffer(form) {
+    if (!adaptiveUi || adaptiveRequest || !adaptiveAccess() || !navigator.onLine || state.active) return;
+    const { consent, input } = adaptiveUi.readAdaptiveForm(form);
+    if (!consent) {
+        adaptiveStatus = 'requiresConsent';
+        render();
+        return;
+    }
+    adaptiveInput = input;
+    let context;
+    try {
+        context = adaptiveContext(input);
+        adaptiveCapture(context);
+    } catch (error) {
+        adaptiveStatus = {
+            'adaptive-plan:limit-locked': 'weekLocked', 'adaptive-plan:limit-context': 'weekContext'
+        }[error.message] ?? 'invalid';
+        render();
+        return;
+    }
+    const { safety, adaptive } = await workoutSelectionSnapshot();
+    if (workoutStartBlock(today(), safety) || !form.isConnected || adaptiveRequest || context.day !== today()) {
+        adaptiveStatus = 'changed'; render(); return;
+    }
+    const revision = JSON.stringify(context);
+    const { memory, ...trainingSnapshot } = context;
+    const trainingRevision = JSON.stringify(trainingSnapshot);
+    if (trainingRevision === adaptiveLastAcceptedRequest) {
+        adaptiveStatus = 'changed'; render(); return;
+    }
+    const pending = adaptiveQueue.pending.slice();
+    const abort = new AbortController();
+    adaptiveRequest = abort;
+    adaptiveStatus = 'checking';
+    const timeout = setTimeout(() => abort.abort(), 25000);
+    render();
+    try {
+        const plan = adaptiveUi.validateAdaptivePlan(
+            await adaptiveUi.requestAdaptivePlan(workerUrl, deviceCredential, context, localization.language, abort.signal), context);
+        if (context.day !== today() || JSON.stringify(adaptiveContext(input)) !== revision || workoutStartBlock(today())) {
+            adaptiveStatus = 'changed';
+            return;
+        }
+        adaptiveOffer = { id: crypto.randomUUID(), plan: structuredClone(plan), context, revision, trainingRevision,
+            safetyRevision: safety.revision, baseRevision: adaptive?.revision, receivedAt: Date.now() };
+        adaptiveQueue = adaptiveUi.acknowledgeAdaptiveChanges(adaptiveQueue, pending);
+        adaptiveStatus = '';
+    } catch (error) {
+        adaptiveStatus = error instanceof RangeError ? 'invalid' : 'unavailable';
+    } finally {
+        clearTimeout(timeout);
+        adaptiveRequest = null;
+        render();
+    }
+}
+async function updateAdaptiveOffer(action, id) {
+    if (adaptiveWritePending || startPending || state.active || !adaptiveUi) return;
+    const offer = adaptiveOffer;
+    adaptiveWritePending = true;
+    const outcome = await writeAdaptiveApproval((safety, previous) => {
+        if (action === 'adaptive-cancel-plan') return previous?.id === id
+            ? { ...previous, id: null, plan: null, expiresDay: null, revision: crypto.randomUUID() } : undefined;
+        if (action === 'adaptive-reject') {
+            if (!offer || !adaptiveInput) return;
+            const { intent, ...preferences } = adaptiveInput;
+            return { version: 1, ...previous, preferences, revision: crypto.randomUUID(), queue: adaptiveQueue,
+                memory: { accepted: previous?.memory?.accepted ?? 0,
+                    rejected: Math.min(10000, (previous?.memory?.rejected ?? 0) + 1) } };
+        }
+        if (!offer || offer.id !== id || workoutStartBlock(today(), safety) || !adaptiveInput
+            || safety.revision !== offer.safetyRevision || previous?.revision !== offer.baseRevision
+            || Date.now() - offer.receivedAt > 15 * 60e3) return;
+        const context = adaptiveContext(adaptiveInput);
+        if (JSON.stringify(context) !== offer.revision) return;
+        adaptiveUi.validateAdaptivePlan(offer.plan, context);
+        const { intent, ...preferences } = adaptiveInput;
+        return { version: 1, id: offer.id, revision: crypto.randomUUID(), slots: context.slots, plan: offer.plan,
+            preferences, safetyRevision: safety.revision, queue: adaptiveQueue, memory: {
+                accepted: Math.min(10000, (previous?.memory?.accepted ?? 0) + 1), rejected: previous?.memory?.rejected ?? 0
+            },
+            expiresDay: addDays(context.day, 6), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone };
+    });
+    adaptiveWritePending = false;
+    if (outcome.result === 'saved') {
+        adaptiveApproval = outcome.adaptive;
+        adaptiveLastAcceptedRequest = action === 'adaptive-approve' ? offer.trainingRevision : '';
+        adaptiveOffer = null;
+        adaptiveStatus = '';
+        safetyUpdates?.postMessage('refresh');
+    } else adaptiveStatus = outcome.result === 'changed' ? 'changed' : 'changeFailed';
+    render();
+}
+
 function coachSessionProposal(plan,insight,budget){
   let kind=plan.kind,minutes=Math.min(plan.duration,budget),reason='';
   if(!plan.locked&&insight.level==='adjust'){
@@ -2497,7 +2762,7 @@ async function changeWorkoutChoice(id, expected) {
         void refreshSharedSafety();
     }
 }
-function trainSelection(day = today(), recommendation = coachRecommendation(state, day), safety = sharedSafety, now = new Date(), stored = workoutApproval) {
+function trainSelection(day = today(), recommendation = effectiveCoachRecommendation(day), safety = sharedSafety, now = new Date(), stored = workoutApproval) {
     const { plan, coach } = recommendation;
     const choice = !customWorkout && plan?.date === day && plan.status === 'planned'
         ? plannedWorkoutDecision(plan, day, { insight: coach, safety, now, stored })
@@ -2534,14 +2799,15 @@ async function startDisplayedWorkout(expected, select) {
     if (startPending) return;
     startPending = true;
     try {
-        const outcome = await startWithSafety((safety, persist, stored) => {
+        const outcome = await startWithSafety((safety, persist, stored, adaptive) => {
             const now = new Date();
             const day = localDate(now);
             const block = workoutStartBlock(day, safety);
             if (block) return { block, safety };
-            const choice = select(day, safety, now, stored);
+            const choice = select(day, safety, now, stored, adaptive);
             if (choice?.startBlock) return { block: choice.startBlock, safety };
-            if (!choice || choice.day !== day || workoutSelectionKey(choice, safety) !== expected || state.active)
+            if (!choice || choice.day !== day || workoutSelectionKey(choice, safety) !== expected || state.active
+                || (adaptive && choice.plan && omittedByAdaptivePlan(choice.plan, adaptive)))
                 return { changed: true, safety };
             const { session, plan } = choice;
             const candidate = { ...state };
@@ -2590,6 +2856,10 @@ function startWorkoutLabel(session) {
     return `${translate('startWorkout')} · ${workoutMinutes(session.estimatedMinutes)}`;
 }
 function previewView() {
+    if (previewPlanId.startsWith('adaptive-')) {
+        const card = adaptiveAcceptedCards(today(), addDays(today(), 6), previewPlanId);
+        return btn('close-preview', translate('back'), 'ghost') + (card || `<h1>${esc(translate('workoutNotFound'))}</h1>`);
+    }
     const p = state.plan.find(x => x.id === previewPlanId);
     if (!p) return `<h1>${esc(translate('workoutNotFound'))}</h1><button class="btn" data-action="close-preview">${esc(translate('back'))}</button>`;
     const choice = plannedWorkoutDecision(p);
@@ -2699,19 +2969,20 @@ function todayWorkoutCard(day, recommendation, choice) {
 }
 function todayView() {
     const now = new Date(), day = localDate(now);
-    const stat = weekStats(state), co = coachRecommendation(state, day), r = getRecovery(state, day), advice = recoveryAdvice(state, day);
+    const stat = weekStats(state), co = effectiveCoachRecommendation(day), r = getRecovery(state, day), advice = recoveryAdvice(state, day);
     const choice = state.active ? null : plannedWorkoutDecision(co.plan?.date === day ? co.plan : null, day, { insight: co.coach, now });
     const recent = state.activities.slice().sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 4);
     const summary = activitySummary(state), trend = recoveryContext(state);
     return `<h1>${esc(translate('today'))}</h1>
- ${todayWorkoutCard(day, co, choice)}
+ ${(!state.active && adaptiveAcceptedCards(day)) || todayWorkoutCard(day, co, choice)}
+ ${adaptiveRequestView()}
  ${choice ? localCoachCard(choice) : ''}
  ${bp('VIIMEISET 7 PÄIVÄÄ')}<div class="kpis"><div class="kpi"><div class="tag">VOIMAHARJOITUKSET</div><div class="value green">${stat.strength}</div><div class="unit">${stat.sets} työsarjaa</div></div><div class="kpi"><div class="tag">JUOKSU</div><div class="value">${fmt(stat.runKm, 1)}</div><div class="unit">km · ${stat.runMinutes} min</div></div><div class="kpi"><div class="tag">MUU KESTÄVYYS</div><div class="value blue">${Math.max(0,summary.minutes.endurance-stat.runMinutes)}</div><div class="unit">min · pyöräily, vaellus, hiihto</div></div></div>
  <div class="title-row"><h2>Palautuminen</h2>${pill(r && r.date === today() ? 'CHECK-IN DONE' : 'NO CHECK-IN', r && r.date === today() ? 'green' : '')}</div>
  <section class="card"><div class="split"><div><label>OMA VIRE</label><div class="kpi value" style="border:0;padding:4px 0;background:transparent;min-height:0">${r && r.date === today() ? r.energy > 0 ? `${r.energy}/5` : "—" : '—'}</div></div><div><label>JALKOJEN TUNTEMUS</label><div class="kpi value" style="border:0;padding:4px 0;background:transparent;min-height:0">${r && r.date === today() ? `${r.legs}/3` : '—'}</div></div></div>
  <div class="divider"></div><p class="soft">${advice.reduce ? 'Oma vire ja kuormitus puoltaa kevennystä.' : 'Yksittäinen mittaus ei päätä harjoittelusta.'} ${esc(trend?.description||'Oura-tietoja arvioidaan vasta riittävän vertailuhistorian jälkeen.')} <span class="source-chip">${esc(autoSyncEnabled?'Automaattinen synkronointi käytössä':'Automaattinen synkronointi pois')}</span></p><div class="btn-row mt">${btn('recovery', translate('recoveryCheckIn'))}${btn('activity', translate('logActivity'))}</div></section>
  <div class="title-row"><h2>Tulevat harjoitukset</h2><button class="btn sm ghost" data-action="tab" data-tab="plan">Koko suunnitelma →</button></div>
- <section class="card"><div class="events">${state.plan.filter(p => p.status === 'planned' && p.date >= today()).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4).map(planEvent).join('') || '<div class="empty">Ei tulevia harjoituksia. Luo uusi viikko Plan-näkymässä.</div>'}</div></section>
+ <section class="card"><div class="events">${state.plan.filter(p => p.status === 'planned' && p.date >= today() && !omittedByAdaptivePlan(p)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4).map(planEvent).join('') || '<div class="empty">Ei tulevia harjoituksia. Luo uusi viikko Plan-näkymässä.</div>'}</div></section>
  <div class="title-row"><h2>Viimeisimmät suoritukset</h2><span class="soft">${state.activities.length} yhteensä</span></div><section class="card">${recent.length ? recent.map(activityRow).join('') : '<div class="empty">Ei vielä harjoituksia. Aloita ensimmäinen harjoituksesi.</div>'}</section>
  `;
 }
@@ -2728,9 +2999,10 @@ function planStartButton(plan) {
 }
 function planView() {
     const weekEnd = addDays(planWeek, 6);
-    const arr = state.plan.filter(p => p.date >= planWeek && p.date <= weekEnd).sort((a, b) => a.date.localeCompare(b.date));
+    const arr = state.plan.filter(p => p.date >= planWeek && p.date <= weekEnd && !omittedByAdaptivePlan(p)).sort((a, b) => a.date.localeCompare(b.date));
     const done = arr.filter(p => ['done','adjusted'].includes(p.status)).length;
     return `<div class="eyebrow">ADAPTIVE PLANNING</div><h1 class="mt">${esc(translate('planHeading'))}</h1><p class="lead">Key Session ensin. Lukitut harjoitukset säilyvät, eikä väliin jääneitä treenejä siirretä automaattisesti kuormittamaan seuraavia päiviä.</p>
+ ${adaptiveAcceptedCards(planWeek, weekEnd)}
  <section class="card mt"><div class="row between"><button class="btn sm ghost" data-action="prev-week">← Edellinen</button><strong>${formatDay(planWeek)} – ${formatDay(weekEnd)}</strong><button class="btn sm ghost" data-action="next-week">Seuraava →</button></div><div class="badge-line">${pill(`${done}/${arr.length} toteutunut`, 'green')}${pill(state.profile.capacity.toUpperCase())}</div><div class="divider"></div><div class="events">${arr.map(p => `<div>${planEvent(p)}<div class="btn-row mt" style="justify-content:flex-end">${p.status === 'planned' ? `${btn('preview-plan', translate('viewWorkout'), 'primary', `data-id="${esc(p.id)}"`)}${p.date === today() && !state.active ? planStartButton(p) : ''}${btn('skip-plan', 'Ohita', 'ghost', `data-id="${esc(p.id)}"`)}` : ''}</div></div>`).join('')}</div></section>
  <div class="title-row"><h2>Viikon kapasiteetti</h2>${pill('SUSTAINABLE')}</div><section class="card"><p class="soft">Ohjelma voi painottua 4, 5 tai 6–7 harjoitukseen. Harjoitusmäärän merkittävä lisäys vaatii hyväksyntäsi.</p><div class="choice-row mt">${[['minimum', 'Minimum · 4'], ['balanced', 'Balanced · 5'], ['performance', 'Performance · 6–7']].map(([k, l]) => `<button class="choice ${state.profile.capacity === k ? 'on' : ''}" data-action="capacity" data-value="${k}">${l}</button>`).join('')}</div><p class="micro mt">Kapasiteetin valinta koskee uutta viikkosuunnitelmaa. Ohjelma ei kasva automaattisesti vain siksi, että aikaa olisi enemmän.</p><div class="btn-row mt">${btn('rebuild-plan', 'Luo viikko uudelleen', 'primary')}${btn('activity', 'Kirjaa muu liikunta')}</div></section>
  <div class="title-row"><h2>Ohjelman muutokset</h2></div><section class="card">${state.changes.slice(0, 10).map(c => `<div class="history-row"><div><div class="date">${formatDate(c.date)} · ${c.type.toUpperCase()}</div><b>${esc(c.message)}</b><p>${esc(c.reason)}</p></div></div>`).join('') || '<div class="empty">Muutoksia ei ole vielä tehty.</div>'}</section>`;
@@ -2746,7 +3018,7 @@ function kindsBySport() {
 function trainView() {
     if (state.active) return activeView();
     const day = today();
-    const recommendation = coachRecommendation(state, day);
+    const recommendation = effectiveCoachRecommendation(day);
     const choice = trainSelection(day, recommendation);
     const { session, startBlock: block } = choice;
     const planned = recommendation.plan;
@@ -2756,6 +3028,7 @@ function trainView() {
       <div class="choice-row">${ids.map(kind => `<button class="choice${choice.kind === kind ? ' on' : ''}"
         data-action="choose-kind" data-kind="${kind}">${esc(TEMPLATES[kind].title)}</button>`).join('')}</div>`).join('');
     return `<h1>${esc(translate('train'))}</h1>
+      ${customWorkout ? '' : adaptiveAcceptedCards(day)}
       <section class="card train-quick mt workout-focus">
         <p class="eyebrow">${esc(translate(choice.plan ? 'todayWorkout' : 'ownWorkout'))}</p>
         <h2 class="quick-title">${esc(session.title)}</h2>
@@ -3017,7 +3290,14 @@ function importFile(file) { if (file.size > 12 * 1024 * 1024) {
         return;
     const result = importBackup(state, raw);
     state = result.state;
-    if (await commit()) flash(result.message);
+    if (await commit(true, { restore: raw?.version === 6 })) {
+        if (raw?.version === 6) {
+            adaptiveApproval = adaptiveOffer = null;
+            safetyUpdates?.postMessage('refresh');
+            render();
+        }
+        flash(result.message);
+    }
 }
 catch (e) {
     alert('Tuonti epäonnistui: ' + e.message);
@@ -3029,6 +3309,19 @@ window.addEventListener('click', async (evt) => {
     const action = b.dataset.action || '';
     const id = b.dataset.id || '';
     const value = b.dataset.value || '';
+    if (action === 'adaptive-edit') {
+        adaptiveOffer = null;
+        adaptiveStatus = '';
+        render();
+        document.getElementById('adaptive-intent')?.focus();
+        return;
+    }
+    if (['adaptive-approve', 'adaptive-reject', 'adaptive-cancel-plan'].includes(action)) return updateAdaptiveOffer(action, id);
+    if (action === 'preview-adaptive') {
+        if (!id.startsWith('adaptive-')) return;
+        previewReturnTab = tab; previewPlanId = id; activeModal = '';
+        render(); window.scrollTo(0, 0); document.querySelector('[data-action="close-preview"]')?.focus(); return;
+    }
     if (action === 'preview-plan') {
         if (!state.plan.some(p => p.id === id)) return;
         previewReturnTab = tab; previewPlanId = id; activeModal = '';
@@ -3124,13 +3417,17 @@ window.addEventListener('click', async (evt) => {
         review.querySelector('summary')?.focus();
         return;
     }
+    if (action === 'start-adaptive') {
+        return startDisplayedWorkout(b.dataset.workout, (day, safety, _now, _stored, approved) =>
+            approved ? adaptiveStartChoice(id, day, safety, approved) : null);
+    }
     if (action === 'start-selected') {
         return startDisplayedWorkout(b.dataset.workout, (day, safety, now, stored) => trainSelection(day, undefined, safety, now, stored));
     }
     if (action === 'start-plan') {
         return startDisplayedWorkout(b.dataset.workout, (day, safety, now, stored) => {
             const p = previewPlanId || tab === 'plan' ? state.plan.find(x => x.id === (previewPlanId || id))
-                : coachRecommendation(state, day).plan;
+                : effectiveCoachRecommendation(day).plan;
             return p?.id === id && p.date === day && p.status === 'planned' ? plannedWorkoutDecision(p, day, { safety, now, stored }) : null;
         });
     }
@@ -3289,6 +3586,8 @@ window.addEventListener('click', async (evt) => {
     }
 });
 window.addEventListener('input', evt => {
+    if (evt.target.form?.id === 'adaptive-coach-form' && adaptiveUi)
+        adaptiveInput = adaptiveUi.readAdaptiveForm(evt.target.form).input;
     if (evt.target?.id === 'coach-chat-input' && coachChatOpen) {
         coachChatDraft = evt.target.value;
         return;
@@ -3371,6 +3670,7 @@ window.addEventListener('submit', async evt => {
     if (!form?.id)
         return;
     evt.preventDefault();
+    if (form.id === 'adaptive-coach-form') return requestAdaptiveOffer(form);
     if (form.id === 'calendar-export-form') {
         const status = document.getElementById('calendar-status');
         const plan = state.plan.find(p => p.id === previewPlanId && p.id === form.dataset.id);
@@ -3554,7 +3854,10 @@ window.addEventListener('pageshow',()=>{
     updateCoachChatConversation();
     setTimeout(()=>void autoSyncIfDue(),1500);
 });
-window.addEventListener('pagehide',()=>coachChatSession?.cancel());
+window.addEventListener('pagehide', () => {
+    coachChatSession?.cancel();
+    adaptiveRequest?.abort();
+});
 document.addEventListener('visibilitychange',()=>{
     coachChatSession?.refresh();
     if(document.visibilityState==='visible'){
@@ -3568,10 +3871,13 @@ document.addEventListener('visibilitychange',()=>{
     }
 });
 window.addEventListener('offline',()=>{
+    adaptiveRequest?.abort();
+    if (tab === 'today' && !activeModal && !coachChatOpen) render();
     coachChatSession?.refresh();
     updateCoachChatConversation();
 });
 window.addEventListener('online',()=>{
+    if (tab === 'today' && !activeModal && !coachChatOpen) render();
     coachChatSession?.refresh();
     if (coachChatOpen) loadCoachChat();
     updateCoachChatConversation();
@@ -3587,7 +3893,11 @@ void import('./src/coach/today.mjs').then(module => {
     if (!activeModal) render();
     refreshCoachChatLocal();
 });
-void deviceReadyPromise.then(()=>{if(tab==='settings')render();void autoSyncIfDue(true)});
+void import('./src/coach/adaptive-ui.mjs').then(module => {
+    adaptiveUi = module;
+    if (!activeModal && !coachChatOpen) render();
+}).catch(() => { /* An unavailable model client must not disable local training. */ });
+void deviceReadyPromise.then(()=>{if(tab==='settings'||(tab==='today'&&adaptiveUi&&!activeModal))render();void autoSyncIfDue(true)});
 void deviceReadyPromise.then(verifyCoachTrialDevice).then(() => {
     if (tab === 'today' && !previewPlanId && coachLiveEnabled()) render();
 }).catch(() => { coachTrialVerifiedDeviceId = null; });

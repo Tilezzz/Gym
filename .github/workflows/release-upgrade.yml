@@ -10,6 +10,7 @@ on:
       - 'tests/release-upgrade-browser.cjs'
       - 'tests/local-history-browser.cjs'
       - 'tests/shared-safety-browser.cjs'
+      - 'tests/adaptive-coach-browser.cjs'
       - '.github/workflows/release-upgrade.yml'
 permissions:
   contents: read
@@ -35,3 +36,5 @@ jobs:
         run: node tests/local-history-browser.cjs
       - name: Share the local safety gate across browser views
         run: node tests/shared-safety-browser.cjs
+      - name: Approve and log a signed synthetic adaptive plan
+        run: node tests/adaptive-coach-browser.cjs

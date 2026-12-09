@@ -45,7 +45,7 @@ test('BR04: legacy migration and old saved labels stay compatible',()=>{
 });
 test('BR05: SW pre-caches the new branding assets',()=>{
  for(const n of ['symbol.svg','icon.svg','icon-32.png','icon-180.png','icon-192.png','icon-512.png'])assert.ok(sw.includes("'./"+n+"'"),n);
- assert.match(sw,/CACHE_NAME='ultra-performance-v7\.0\.0-stride-local-safety'/);
+ assert.match(sw,/CACHE_NAME='ultra-performance-v7\.0\.0-stride-adaptive-coach'/);
 });
 function mockSW({online=false,cacheContents={},coachUnavailable=false,chatUnavailable=false,origin='https://tilezzz.github.io'}={}){
  const handlers={};const deleted=[];const entries=new Map(Object.entries(cacheContents));
@@ -64,8 +64,8 @@ function mockSW({online=false,cacheContents={},coachUnavailable=false,chatUnavai
 }
 test('BR09: SW installation bypasses the HTTP cache for each offline asset',async()=>{
  const {handlers,batches}=mockSW();let task;handlers.install({waitUntil:p=>task=p});await task;
- const [assets,coachAssets]=batches;
- assert.equal(batches.length,2);
+ const [assets,coachAssets,adaptiveAssets]=batches;
+ assert.equal(batches.length,3);
  assert.deepEqual(assets.map(request=>new URL(request.url).pathname),[
   '/Gym/','/Gym/index.html','/Gym/privacy.html','/Gym/manifest.webmanifest','/Gym/symbol.svg','/Gym/icon.svg',
   '/Gym/icon-32.png','/Gym/icon-180.png','/Gym/icon-192.png','/Gym/icon-512.png'
@@ -73,7 +73,10 @@ test('BR09: SW installation bypasses the HTTP cache for each offline asset',asyn
  assert.deepEqual(coachAssets.map(request=>new URL(request.url).pathname),[
   '/Gym/src/coach/today.mjs','/Gym/src/coach/context.mjs','/Gym/src/coach/contracts.mjs','/Gym/src/coach/engine.mjs'
  ]);
- assert.ok([...assets,...coachAssets].every(request=>request.cache==='reload'));
+ assert.deepEqual(adaptiveAssets.map(request=>new URL(request.url).pathname),[
+  '/Gym/src/coach/adaptive-ui.mjs','/Gym/src/coach/adaptive-plan.mjs','/Gym/src/coach/request-wire.mjs'
+ ]);
+ assert.ok([...assets,...coachAssets,...adaptiveAssets].every(request=>request.cache==='reload'));
 });
 test('BR10: an unavailable Coach module does not prevent installing the core offline app',async()=>{
  const {handlers,batches}=mockSW({coachUnavailable:true});let task;handlers.install({waitUntil:p=>task=p});await task;
@@ -83,31 +86,31 @@ test('BR10: an unavailable Coach module does not prevent installing the core off
 test('QA and loopback also cache the synthetic transport, independently of the local assessment',async()=>{
  for(const origin of ['https://pr-13.stride-66-qa.pages.dev','https://127.0.0.1']){
   const {handlers,batches}=mockSW({origin});let task;handlers.install({waitUntil:p=>task=p});await task;
-  assert.equal(batches.length,3);
-  assert.deepEqual(batches[2].map(request=>new URL(request.url).pathname),[
+  assert.equal(batches.length,4);
+  assert.deepEqual(batches[3].map(request=>new URL(request.url).pathname),[
    '/Gym/src/coach/chat-session.mjs','/Gym/src/coach/chat-mock.mjs','/Gym/src/coach/chat-contract.mjs','/Gym/src/coach/live-question.mjs'
   ]);
  }
  const {handlers,batches}=mockSW({origin:'https://pr-13.stride-66-qa.pages.dev',chatUnavailable:true});
  let task;handlers.install({waitUntil:p=>task=p});await task;
- assert.equal(batches.length,2);
+ assert.equal(batches.length,3);
 });
 test('the mock QA origin pre-caches its signed adapter',async()=>{
  const origin='https://coach-b3.stride-66-qa.pages.dev';
  const {handlers,batches}=mockSW({origin});let task;handlers.install({waitUntil:p=>task=p});await task;
- assert.equal(batches.length,4);
- assert.deepEqual(batches[3].map(request=>new URL(request.url).pathname),['/Gym/src/coach/chat-wire.mjs']);
+ assert.equal(batches.length,5);
+ assert.deepEqual(batches[4].map(request=>new URL(request.url).pathname),['/Gym/src/coach/chat-wire.mjs']);
 });
 test('the pilot bundle is cached only on the exact pilot QA origin',async()=>{
  const {handlers,batches}=mockSW({origin:'https://coach-pilot.stride-66-qa.pages.dev'});
  let task;handlers.install({waitUntil:p=>task=p});await task;
- assert.deepEqual(batches[3].map(request=>new URL(request.url).pathname),[
+ assert.deepEqual(batches[4].map(request=>new URL(request.url).pathname),[
   '/Gym/src/coach/chat-wire.mjs','/Gym/src/coach/pilot-view.mjs','/Gym/src/coach/pilot-device.mjs',
   '/Gym/src/coach/pilot-fixtures.mjs','/Gym/src/coach/pilot-transport.mjs'
  ]);
  const other=mockSW({origin:'https://another.stride-66-qa.pages.dev'});
  other.handlers.install({waitUntil:p=>task=p});await task;
- assert.equal(other.batches.length,3);
+ assert.equal(other.batches.length,4);
 });
 test('BR06: SW activation deletes only this app’s previous cache, not other apps',async()=>{
  const {handlers,deleted}=mockSW();let task;handlers.activate({waitUntil:p=>task=p});await task;
