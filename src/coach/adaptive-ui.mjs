@@ -26,6 +26,12 @@ const copy = {
         edit: 'Muokkaa pyyntöä', omitted: 'Alkuperäisestä suunnitelmasta pois', nextWeek: 'Seuraavan viikon ehdotus',
         impacts: 'Vaikutus tavoitteisiin', none: 'Ei poistettavia harjoituksia', proposed: 'AI-harjoitusehdotus',
         requiresConsent: 'Hyväksy tietojen lähettäminen tämän pyynnön ajaksi.',
+        needsGoal: 'Anna vähintään yksi tavoite. Voit jättää toisen tavoitekentän tyhjäksi.',
+        safetyBlocked: 'Tarkista paikallinen arvio ja päivän oiretila ennen uutta ehdotusta.',
+        serviceAccess: 'Palvelin ei hyväksynyt tämän asennuksen laiteoikeutta. Tarkista paritus Asetuksista.',
+        serviceBusy: 'Palvelun käyttöraja tuli vastaan. Yritä myöhemmin uudelleen.',
+        serviceTimeout: 'Valmentajan vastaus kesti liian kauan. Yritä myöhemmin uudelleen.',
+        serviceContext: 'Palvelin ei voinut käyttää treenitietoja tähän pyyntöön. Tarkista päivät ja mahdolliset lukitukset.',
         completed: 'Suoritettu', time: 'Palautus', easy: 'Kevyt', moderate: 'Kohtalainen', hard: 'Kova',
         changeFailed: 'Valintaa ei voitu tallentaa. Tarkista harjoitukset ja yritä uudelleen.'
     },
@@ -52,6 +58,12 @@ const copy = {
         edit: 'Edit request', omitted: 'Left out of the original plan', nextWeek: 'Suggestion for next week',
         impacts: 'Impact on goals', none: 'No workouts to leave out', proposed: 'AI workout proposal',
         requiresConsent: 'Confirm data sharing for this request.',
+        needsGoal: 'Enter at least one goal. You can leave the other goal field blank.',
+        safetyBlocked: 'Review the local assessment and today’s symptoms before requesting a new proposal.',
+        serviceAccess: 'The service did not accept this installation’s device access. Check pairing in Settings.',
+        serviceBusy: 'The service reached a usage limit. Try again later.',
+        serviceTimeout: 'Coach took too long to respond. Try again later.',
+        serviceContext: 'The service could not use your training data for this request. Check the dates and any locked workouts.',
         completed: 'Completed', time: 'Rest', easy: 'Easy', moderate: 'Moderate', hard: 'Hard',
         changeFailed: 'Your choice could not be saved. Check your workouts and try again.'
     }
@@ -61,7 +73,7 @@ export function adaptiveText(language, key) {
     return copy[language]?.[key] ?? copy.en[key] ?? '';
 }
 
-export function adaptiveForm({ language, esc, input, start, end, available, busy }) {
+export function adaptiveForm({ language, esc, input, start, end, available, busy, status }) {
     const t = key => esc(adaptiveText(language, key));
     const selected = (value, wanted) => value === wanted ? 'selected' : '';
     const defaults = input ?? { intent: '', experience: 'intermediate', equipment: ['gym', 'running'],
@@ -90,7 +102,7 @@ export function adaptiveForm({ language, esc, input, start, end, available, busy
         <fieldset><legend>${t('equipment')}</legend><div class="btn-row">${['gym', 'kettlebell', 'bodyweight', 'running']
             .map(kit => `<label class="check-row"><input type="checkbox" name="equipment" value="${kit}"
             ${defaults.equipment.includes(kit) ? 'checked' : ''}> ${t(kit === 'running' ? 'runningKit' : kit)}</label>`).join('')}</div></fieldset>
-        ${[1, 2].map((n, i) => `<div class="split">
+        ${[1, 2].map((n, i) => `<div class="split adaptive-slot">
           <div class="field"><label for="adaptive-day-${n}">${t('slot' + n)}</label>
             <input id="adaptive-day-${n}" name="day${n}" type="date" min="${esc(start)}" max="${esc(end)}" value="${esc(defaults.slots[i]?.day ?? '')}" ${n === 1 ? 'required' : ''}></div>
           <div class="field"><label for="adaptive-minutes-${n}">${t('minutes')} ${n}</label>
@@ -98,6 +110,7 @@ export function adaptiveForm({ language, esc, input, start, end, available, busy
         <label class="check-row"><input type="checkbox" name="limitWeek" ${defaults.limitWeek ? 'checked' : ''}> ${t('limitWeek')}</label>
         <label class="check-row"><input type="checkbox" name="consent" required> ${t('consent')}</label>
         <button type="submit" class="btn primary block mt">${t(busy ? 'checking' : 'ask')}</button>
+        ${status && !busy ? `<p class="warning mt" role="status">${t(status)}</p>` : ''}
       </fieldset>
     </form>`;
 }
@@ -129,8 +142,16 @@ export async function requestAdaptivePlan(origin, credential, context, locale, s
         headers: { Authorization: authorization, 'Content-Type': 'application/json', 'X-Request-ID': requestId },
         body: raw
     });
-    if (!response.ok) throw Error('adaptive-service');
+    if (!response.ok) throw Object.assign(new Error('adaptive-service'), { status: response.status });
     const plan = await boundedJSON(response);
     if (!plan) throw Error('adaptive-response');
     return plan;
+}
+
+export function adaptiveRequestStatus(error, signal) {
+    if (signal.aborted || error.status === 504) return 'serviceTimeout';
+    if (error.status === 401 || error.status === 403) return 'serviceAccess';
+    if (error.status === 429) return 'serviceBusy';
+    if ([400, 409, 422].includes(error.status)) return 'serviceContext';
+    return 'unavailable';
 }
