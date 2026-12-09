@@ -333,7 +333,14 @@ const __i18n = (() => {
             theme: 'Colour theme', 'theme-forest': 'Forest', 'theme-navy': 'Midnight blue', 'theme-sand': 'Sand',
             themeStorageError: 'The theme could not be saved. It will last until you close or reload Stride.',
             calendarTitle: 'Add to Google Calendar', calendarTime: 'Start time on this device', calendarOpen: 'Open Google Calendar',
-            calendarHint: 'Google receives the workout title, time and planned duration only. Choose a calendar and save there. Changes in Stride do not update the event.',
+            dailyChoiceApproved: 'Approved for today', dailyChoiceOriginal: 'Originally planned',
+            dailyChoiceReview: 'Review shorter workout', dailyChoiceAccept: 'Approve for today',
+            dailyChoiceKeep: 'Keep current workout', dailyChoiceCancel: 'Undo today’s change',
+            dailyChoiceChanged: 'The workout choice changed. Review it and try again.',
+            dailyChoiceError: 'The workout choice could not be saved. Check storage and try again.',
+            calendarWorkout: 'Workout to export', calendarChanged: 'The workout changed. Review it before opening Calendar.',
+            calendarPopup: 'Allow pop-ups to open this draft in Google Calendar.',
+            calendarHint: 'Google receives the workout title, time and displayed duration only. Choose a calendar and save there. Changes in Stride do not update the event.',
             calendarInvalid: 'Choose a valid local start time.', calendarOffline: 'Connect to the internet to open Google Calendar.',
             back: 'Back', close: 'Close', resumeWorkout: 'Resume workout', viewWorkout: 'View workout',
             autoAdjustments: 'Automatic minor adjustments', autoSync: 'Automatic sync',
@@ -493,7 +500,14 @@ const __i18n = (() => {
             theme: 'Väriteema', 'theme-forest': 'Metsänvihreä', 'theme-navy': 'Yönsininen', 'theme-sand': 'Hiekka',
             themeStorageError: 'Väriteema ei tallentunut. Valinta säilyy vain, kunnes suljet tai lataat Striden uudelleen.',
             calendarTitle: 'Lisää Google Kalenteriin', calendarTime: 'Aloitusaika laitteen ajassa', calendarOpen: 'Avaa Google Kalenteri',
-            calendarHint: 'Googlelle siirtyvät vain treenin nimi, kellonaika ja suunniteltu kesto. Valitse kalenteri ja tallenna siellä. Stridessä tehdyt muutokset eivät päivity tapahtumaan.',
+            dailyChoiceApproved: 'Hyväksytty tälle päivälle', dailyChoiceOriginal: 'Alkuperäinen suunnitelma',
+            dailyChoiceReview: 'Katso lyhyempi harjoitus', dailyChoiceAccept: 'Hyväksy tälle päivälle',
+            dailyChoiceKeep: 'Pidä nykyinen harjoitus', dailyChoiceCancel: 'Peru päivän muutos',
+            dailyChoiceChanged: 'Treenivalinta muuttui. Tarkista harjoitus ja yritä uudelleen.',
+            dailyChoiceError: 'Treenivalintaa ei voitu tallentaa. Tarkista tallennustila ja yritä uudelleen.',
+            calendarWorkout: 'Kalenteriin vietävä harjoitus', calendarChanged: 'Harjoitus muuttui. Tarkista se ennen kalenterin avaamista.',
+            calendarPopup: 'Salli ponnahdusikkunat, jotta luonnos avautuu Google-kalenterissa.',
+            calendarHint: 'Googlelle siirtyvät vain treenin nimi, kellonaika ja näytetty kesto. Valitse kalenteri ja tallenna siellä. Stridessä tehdyt muutokset eivät päivity tapahtumaan.',
             calendarInvalid: 'Valitse kelvollinen paikallinen aloitusaika.', calendarOffline: 'Yhdistä verkkoon avataksesi Google Kalenterin.',
             back: 'Takaisin', close: 'Sulje', resumeWorkout: 'Jatka treeniä', viewWorkout: 'Näytä sisältö',
             autoAdjustments: 'Automaattiset pienet mukautukset', autoSync: 'Automaattinen synkronointi',
@@ -1218,10 +1232,12 @@ function writerDatabase() {
 }
 const SAFETY_KEY = 'coach-safety';
 const SAFETY_SIGNAL = 'stride-coach-safety-signal';
+const APPROVAL_KEY = 'workout-approval';
+const APPROVAL_SIGNAL = 'stride-workout-approval-id';
 const symptoms = ['pain', 'illness', 'unclear', 'urgent'];
 const initialSafety = Object.freeze({ version: 1, revision: null, hold: null });
 
-function writeTurn(key, run) {
+function writeTurn(key, run, extraKey) {
     const write = writes.then(async () => {
         const db = await writerDatabase();
         return new Promise((resolve, reject) => {
@@ -1232,8 +1248,9 @@ function writeTurn(key, run) {
             transaction.onabort = () => reject(transaction.error);
             transaction.oncomplete = () => resolve(result);
             const turn = store.get(key);
-            turn.onsuccess = () => {
-                try { result = run(turn.result, store); }
+            const extra = extraKey ? store.get(extraKey) : null;
+            (extra || turn).onsuccess = () => {
+                try { result = run(turn.result, store, extra?.result); }
                 catch (error) { reject(error); transaction.abort(); }
             };
         });
@@ -1243,6 +1260,9 @@ function writeTurn(key, run) {
 }
 function persistRaw(next) {
     if (localStorage.getItem(KEY) !== savedRaw) return 'conflict';
+    // Invalidate before changing v6, even if a restore has identical bytes.
+    // The marker is a random ID. No workout or health data is stored in it.
+    if (localStorage.getItem(APPROVAL_SIGNAL)) localStorage.removeItem(APPROVAL_SIGNAL);
     localStorage.setItem(KEY, next);
     savedRaw = next;
     return 'saved';
@@ -1289,6 +1309,8 @@ async function changeSafety(symptom, day, clearRevision) {
                 && saved.hold && day > saved.hold.day && day === today()) {
                 hold = null;
             } else {
+                if (symptom === 'none' && verified && !clearRevision && localStorage.getItem(APPROVAL_SIGNAL))
+                    localStorage.removeItem(APPROVAL_SIGNAL);
                 return { safety: verified, changed: false };
             }
             const safety = { version: 1, revision: crypto.randomUUID(), hold };
@@ -1318,14 +1340,58 @@ async function changeSafety(symptom, day, clearRevision) {
         return { safety: null, changed: false, signalMissing };
     }
 }
+let hashedWorkoutRaw, workoutHash;
+async function workoutSelectionTurn(check) {
+    const raw = savedRaw;
+    if (!workoutHash || hashedWorkoutRaw !== raw) {
+        hashedWorkoutRaw = raw;
+        workoutHash = crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw ?? ''))
+            .then(buffer => Array.from(new Uint8Array(buffer), byte => byte.toString(16).padStart(2, '0')).join(''));
+    }
+    const fingerprint = await workoutHash;
+    return writeTurn(SAFETY_KEY, (rawSafety, store, approval) => {
+        const current = raw === savedRaw && raw === localStorage.getItem(KEY);
+        const marker = localStorage.getItem(APPROVAL_SIGNAL);
+        const safety = readSafety(rawSafety);
+        let saved = current && marker && approval?.id === marker && approval.fingerprint === fingerprint ? approval : null;
+        const now = new Date();
+        if (saved && (saved.day !== localDate(now) || saved.timezone !== Intl.DateTimeFormat().resolvedOptions().timeZone
+            || saved.expiresAt <= now.getTime() || saved.approvedAt > now.getTime())) {
+            localStorage.removeItem(APPROVAL_SIGNAL);
+            saved = null;
+        }
+        return check(safety, saved, { current, store, fingerprint });
+    }, APPROVAL_KEY);
+}
+async function workoutSelectionSnapshot() {
+    try { return await workoutSelectionTurn((safety, approval) => ({ safety, approval })); }
+    catch { return { safety: null, approval: null }; }
+}
+async function updateWorkoutApproval(select) {
+    try {
+        return await workoutSelectionTurn((safety, saved, { current, store, fingerprint }) => {
+            const next = select(safety, saved, current);
+            if (next === undefined) return { result: 'changed', approval: saved, safety };
+            if (next === null) {
+                if (localStorage.getItem(APPROVAL_SIGNAL)) localStorage.removeItem(APPROVAL_SIGNAL);
+                store.delete(APPROVAL_KEY);
+                return { result: 'saved', approval: null, safety };
+            }
+            const approval = { ...next, id: crypto.randomUUID(), fingerprint };
+            localStorage.setItem(APPROVAL_SIGNAL, approval.id);
+            store.put(approval, APPROVAL_KEY);
+            return { result: 'saved', approval, safety };
+        });
+    } catch { return { result: 'unavailable' }; }
+}
 async function startWithSafety(check) {
     try {
-        return await writeTurn(SAFETY_KEY, raw => check(readSafety(raw), next => {
+        return await workoutSelectionTurn((safety, approval) => check(safety, next => {
             let result;
             try { result = persistRaw(next); } catch { return 'unavailable'; }
             if (result === 'saved') startGeneration++;
             return result;
-        }));
+        }, approval));
     }
     catch { return { block: 'coachSafetyUnavailable', safety: null }; }
 }
@@ -1397,7 +1463,7 @@ function csvExport(state) {
     return '\ufeff' + rows.map(row => row.map(x => '"' + String(x ?? '').replaceAll('"', '""') + '"').join(';')).join('\r\n');
 }
 
-return { load, save, safetySnapshot, changeSafety, startWithSafety, SAFETY_SIGNAL, migrateLegacy, importBackup, filenameDate, download, csvExport };
+return { load, save, safetySnapshot, changeSafety, startWithSafety, workoutSelectionSnapshot, workoutSelectionTurn, updateWorkoutApproval, APPROVAL_SIGNAL, SAFETY_SIGNAL, migrateLegacy, importBackup, filenameDate, download, csvExport };
 })();
 
 
@@ -1595,7 +1661,7 @@ return { importGarminJSON, importOuraJSON, importOuraWorkoutJSON };
 // main.js
 const { ACTIVITIES, EXERCISES, TEMPLATES } = __catalog;
 const { addActivity, coachEvidence, coachRecommendation, exerciseHistory, finishSession, formatDuration, generate, getRecovery, initial, makeWeek, recordRecovery, progression, recoveryAdvice, startSession, swapPlan, weekStats } = __engine;
-const { csvExport, download, filenameDate, importBackup, load, save, safetySnapshot, changeSafety, startWithSafety, SAFETY_SIGNAL } = __store;
+const { csvExport, download, filenameDate, importBackup, load, save, safetySnapshot, changeSafety, startWithSafety, workoutSelectionSnapshot, workoutSelectionTurn, updateWorkoutApproval, APPROVAL_SIGNAL, SAFETY_SIGNAL } = __store;
 const { importGarminJSON, importOuraJSON, importOuraWorkoutJSON } = __external;
 const { addDays, clamp, localDate, monday, num, today, uid } = __types;
 const localization = __i18n.create(navigator.language, () => localStorage);
@@ -1711,6 +1777,10 @@ let safetyRead = 0;
 let safetySubmitting = false;
 let safetyUnverifiedInView = false;
 let startPending = false;
+let workoutApproval = null;
+let approvalPending = false;
+let approvalExpiryTimer;
+const allowNewWorkoutApprovals = true;
 let safetyUpdates;
 try { safetyUpdates = new BroadcastChannel('stride-coach-safety'); } catch { /* Storage events remain available. */ }
 
@@ -1723,8 +1793,13 @@ function useSharedSafety(snapshot, redraw = true) {
 }
 async function refreshSharedSafety() {
     const request = ++safetyRead;
-    const snapshot = await safetySnapshot();
-    if (request === safetyRead) useSharedSafety(safetyUnverifiedInView ? null : snapshot);
+    const { safety, approval } = await workoutSelectionSnapshot();
+    if (request !== safetyRead) return;
+    const previousSafety = sharedSafety;
+    const previousApproval = workoutApproval;
+    workoutApproval = approval;
+    useSharedSafety(safetyUnverifiedInView ? null : safety, false);
+    if (!activeModal && (sharedSafety !== previousSafety || workoutApproval?.id !== previousApproval?.id)) render();
 }
 async function submitSharedSafety(symptom, day, clearRevision) {
     safetySubmitting = true;
@@ -1960,7 +2035,13 @@ async function disconnectOura(){
 const logAction = (message, reason, type = 'user') => state.changes.unshift({ id: uid('log'), date: new Date().toISOString(), message, reason, type });
 let saveFailure = null;
 async function commit(reRender = true) {
-  return reportSave(await save(state), reRender);
+  const result = await save(state);
+  if (workoutApproval) {
+      const wasApproved = workoutApproval;
+      await refreshSharedSafety();
+      reRender ||= wasApproved !== workoutApproval;
+  }
+  return reportSave(result, reRender);
 }
 function reportSave(result, reRender = true) {
   const previousFailure = saveFailure;
@@ -1982,7 +2063,7 @@ function nav() {
         `<button data-action="tab" data-tab="${key}" class="${tab === key ? 'active' : ''}" aria-current="${tab === key ? 'page' : 'false'}"><span class="symbol" aria-hidden="true">${icon}</span><span>${esc(translate(key))}</span></button>`).join('')}</div></nav>`;
 }
 function header() { return `<header class="top"><div class="brand"><div class="brand-icon"><img src="symbol.svg" alt="" width="39" height="39"></div><div><strong>STRIDE</strong><span>HYBRID TRAINING SYSTEM · 7.0.0</span></div></div><div class="top-right"><div class="meta-date">${esc(formatDate(new Date(), { day: 'numeric', month: 'short' }))}<br><span style="color:#cdd6d6">${esc(formatDate(new Date(), { weekday: 'long' }))}</span></div><div class="avatar">HYB</div></div></header>`; }
-function localCoachResult({ plan, startBlock, assessment }, showProposal = true) {
+function localCoachResult({ plan, startBlock, assessment, approved }, showProposal = true) {
     if (startBlock) return `<p class="warning mt">${esc(translate(startBlock))}</p>`;
     if (!localCoachModule) {
         const key = localCoachModule === null ? 'coachUnavailable' : 'coachLoading';
@@ -1994,7 +2075,7 @@ function localCoachResult({ plan, startBlock, assessment }, showProposal = true)
     const confirmed = observations.some(item => item.id === 'today-symptoms');
     const safety = decision.safety === 'routine' && !confirmed ? 'unconfirmed' : decision.safety;
     const tone = decision.safety !== 'routine' ? 'coach-hold' : decision.action === 'ease' ? 'coach-adjust' : '';
-    const suggestion = showProposal ? coachProposalText(proposal) : '';
+    const suggestion = showProposal && !approved ? coachProposalText(proposal) : '';
     return `<div class="coach-insight mt ${tone}">
       <p class="soft mb">${esc(translate('coachAssessingPlan'))} · ${esc(plan.title)} · ${esc(workoutMinutes(plan.duration))}</p>
       <p class="eyebrow">${esc(translate('coachResult'))}</p>
@@ -2297,9 +2378,28 @@ function budgetForDay(day) {
     return coachBudget?.day === day ? coachBudget.minutes : null;
 }
 // Resolve the session Start will use separately from any advisory Coach proposal.
-function plannedWorkoutDecision(p, day = today(), { insight, safety = sharedSafety, now = new Date() } = {}) {
+function validWorkoutApproval(approval, plan, day, now, safety) {
+    return approval?.version === 1 && !state.active && plan?.kind === 'run-easy' && plan.sport === 'run'
+        && !plan.locked && approval.planId === plan.id && approval.originalMinutes === plan.duration
+        && approval.day === day && approval.timezone === Intl.DateTimeFormat().resolvedOptions().timeZone
+        && approval.safetyRevision === safety?.revision && approval.ruleVersion === localCoachModule?.RULE_VERSION
+        && approval.approvedAt <= now.getTime() && approval.expiresAt > now.getTime()
+        && approval.session?.kind === 'run-easy' && approval.session.sport === 'run'
+        && Number.isInteger(approval.session.timeBudget) && approval.session.timeBudget >= 20
+        && approval.session.timeBudget < plan.duration
+        && approval.session.estimatedMinutes === approval.session.timeBudget
+        && Array.isArray(approval.session.segments) && approval.session.segments.length > 0
+        && approval.session.segments.every(part => typeof part.title === 'string' && typeof part.effort === 'string'
+            && Number.isInteger(part.minutes) && part.minutes > 0)
+        && approval.session.segments.reduce((sum, part) => sum + part.minutes, 0) === approval.session.timeBudget
+        && Array.isArray(approval.session.exercises) && approval.session.exercises.length === 0;
+}
+function plannedWorkoutDecision(p, day = today(), { insight, safety = sharedSafety, now = new Date(), stored = workoutApproval } = {}) {
     const isToday = p?.date === day && p.status === 'planned';
-    const startBlock = (!p || isToday) ? workoutStartBlock(day, safety) : '';
+    const safetyBlock = (!p || isToday) ? workoutStartBlock(day, safety) : '';
+    const loadingApproval = isToday && stored?.planId === p.id && stored.day === day && stored.expiresAt > now.getTime()
+        && localCoachModule === undefined;
+    const startBlock = safetyBlock || (loadingApproval ? 'coachLoading' : '');
     let assessment = null;
     if (isToday && !startBlock && localCoachModule) {
         try {
@@ -2312,28 +2412,102 @@ function plannedWorkoutDecision(p, day = today(), { insight, safety = sharedSafe
     const requested = isToday
         ? coachSessionProposal(p, insight ?? coachEvidence(state, day), budgetForDay(day) ?? p.duration)
         : null;
-    const session = generate(state, requested?.kind ?? p.kind, requested?.minutes ?? p.duration, p, { adapt: isToday, date: day });
+    const approved = isToday && !startBlock && validWorkoutApproval(stored, p, day, now, safety) ? stored : null;
+    const session = approved?.session ?? generate(state, requested?.kind ?? p.kind, requested?.minutes ?? p.duration, p, { adapt: isToday, date: day });
     const adjustment = isToday ? {
         kind: session.kind, minutes: session.timeBudget, title: session.title,
         modified: session.kind !== p.kind || session.timeBudget !== p.duration || session.reduced,
-        reason: [requested.reason, session.reduced ? session.reason : ''].filter(Boolean).join(' '),
+        reason: approved ? '' : [requested.reason, session.reduced ? session.reason : ''].filter(Boolean).join(' '),
         intensity: session.kind === 'run-easy' ? 'Kevyt Z1–matala Z2, keskusteluvauhti.'
           : session.kind === 'cycle-easy' ? 'Kevyt Z1–matala Z2.'
           : session.sport === 'strength' && session.rirTarget === 3 ? 'Väljennä sarjakuormaa ja pidä noin 3 toistoa varastossa.' : ''
     } : null;
-    return { day, plan: p, session, adjustment, isToday, startBlock, assessment };
+    return { day, plan: p, session, adjustment, isToday, startBlock, assessment, approved };
 }
-function trainSelection(day = today(), recommendation = coachRecommendation(state, day), safety = sharedSafety, now = new Date()) {
+function shorterWorkoutOffer(choice, safety = sharedSafety) {
+    const { plan, day, session, assessment, approved } = choice;
+    const minutes = assessment?.proposal?.durationMinutes;
+    if (!allowNewWorkoutApprovals || approved || plan?.kind !== 'run-easy' || plan.sport !== 'run'
+        || plan.locked || choice.startBlock || assessment?.decision.action !== 'ease'
+        || assessment?.decision.safety !== 'routine' || assessment.proposal?.type !== 'shorten_session'
+        || !Number.isInteger(minutes) || minutes < 20 || minutes >= session.estimatedMinutes
+        || !assessment.observations.some(item => item.id === 'today-symptoms' && item.value === 'none')) return null;
+    const shortened = generate(state, 'run-easy', minutes, plan, { adapt: false, date: day });
+    const checkedAt = Date.parse(localCoachCheckIn.observedAt);
+    const expiresAt = Math.min(checkedAt, coachBudget?.day === day ? Date.parse(coachBudget.observedAt) : Infinity)
+        + localCoachModule.CHECK_IN_MAX_AGE_MS;
+    if (!Number.isFinite(expiresAt)) return null;
+    const offer = { version: 1, planId: plan.id, day, timezone: assessment.context.timezone, originalMinutes: plan.duration,
+        safetyRevision: safety.revision, ruleVersion: assessment.decision.ruleVersion, expiresAt, session: shortened };
+    return { offer, key: JSON.stringify([workoutSelectionKey(choice, safety), offer]) };
+}
+function workoutApprovalView(choice, showOffer = false) {
+    if (choice.approved) return `<div class="explain mt"><p>${esc(translate('dailyChoiceApproved'))} · ${esc(workoutMinutes(choice.session.estimatedMinutes))}
+      <br>${esc(translate('dailyChoiceOriginal'))} · ${esc(workoutMinutes(choice.plan.duration))}</p>
+      ${btn('undo-workout-approval', translate('dailyChoiceCancel'), 'ghost mt', `data-id="${esc(choice.approved.id)}"`)}
+      </div>`;
+    const available = showOffer ? shorterWorkoutOffer(choice) : null;
+    if (!available) return '';
+    const session = available.offer.session;
+    return `<details class="workout-panel mt" data-workout-panel="shorter-workout">
+      <summary>${esc(translate('dailyChoiceReview'))} · ${esc(workoutMinutes(session.estimatedMinutes))}</summary>
+      ${sessionDetails(session)}
+      <div class="btn-row mt">${btn('approve-workout', translate('dailyChoiceAccept'), 'primary',
+        `data-id="${esc(choice.plan.id)}" data-workout="${esc(available.key)}"`)}
+        ${btn('keep-workout', translate('dailyChoiceKeep'), 'ghost')}</div>
+      </details>`;
+}
+async function changePlannedBudget(minutes) {
+    if (approvalPending || startPending) return;
+    approvalPending = true;
+    const day = today();
+    const outcome = await updateWorkoutApproval((_safety, saved) => saved ? null : undefined);
+    approvalPending = false;
+    if (outcome.result === 'unavailable') {
+        alert(translate('dailyChoiceError'));
+        return render();
+    }
+    ++safetyRead;
+    workoutApproval = null;
+    if (day === today()) coachBudget = { day, minutes, observedAt: new Date().toISOString() };
+    render();
+}
+async function changeWorkoutChoice(id, expected) {
+    if (approvalPending || startPending) return;
+    approvalPending = true;
+    const outcome = await updateWorkoutApproval((safety, currentApproval, current) => {
+        if (!expected) return currentApproval?.id === id && !state.active ? null : undefined;
+        if (!current || state.active) return;
+        const now = new Date(), day = localDate(now);
+        const plan = state.plan.find(item => item.id === id);
+        const choice = plannedWorkoutDecision(plan, day, { safety, now, stored: currentApproval });
+        const available = shorterWorkoutOffer(choice, safety);
+        if (available?.key !== expected || available.offer.expiresAt <= now.getTime()) return;
+        return { ...available.offer, approvedAt: now.getTime() };
+    });
+    approvalPending = false;
+    ++safetyRead;
+    workoutApproval = outcome.approval ?? null;
+    if ('safety' in outcome) useSharedSafety(safetyUnverifiedInView ? null : outcome.safety, false);
+    render();
+    if (outcome.result === 'saved') {
+        document.querySelector('[data-action="start-plan"], [data-action="start-selected"]')?.focus({ preventScroll: true });
+    } else {
+        alert(translate(outcome.result === 'changed' ? 'dailyChoiceChanged' : 'dailyChoiceError'));
+        void refreshSharedSafety();
+    }
+}
+function trainSelection(day = today(), recommendation = coachRecommendation(state, day), safety = sharedSafety, now = new Date(), stored = workoutApproval) {
     const { plan, coach } = recommendation;
     const choice = !customWorkout && plan?.date === day && plan.status === 'planned'
-        ? plannedWorkoutDecision(plan, day, { insight: coach, safety, now })
+        ? plannedWorkoutDecision(plan, day, { insight: coach, safety, now, stored })
         : { day, plan: null, session: generate(state, selectedKind, selectedMinutes, undefined, { date: day }),
             startBlock: workoutStartBlock(day, safety) };
     return { ...choice, kind: choice.session.kind, minutes: choice.session.timeBudget };
 }
-function workoutSelectionKey({ day, plan, session }, safety = sharedSafety) {
+function workoutSelectionKey({ day, plan, session, approved }, safety = sharedSafety) {
     return JSON.stringify([day, plan?.id, plan?.date, plan?.kind, plan?.duration, plan?.title,
-        plan?.status, plan?.locked, session, safety?.revision]);
+        plan?.status, plan?.locked, approved?.id, session, safety?.revision]);
 }
 function sharedSafetyBlock(day, safety = sharedSafety) {
     if (!safety || safetySubmitting || safetyUnverifiedInView) return 'coachSafetyUnavailable';
@@ -2360,12 +2534,13 @@ async function startDisplayedWorkout(expected, select) {
     if (startPending) return;
     startPending = true;
     try {
-        const outcome = await startWithSafety((safety, persist) => {
+        const outcome = await startWithSafety((safety, persist, stored) => {
             const now = new Date();
             const day = localDate(now);
             const block = workoutStartBlock(day, safety);
             if (block) return { block, safety };
-            const choice = select(day, safety, now);
+            const choice = select(day, safety, now, stored);
+            if (choice?.startBlock) return { block: choice.startBlock, safety };
             if (!choice || choice.day !== day || workoutSelectionKey(choice, safety) !== expected || state.active)
                 return { changed: true, safety };
             const { session, plan } = choice;
@@ -2378,17 +2553,20 @@ async function startDisplayedWorkout(expected, select) {
         });
         if ('safety' in outcome) useSharedSafety(safetyUnverifiedInView ? null : outcome.safety, false);
         if (outcome.block || outcome.changed) {
+            void refreshSharedSafety();
             render();
             if (outcome.block) return alert(translate(outcome.block));
             return notify(translate('startChanged'));
         }
         if (outcome.result === 'saved') {
+            workoutApproval = null;
             restUntil = 0;
             tab = 'train';
             previewPlanId = '';
             activeModal = '';
             window.scrollTo(0, 0);
         }
+        if (outcome.result !== 'saved') void refreshSharedSafety();
         reportSave(outcome.result);
     } finally { startPending = false; }
 }
@@ -2402,6 +2580,12 @@ function sessionDetails(session) {
       ? session.exercises.map((e,i) => `<div class="history-row"><div><div class="date">${i+1} · ${esc(e.group)}</div><b>${esc(e.name)}</b><p>${e.sets} × ${e.min}–${e.max} · lepo ${e.rest} s · RIR ${session.rirTarget}</p><p>${esc(progression(state,e).reason)}</p></div><span class="pill">${progression(state,e).weight ?? '—'} kg</span></div>`).join('')
       : session.segments.map((part,i) => `<div class="history-row"><div><div class="date">OSIO ${i+1}</div><b>${esc(part.title)}</b><p>${esc(part.effort)}</p></div><strong>${part.minutes} min</strong></div>`).join('');
 }
+function calendarChoice(choice) {
+    const { plan, approved } = choice;
+    const event = approved ? { ...plan, title: approved.session.title, duration: approved.session.estimatedMinutes } : plan;
+    return { event, key: JSON.stringify([choice.day, Intl.DateTimeFormat().resolvedOptions().timeZone,
+        plan.id, plan.date, plan.status, event.title, event.duration, approved?.id]) };
+}
 function startWorkoutLabel(session) {
     return `${translate('startWorkout')} · ${workoutMinutes(session.estimatedMinutes)}`;
 }
@@ -2410,6 +2594,7 @@ function previewView() {
     if (!p) return `<h1>${esc(translate('workoutNotFound'))}</h1><button class="btn" data-action="close-preview">${esc(translate('back'))}</button>`;
     const choice = plannedWorkoutDecision(p);
     const { session, adjustment, isToday, startBlock: block } = choice;
+    const calendar = calendarChoice(choice);
     return `<button class="btn ghost" data-action="close-preview"><span aria-hidden="true">←</span> ${esc(translate('back'))}</button>
       <div class="eyebrow mt">HARJOITUKSEN ESIKATSELU · ${esc(formatDay(p.date))}</div><h1 class="mt">${esc(session.title)}</h1>
       ${workoutMeta(session)}
@@ -2418,10 +2603,12 @@ function previewView() {
       <p class="soft mt">${isToday ? (block ? esc(translate(block)) : esc(adjustment?.reason || session.reason)) : 'Suunnitelman tämänhetkinen sisältö. Päivän palautuminen ja siihen mennessä kertyneet suoritukset voivat vielä tarkentaa harjoitusta. Painoehdotukset perustuvat nykyiseen historiaan.'}</p>
       ${p.status !== 'planned' ? '<p class="soft mt">Tämä on suunnitelman esikatselu. Toteutunut harjoitus löytyy historiasta.</p>' : ''}</section>
       <section class="card mt"><h2>Harjoituksen sisältö</h2>${session.sport === 'strength' ? `<p class="soft mt">Alkulämmittely noin ${session.warmupMinutes} min.</p>` : ''}${sessionDetails(session)}</section>
+      ${workoutApprovalView(choice, true)}
       ${runningAdviceView(p.kind)}
       ${p.status === 'planned' ? `<section class="card mt"><h2>${esc(translate('calendarTitle'))}</h2>
       <p class="soft mt" id="calendar-hint">${esc(translate('calendarHint'))}</p>
-      <form id="calendar-export-form" data-id="${esc(p.id)}" aria-describedby="calendar-hint">
+      <form id="calendar-export-form" data-id="${esc(p.id)}" data-calendar="${esc(calendar.key)}" aria-describedby="calendar-hint">
+        <p class="soft mb">${esc(translate('calendarWorkout'))} · ${esc(calendar.event.title)} · ${esc(workoutMinutes(calendar.event.duration))}</p>
         <div class="field"><label for="calendar-time">${esc(translate('calendarTime'))}</label>
         <input id="calendar-time" name="startTime" type="time" required></div>
         <button type="submit" class="btn ghost">${esc(translate('calendarOpen'))}</button>
@@ -2502,6 +2689,7 @@ function todayWorkoutCard(day, recommendation, choice) {
         ${btn('preview-plan', translate('viewWorkout'), 'ghost', `data-id="${esc(plan.id)}"`)}
       </div>
       ${coach.level === 'check' && !coach.hasCheckIn ? btn('recovery', translate('assessment'), 'ghost mt') : ''}
+      ${workoutApprovalView(choice, true)}
       ${workoutPanel('today-time', 'workoutTimeLimit', timeControls)}
       ${workoutPanel('today-reasons', 'workoutReasons', `
         <p class="soft mb">${esc(translate('originalWorkout'))} · ${esc(plan.title)} · ${esc(workoutMinutes(plan.duration))}</p>
@@ -2535,7 +2723,7 @@ function planStartButton(plan) {
     const warningId = 'plan-start-warning-' + plan.id;
     const actual = adjustment.modified || session.title !== plan.title || session.estimatedMinutes !== plan.duration ? `<p class="soft">${esc(session.title)} · ${esc(workoutMinutes(session.estimatedMinutes))}
         ${block ? '' : esc(adjustment.reason)}</p>` : '';
-    return actual + workoutStartWarning(block, warningId) + btn('start-plan', startWorkoutLabel(session), 'ghost',
+    return (choice.approved ? workoutApprovalView(choice) : actual) + workoutStartWarning(block, warningId) + btn('start-plan', startWorkoutLabel(session), 'ghost',
         `data-id="${esc(plan.id)}" data-workout="${esc(workoutSelectionKey(choice))}" ${block ? `disabled aria-describedby="${esc(warningId)}"` : ''}`);
 }
 function planView() {
@@ -2575,6 +2763,7 @@ function trainView() {
         ${workoutStartWarning(block)}
         <button class="btn primary block quick-start" data-action="start-selected" data-workout="${esc(workoutSelectionKey(choice))}"
           ${block ? 'disabled aria-describedby="workout-start-warning"' : ''}>${esc(startWorkoutLabel(session))}</button>
+        ${workoutApprovalView(choice, true)}
         ${workoutPanel('train-content', 'viewWorkout', sessionDetails(session))}
         ${workoutPanel('train-time', 'workoutTimeLimit', `
           <p class="soft mb">${esc(translate('workoutAvailable'))} · ${esc(workoutMinutes(budget))}</p>
@@ -2743,6 +2932,10 @@ function modalView() {
     return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true" aria-label="Muokkaa suunnitelmaa"><div class="row between"><h2>Muokkaa harjoitusta</h2><button class="btn sm ghost" data-action="close">${esc(translate('close'))} <span aria-hidden="true">✕</span></button></div><form id="plan-form"><div class="field"><label>Harjoitus</label><select name="kind">${Object.entries(TEMPLATES).map(([k, t]) => `<option value="${k}" ${p.kind === k ? 'selected' : ''}>${esc(t.title)} · ${ACTIVITIES[t.sport]}</option>`).join('')}</select></div><div class="split"><div class="field"><label>Päivä</label><input type="date" name="date" value="${p.date}" required></div><div class="field"><label>Aika · min</label><input type="number" name="duration" min="20" max="240" value="${p.duration}" required></div></div><p class="soft">Harjoittelulajin vaihtaminen vaatii aina erillisen vahvistuksen. Lukitun harjoituksen saa muuttaa vain itse.</p><button class="btn primary block mt" type="submit">Tallenna muutos</button></form></section></div>`;
 }
 function render() {
+    clearTimeout(approvalExpiryTimer);
+    const now = Date.now(), midnight = new Date(now).setHours(24, 0, 0, 0);
+    if (workoutApproval?.expiresAt > now)
+        approvalExpiryTimer = setTimeout(() => { if (!activeModal) render(); }, Math.min(midnight, workoutApproval.expiresAt) - now);
     disposeCoachPilot?.();
     disposeCoachPilot = undefined;
     const app = el();
@@ -2893,14 +3086,12 @@ window.addEventListener('click', async (evt) => {
         activeModal = '';
         return render();
     }
-    if (action === 'coach-budget') {
-        coachBudget = { day: today(), minutes: clamp(num(b.dataset.minutes, 45), 20, 180), observedAt: new Date().toISOString() };
-        return render();
-    }
+    if (action === 'coach-budget')
+        return changePlannedBudget(clamp(num(b.dataset.minutes, 45), 20, 180));
     if (action === 'minutes') {
         const day = today(), minutes = num(b.dataset.minutes, 45);
-        if (trainSelection(day).plan) coachBudget = { day, minutes, observedAt: new Date().toISOString() };
-        else selectedMinutes = minutes;
+        if (trainSelection(day).plan) return changePlannedBudget(minutes);
+        selectedMinutes = minutes;
         return render();
     }
     if (action === 'choose-kind') {
@@ -2925,14 +3116,22 @@ window.addEventListener('click', async (evt) => {
         window.scrollTo(0,0);
         return;
     }
+    if (action === 'approve-workout' || action === 'undo-workout-approval')
+        return changeWorkoutChoice(id, b.dataset.workout);
+    if (action === 'keep-workout') {
+        const review = b.closest('details');
+        review.open = false;
+        review.querySelector('summary')?.focus();
+        return;
+    }
     if (action === 'start-selected') {
-        return startDisplayedWorkout(b.dataset.workout, (day, safety, now) => trainSelection(day, undefined, safety, now));
+        return startDisplayedWorkout(b.dataset.workout, (day, safety, now, stored) => trainSelection(day, undefined, safety, now, stored));
     }
     if (action === 'start-plan') {
-        return startDisplayedWorkout(b.dataset.workout, (day, safety, now) => {
+        return startDisplayedWorkout(b.dataset.workout, (day, safety, now, stored) => {
             const p = previewPlanId || tab === 'plan' ? state.plan.find(x => x.id === (previewPlanId || id))
                 : coachRecommendation(state, day).plan;
-            return p?.id === id && p.date === day && p.status === 'planned' ? plannedWorkoutDecision(p, day, { safety, now }) : null;
+            return p?.id === id && p.date === day && p.status === 'planned' ? plannedWorkoutDecision(p, day, { safety, now, stored }) : null;
         });
     }
     if (action === 'resume-active') {
@@ -3116,8 +3315,7 @@ window.addEventListener('change', async evt => {
         return;
     }
     if (evt.target?.id === 'coach-custom-minutes') {
-        coachBudget = { day: today(), minutes: clamp(num(evt.target.value, 45), 20, 180), observedAt: new Date().toISOString() };
-        return render();
+        return changePlannedBudget(clamp(num(evt.target.value, 45), 20, 180));
     }
     if(evt.target?.matches?.('[data-auto-sync]')){autoSyncEnabled=!!evt.target.checked;localStorage.setItem('up62-auto-sync',autoSyncEnabled?'on':'off');syncMessage=autoSyncEnabled?'Automaattinen synkronointi otettu käyttöön.':'Automaattinen synkronointi poistettu käytöstä.';render();if(autoSyncEnabled)void autoSyncIfDue(true);return;}
     const target = evt.target;
@@ -3176,10 +3374,40 @@ window.addEventListener('submit', async evt => {
     if (form.id === 'calendar-export-form') {
         const status = document.getElementById('calendar-status');
         const plan = state.plan.find(p => p.id === previewPlanId && p.id === form.dataset.id);
-        const url = googleCalendarUrl(plan, form.elements.startTime.value);
-        if (!url || !navigator.onLine) { status.textContent = translate(url ? 'calendarOffline' : 'calendarInvalid'); return; }
+        const time = form.elements.startTime.value;
+        if (!googleCalendarUrl(plan, time) || !navigator.onLine) {
+            status.textContent = translate(navigator.onLine ? 'calendarInvalid' : 'calendarOffline');
+            return;
+        }
+        // Open during the user gesture, before IndexedDB yields. Google receives
+        // only the URL validated below. Drop the opener before navigation.
+        const popup = window.open('about:blank', '_blank');
+        if (!popup) { status.textContent = translate('calendarPopup'); return; }
+        popup.opener = null;
+        let url;
+        try {
+            url = await workoutSelectionTurn((safety, stored, { current }) => {
+                if (!current || !safety || !form.isConnected) return null;
+                const now = new Date();
+                const choice = plannedWorkoutDecision(plan, localDate(now), { safety, now, stored });
+                if (choice.startBlock === 'coachLoading') return null;
+                const calendar = calendarChoice(choice);
+                return calendar.key === form.dataset.calendar ? googleCalendarUrl(calendar.event, time) : null;
+            });
+        } catch { /* Do not navigate if the local decision cannot be verified. */ }
+        if (!url || !navigator.onLine) {
+            popup.close();
+            const updatedStatus = document.getElementById('calendar-status');
+            if (updatedStatus) updatedStatus.textContent = translate(navigator.onLine ? 'calendarChanged' : 'calendarOffline');
+            if (navigator.onLine) {
+                await refreshSharedSafety();
+                const refreshedStatus = document.getElementById('calendar-status');
+                if (refreshedStatus) refreshedStatus.textContent = translate('calendarChanged');
+            }
+            return;
+        }
         status.textContent = '';
-        window.open(url, '_blank', 'noopener,noreferrer');
+        popup.location.replace(url);
         return;
     }
     if (form.id === 'coach-consent-form' && coachChatOpen && coachWireEnabled() && createCoachConsent) {
@@ -3215,6 +3443,7 @@ window.addEventListener('submit', async evt => {
             alert(translate(result.safety ? 'coachSafetyReviewChanged' : 'coachSafetyUnavailable'));
             return;
         }
+        workoutApproval = null;
         localCoachCheckIn = { day, observedAt, symptoms, energy: Number(fields.get('energy')),
             legs: parseOptional(fields, 'legs'), sleepHours: parseOptional(fields, 'sleep'), sleepPattern: fields.get('pattern') || undefined };
         activeModal = '';
@@ -3313,7 +3542,7 @@ safetyUpdates?.addEventListener('message', event => {
     } else if (event.data === 'refresh') void refreshSharedSafety();
 });
 window.addEventListener('storage', event => {
-    if (event.key === SAFETY_SIGNAL) void refreshSharedSafety();
+    if (event.key === SAFETY_SIGNAL || event.key === APPROVAL_SIGNAL) void refreshSharedSafety();
 });
 window.addEventListener('focus', refreshSharedSafety);
 window.addEventListener('pageshow',()=>{
@@ -3355,7 +3584,7 @@ void refreshSharedSafety();
 void import('./src/coach/today.mjs').then(module => {
     localCoachModule = typeof module.evaluateTodayCoach === 'function' && Number.isFinite(module.CHECK_IN_MAX_AGE_MS) ? module : null;
 }, () => { localCoachModule = null; }).then(() => {
-    refreshLocalCoach();
+    if (!activeModal) render();
     refreshCoachChatLocal();
 });
 void deviceReadyPromise.then(()=>{if(tab==='settings')render();void autoSyncIfDue(true)});

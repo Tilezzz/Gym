@@ -11,7 +11,7 @@ test('P0: failed save refreshes visible state and keeps persistent backup warnin
   assert.match(html,/class="save-warning" role="alert"/);
   assert.match(html,/btn\('export', translate\('workoutSaveExport'\)/);
   let result='unavailable',rendered=0,alerts=0;
-  const ctx={save:async()=>result,translate:key=>key,render:()=>{rendered++},alert:()=>{alerts++},state:{active:{sets:[{id:'s1',done:true}]}}};
+  const ctx={save:async()=>result,translate:key=>key,render:()=>{rendered++},alert:()=>{alerts++},workoutApproval:null,state:{active:{sets:[{id:'s1',done:true}]}}};
   vm.runInNewContext(source+';globalThis.api={commit,failed:()=>saveFailure};',ctx);
   assert.equal(await ctx.api.commit(false),false);
   assert.equal(rendered,1,'Failed write must re-render even when caller requested no render');

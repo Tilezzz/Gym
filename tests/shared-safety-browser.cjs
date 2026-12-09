@@ -121,6 +121,190 @@ async function workoutDecision(ctx, app, language, route) {
   console.log(`${language.toUpperCase()} ${route}: visible 40 min matches saved session, plan and history preserved.`);
 }
 
+async function reviewShorterRun(page) {
+  const panel = page.locator('[data-workout-panel="shorter-workout"]');
+  if (!(await panel.evaluate(element => element.open))) await panel.locator('summary').click();
+  return page.locator('[data-action="approve-workout"]');
+}
+
+async function approveShorterRun(page) {
+  const button = await reviewShorterRun(page);
+  await button.click();
+  await todayStart(page).filter({ hasText: '20 min' }).waitFor();
+}
+
+async function acceptedWorkout(ctx, app, offline, language) {
+  const page = await ctx.newPage();
+  await ctx.route('https://calendar.google.com/**', route => route.fulfill({ body: 'Synthetic calendar' }));
+  await seed(page, app);
+  const original = JSON.parse(await raw(page));
+  await fillCheckIn(page, 'none', true);
+  await submit(page);
+  await (await reviewShorterRun(page)).waitFor();
+  await page.locator('[data-action="keep-workout"]').click();
+  assert.match(await todayStart(page).innerText(), /40 min/);
+
+  await approveShorterRun(page);
+  assert.deepEqual(JSON.parse(await raw(page)), original);
+  await page.reload();
+  await todayStart(page).filter({ hasText: '20 min' }).waitFor();
+  await todayStart(page).locator('xpath=../..').locator('[data-action="undo-workout-approval"]').click();
+  await todayStart(page).filter({ hasText: '40 min' }).waitFor();
+  assert.deepEqual(JSON.parse(await raw(page)), original);
+  await fillCheckIn(page, 'none', true);
+  await submit(page);
+  await approveShorterRun(page);
+
+  await chooseTab(page, 'plan');
+  await page.locator('[data-action="start-plan"]').filter({ hasText: '20 min' }).waitFor();
+  await page.locator('[data-action="preview-plan"][data-id="synthetic-plan-0"]').first().click();
+  await page.locator('[data-action="start-plan"]').filter({ hasText: '20 min' }).waitFor();
+  await page.locator('#calendar-time').fill('17:30');
+  const [popup] = await Promise.all([ctx.waitForEvent('page'), page.locator('#calendar-export-form button').click()]);
+  await popup.waitForURL('https://calendar.google.com/**');
+  const calendar = new URL(popup.url());
+  assert.deepEqual(Object.fromEntries(calendar.searchParams), {
+    action: 'TEMPLATE', text: 'Stride: Easy Base Run', dates: '20261208T153000Z/20261208T155000Z',
+    stz: 'Europe/Helsinki', etz: 'Europe/Helsinki',
+  });
+  assert.equal(await popup.evaluate(() => window.opener), null);
+  await popup.close();
+  await chooseTab(page, 'train');
+  const start = page.locator('[data-action="start-selected"]').filter({ hasText: '20 min' });
+  await start.waitFor();
+  await chooseTab(page, 'today');
+
+  await offline(ctx);
+  await page.reload();
+  const choice = todayStart(page).filter({ hasText: '20 min' });
+  const selected = JSON.parse(await choice.getAttribute('data-workout')).at(-2);
+  await choice.click();
+  await page.locator('[data-action="finish-modal"]').waitFor();
+  const active = JSON.parse(await raw(page)).active;
+  assert.deepEqual(active.session, selected);
+  assert.equal(active.plannedMinutes, 40);
+  assert.equal(active.availableMinutes, 20);
+  assert.deepEqual(JSON.parse(await raw(page)).plan, original.plan);
+  await page.reload();
+  await page.locator('.workout-focus [data-action="tab"][data-tab="train"]').click();
+  await page.locator('[data-action="finish-modal"]').click();
+  await page.locator('#finish-form [name="duration"]').fill('18');
+  await page.locator('#finish-form button[type="submit"]').click();
+  await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).activities[0]?.duration === 18, key);
+  const saved = JSON.parse(await raw(page));
+  assert.equal(saved.active, null);
+  assert.equal(saved.activities[0].plannedMinutes, 40);
+  assert.equal(saved.activities[0].availableMinutes, 20);
+  assert.deepEqual(saved.activities.slice(1), original.activities);
+  assert.equal(saved.plan[0].duration, 40);
+  console.log(`${language}: accepted 20 min in all views, undo, calendar, offline reload and a separate 18 min result passed.`);
+}
+
+async function staleApproval(ctx, app) {
+  const a = await ctx.newPage(), b = await ctx.newPage();
+  await seed(a, app);
+  const original = await raw(a);
+  await fillCheckIn(a, 'none', true);
+  await submit(a);
+  await approveShorterRun(a);
+  await load(b, app);
+  const bStart = todayStart(b).filter({ hasText: '20 min' });
+  await bStart.waitFor();
+  const staleKey = await bStart.getAttribute('data-workout');
+  await a.locator('[data-action="undo-workout-approval"]').click();
+  const fresh = todayStart(b).filter({ hasText: '40 min' });
+  await fresh.waitFor();
+  await fresh.evaluate((button, expected) => { button.dataset.workout = expected; button.click(); }, staleKey);
+  await b.locator('#toast').filter({ hasText: /confirm/i }).waitFor();
+  assert.equal(await raw(b), original);
+
+  await approveShorterRun(a);
+  await bStart.waitFor();
+  await b.clock.setFixedTime(dayTwo);
+  await bStart.evaluate(button => button.click());
+  await todayStart(b).and(b.locator('[data-id="synthetic-plan-1"]')).waitFor();
+  assert.equal(await raw(b), original);
+  await b.clock.setFixedTime(dayOne);
+  await b.reload();
+  await todayStart(a).filter({ hasText: '40 min' }).waitFor();
+  await fillCheckIn(a, 'none', true);
+  await submit(a);
+  await approveShorterRun(a);
+  await bStart.waitFor();
+
+  await fillCheckIn(a, 'urgent');
+  await submit(a);
+  await block(b, todayStart(b), /flagged an urgent symptom/);
+  assert.equal(await raw(a), original);
+  console.log('EN: stale acceptance cannot start after undo, midnight or a new shared symptom.');
+}
+
+async function restoreInvalidatesApproval(ctx, app) {
+  const page = await ctx.newPage();
+  await seed(page, app);
+  const original = await raw(page);
+  await fillCheckIn(page, 'none', true);
+  await submit(page);
+  await approveShorterRun(page);
+  await chooseTab(page, 'settings');
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#backup-file').setInputFiles({
+    name: 'synthetic-v6.json', mimeType: 'application/json', buffer: Buffer.from(original)
+  });
+  await page.locator('#toast').filter({ hasText: 'varmuuskopio palautettu' }).waitFor();
+  await chooseTab(page, 'today');
+  await todayStart(page).filter({ hasText: '40 min' }).waitFor();
+  await page.reload();
+  await todayStart(page).filter({ hasText: '40 min' }).waitFor();
+  assert.deepEqual(JSON.parse(await raw(page)), JSON.parse(original));
+  console.log('EN: byte-identical v6 restore invalidates the approval without changing plan or history.');
+}
+
+async function raceApprovedStart(ctx, app) {
+  const a = await ctx.newPage(), b = await ctx.newPage();
+  await seed(a, app);
+  const original = JSON.parse(await raw(a));
+  await fillCheckIn(a, 'none', true);
+  await submit(a);
+  await approveShorterRun(a);
+  await load(b, app);
+  const selected = page => todayStart(page).filter({ hasText: '20 min' });
+  await selected(b).waitFor();
+  // Both views submit before either sees the other’s storage notifications.
+  await Promise.all([a, b].map(page => selected(page).evaluate(button => { button.click(); button.click(); })));
+  await a.waitForFunction(key => Boolean(JSON.parse(localStorage.getItem(key)).active), key);
+  const active = JSON.parse(await raw(a));
+  await b.reload();
+  await b.getByRole('button', { name: 'Continue workout' }).first().waitFor();
+  assert.deepEqual(JSON.parse(await raw(b)), active);
+  assert.equal(active.active.session.estimatedMinutes, 20);
+  assert.deepEqual(active.plan, original.plan);
+  assert.deepEqual(active.activities, original.activities);
+  console.log('EN: concurrent starts and double taps produce one active draft.');
+}
+
+async function approvalStorageFault(ctx, app) {
+  const page = await ctx.newPage();
+  await seed(page, app);
+  const before = await raw(page);
+  await fillCheckIn(page, 'none', true);
+  await submit(page);
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (key === 'workout-approval') throw new DOMException('Synthetic quota failure', 'QuotaExceededError');
+      return put.call(this, value, key);
+    };
+  });
+  const button = await reviewShorterRun(page);
+  const failed = nextAlert(page);
+  await button.click();
+  assert.match(await failed, /could not be saved/);
+  await todayStart(page).filter({ hasText: '40 min' }).waitFor();
+  assert.equal(await raw(page), before);
+  console.log('EN: failed approval write leaves the original start and v6 data intact.');
+}
+
 async function sharedHold(ctx, app, offline) {
   const a = await ctx.newPage(), b = await ctx.newPage();
   // Simulate a suspended view that missed storage, broadcast and foreground events.
@@ -346,6 +530,14 @@ async function unavailableStorage(ctx, app) {
         await withContext(browser, locale, ctx => workoutDecision(ctx, app, language, route));
       }
     }
+    for (const locale of ['fi-FI', 'en-GB']) {
+      await withContext(browser, locale, ctx => acceptedWorkout(ctx, app, offline, locale));
+      disconnectServer = false;
+    }
+    await withContext(browser, 'en-GB', ctx => staleApproval(ctx, app));
+    await withContext(browser, 'en-GB', ctx => approvalStorageFault(ctx, app));
+    await withContext(browser, 'en-GB', ctx => restoreInvalidatesApproval(ctx, app));
+    await withContext(browser, 'en-GB', ctx => raceApprovedStart(ctx, app));
     await withContext(browser, 'en-GB', ctx => sharedHold(ctx, app, offline));
     disconnectServer = false;
     await withContext(browser, 'fi-FI', ctx => storageFault(ctx, app, offline));

@@ -25,9 +25,12 @@ function setup(language = 'fi') {
     let state=__engine.initial(),coachBudget=null,localCoachCheckIn=null,customWorkout=false,selectedKind='gym-full-a',selectedMinutes=45,previewPlanId='';
     let restUntil = 0, tab = 'today', activeModal = '';
     const localCoachModule = null;
+    let workoutApproval = null;
+    const allowNewWorkoutApprovals = true;
     let startPending = false, safetySubmitting = false, safetyUnverifiedInView = false;
     let sharedSafety = { version: 1, revision: null, hold: null };
     const startWithSafety = async check => check(sharedSafety, () => 'saved');
+    const refreshSharedSafety = async () => {};
     const useSharedSafety = snapshot => { sharedSafety = snapshot; };
     let workoutLibraryOpen = false;
     const events = [];
