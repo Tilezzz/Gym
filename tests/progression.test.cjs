@@ -172,3 +172,30 @@ test('Successful intervals do not increase load without interval-level execution
  const a=setup();a.s.activities=[run(a,7,{kind:'run-quality'}),run(a,14,{kind:'run-quality'})];
  const r=a.e.runningProgression(a.s,'run-quality');assert.equal(r.status,'repeat');assert.equal(r.suggestedMinutes,null);
 });
+
+test('Strength A and B preserve their distinct priority work and exercise history IDs', () => {
+ const expected = [
+  ['gym-strength-a', 'squat', 'bench', 4, 6, 180],
+  ['gym-strength-b', 'rdl', 'latpull', 5, 7, 180],
+  ['kb-strength-a', 'kb-split', 'kb-row', 6, 10, 120],
+  ['kb-strength-b', 'kb-rdl', 'kb-floor', 8, 12, 120],
+ ];
+ for (const [kind, primary, secondary, min, max, rest] of expected) {
+  const {e, s} = setup();
+  const session = e.generate(s, kind, 60);
+  assert.deepEqual(Array.from(session.exercises.slice(0, 2), x => x.id), [primary, secondary]);
+  const main = session.exercises[0];
+  assert.deepEqual([main.sets, main.min, main.max, main.rest], [4, min, max, rest]);
+  assert.equal(Boolean(main.perSide), kind.startsWith('kb-'));
+  const short = e.generate(s, kind, 20);
+  assert.ok(short.estimatedMinutes <= 20);
+  assert.equal(short.exercises[0].rest, rest);
+  assert.deepEqual(Array.from(short.exercises.slice(0, 2), x => x.id), [primary, secondary]);
+  const plan = JSON.stringify(e.makeWeek(s, '2026-12-03'));
+  assert.ok(expected.every(([id]) => !plan.includes(id)), 'existing week generation remains opt-in for these templates');
+  e.startSession(s, kind, 60, undefined, session);
+  assert.equal(s.active.session, session);
+  assert.equal(s.active.sets.filter(set => set.exerciseId === primary).length, 4);
+  assert.equal(s.active.sets[0].reps, min);
+ }
+});

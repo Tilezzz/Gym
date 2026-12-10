@@ -482,6 +482,10 @@ const __i18n = (() => {
             approvalForChanges: 'You approve any change of sport or large change in training volume.',
             hideWorkoutLibrary: 'Hide workout library', showWorkoutLibrary: 'Change sport or workout', workoutLibrary: 'Workout library',
             gymStrength: 'Strength · gym', homeStrength: 'Strength · kettlebell', running: 'Running', cycling: 'Cycling',
+            'goal-gym-strength-a': 'Squat strength and upper-body volume',
+            'goal-gym-strength-b': 'Hinge strength and upper-body volume',
+            'goal-kb-strength-a': 'One kettlebell · unilateral leg strength and rows',
+            'goal-kb-strength-b': 'One kettlebell · hinge strength and floor presses',
             'goal-gym-full-a': 'Full body · squat and push', 'goal-gym-full-b': 'Full body · hinge and pull',
             'goal-gym-upper': 'Upper-body hypertrophy', 'goal-gym-lower': 'Lower-body hypertrophy',
             'goal-gym-push': 'Pushing-muscle hypertrophy', 'goal-gym-pull': 'Pulling-muscle hypertrophy',
@@ -650,6 +654,10 @@ const __i18n = (() => {
             approvalForChanges: 'Lajin vaihto ja suuret muutokset harjoitusmäärään vaativat hyväksyntäsi.',
             hideWorkoutLibrary: 'Piilota harjoituskirjasto', showWorkoutLibrary: 'Vaihda lajia tai harjoitusta', workoutLibrary: 'Harjoituskirjasto',
             gymStrength: 'Voima · sali', homeStrength: 'Voima · kahvakuula', running: 'Juoksu', cycling: 'Pyöräily',
+            'goal-gym-strength-a': 'Kyykkyvoima ja ylävartalon työmäärä',
+            'goal-gym-strength-b': 'Lonkkasaranan voima ja ylävartalon työmäärä',
+            'goal-kb-strength-a': 'Yksi kuula · yhden jalan voima ja soutu',
+            'goal-kb-strength-b': 'Yksi kuula · lonkkasarana ja lattiapunnerrus',
             'goal-gym-full-a': 'Koko keho · kyykky ja työntö', 'goal-gym-full-b': 'Koko keho · lonkka ja veto',
             'goal-gym-upper': 'Ylävartalon lihaskasvu', 'goal-gym-lower': 'Alavartalon lihaskasvu',
             'goal-gym-push': 'Työntävien lihasten lihaskasvu', 'goal-gym-pull': 'Vetävien lihasten lihaskasvu',
@@ -771,6 +779,26 @@ const TEMPLATES = {
     'gym-lower': { title: 'Lower Body', sport: 'strength', venue: 'gym', ids: ['hack', 'rdl', 'legpress', 'hamcurl', 'calves', 'abs'], focus: 'Alavartalo · hypertrofia' },
     'gym-push': { title: 'Push', sport: 'strength', venue: 'gym', ids: ['bench', 'incline', 'shoulderpress', 'lateral', 'triceps'], focus: 'Työntävät · hypertrofia' },
     'gym-pull': { title: 'Pull', sport: 'strength', venue: 'gym', ids: ['row', 'latpull', 'cable-row', 'rear', 'biceps'], focus: 'Vetävät · hypertrofia' },
+    'gym-strength-a': {
+        title: 'Gym Strength A · Squat', libraryOnly: true, sport: 'strength', venue: 'gym', ids: ['squat', 'bench', 'row', 'hamcurl', 'lateral', 'abs'],
+        focus: 'Kyykkyvoima ja ylävartalon työmäärä',
+        prescription: { 'squat': { sets: 4, min: 4, max: 6, rest: 180 }, 'bench': { sets: 3, min: 5, max: 8, rest: 150 } }
+    },
+    'gym-strength-b': {
+        title: 'Gym Strength B · Hinge', libraryOnly: true, sport: 'strength', venue: 'gym', ids: ['rdl', 'latpull', 'incline', 'legpress', 'rear', 'biceps'],
+        focus: 'Lonkkasaranan voima ja ylävartalon työmäärä',
+        prescription: { 'rdl': { sets: 4, min: 5, max: 7, rest: 180 }, 'latpull': { sets: 3, min: 6, max: 10, rest: 120 } }
+    },
+    'kb-strength-a': {
+        title: 'Kettlebell Strength A · Squat', libraryOnly: true, sport: 'strength', venue: 'home', ids: ['kb-split', 'kb-row', 'kb-floor', 'kb-rdl', 'kb-core'],
+        focus: 'Yksi kuula · yhden jalan voima ja soutu',
+        prescription: { 'kb-split': { sets: 4, min: 6, max: 10, rest: 120 }, 'kb-row': { sets: 3, min: 8, max: 12, rest: 105 } }
+    },
+    'kb-strength-b': {
+        title: 'Kettlebell Strength B · Hinge', libraryOnly: true, sport: 'strength', venue: 'home', ids: ['kb-rdl', 'kb-floor', 'kb-goblet', 'kb-row', 'kb-core'],
+        focus: 'Yksi kuula · lonkkasarana ja lattiapunnerrus',
+        prescription: { 'kb-rdl': { sets: 4, min: 8, max: 12, rest: 120 }, 'kb-floor': { sets: 3, min: 6, max: 10, rest: 110 } }
+    },
     'home-full': { title: 'Kettlebell Full Body', sport: 'strength', venue: 'home', ids: ['kb-split', 'kb-row', 'kb-floor', 'kb-rdl', 'pushup', 'kb-core'], focus: 'Koko kroppa · 1 kuula' },
     'home-upper': { title: 'Kettlebell Upper', sport: 'strength', venue: 'home', ids: ['kb-floor', 'kb-row', 'pushup', 'kb-press', 'kb-core'], focus: 'Ylävartalo · 1 kuula' },
     'home-lower': { title: 'Kettlebell Lower', sport: 'strength', venue: 'home', ids: ['kb-split', 'kb-rdl', 'kb-goblet', 'kb-calves', 'kb-core'], focus: 'Alavartalo · 1 kuula' },
@@ -1050,7 +1078,8 @@ function generate(state, kind, minutes, plan, { adapt = true, date = today() } =
     const reduce = (!plan?.locked && advice.reduce) || plan?.adjustment === 'reducedLeg';
     const out = [];
     for (const raw of selected) {
-        let sets = raw.sets;
+        const exercise = { ...raw, ...template.prescription?.[raw.id] };
+        let sets = exercise.sets;
         if (minutes <= 30)
             sets = Math.min(2, sets);
         else if (minutes <= 45 && out.length > 1)
@@ -1059,7 +1088,7 @@ function generate(state, kind, minutes, plan, { adapt = true, date = today() } =
             sets = Math.max(1, sets - 1);
         if (raw.ballistic && leg.high)
             continue;
-        const e = { ...raw, sets };
+        const e = { ...exercise, sets };
         if (out.length >= 2 && out.length >= (minutes <= 30 ? 4 : minutes <= 45 ? 5 : 7))
             break;
         // Include the accessory candidate before evaluating the budget: a single
@@ -1071,6 +1100,14 @@ function generate(state, kind, minutes, plan, { adapt = true, date = today() } =
       const accessory = out.slice(2).findLastIndex(e => e.sets > 1);
       if (accessory >= 0) out[accessory + 2].sets--;
       else out.pop();
+    }
+    // Keep both priority lifts and their prescribed rests on short sessions.
+    if (template.prescription) {
+        while (estimate(out, minutes, venue) > minutes) {
+            const lift = out.findLast(exercise => exercise.sets > 1);
+            if (!lift) break;
+            lift.sets--;
+        }
     }
     const estimatedMinutes = estimate(out, minutes, venue);
     return { title: template.title, kind, sport: 'strength', venue, timeBudget: minutes, estimatedMinutes, warmupMinutes: minutes <= 30 ? 5 : 8, exercises: out, segments: [], reason: reduce ? `Alavartolon volyymia kevennettiin: ${advice.reasons.join('; ') || leg.reason}. Pääliikkeiden tekniikka ja palautukset säilyvät.` : `Liikkeet valittiin ${template.focus.toLowerCase()} -tavoitteeseen. Ei supersettejä.`, rirTarget: reduce ? 3 : 2, reduced: reduce };
@@ -3025,8 +3062,8 @@ function planView() {
 }
 function kindsBySport() {
     return [
-        ['gymStrength', ['gym-full-a', 'gym-full-b', 'gym-upper', 'gym-lower', 'gym-push', 'gym-pull']],
-        ['homeStrength', ['home-full', 'home-upper', 'home-lower']],
+        ['gymStrength', ['gym-full-a', 'gym-full-b', 'gym-upper', 'gym-lower', 'gym-push', 'gym-pull', 'gym-strength-a', 'gym-strength-b']],
+        ['homeStrength', ['home-full', 'home-upper', 'home-lower', 'kb-strength-a', 'kb-strength-b']],
         ['running', ['run-easy', 'run-quality', 'run-long']],
         ['cycling', ['cycle-easy', 'cycle-quality', 'cycle-long']]
     ];
@@ -3218,7 +3255,7 @@ function modalView() {
     const p = state.plan.find(x => x.id === editPlanId);
     if (!p)
         return '';
-    return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true" aria-label="Muokkaa suunnitelmaa"><div class="row between"><h2>Muokkaa harjoitusta</h2><button class="btn sm ghost" data-action="close">${esc(translate('close'))} <span aria-hidden="true">✕</span></button></div><form id="plan-form"><div class="field"><label>Harjoitus</label><select name="kind">${Object.entries(TEMPLATES).map(([k, t]) => `<option value="${k}" ${p.kind === k ? 'selected' : ''}>${esc(t.title)} · ${ACTIVITIES[t.sport]}</option>`).join('')}</select></div><div class="split"><div class="field"><label>Päivä</label><input type="date" name="date" value="${p.date}" required></div><div class="field"><label>Aika · min</label><input type="number" name="duration" min="20" max="240" value="${p.duration}" required></div></div><p class="soft">Harjoittelulajin vaihtaminen vaatii aina erillisen vahvistuksen. Lukitun harjoituksen saa muuttaa vain itse.</p><button class="btn primary block mt" type="submit">Tallenna muutos</button></form></section></div>`;
+    return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true" aria-label="Muokkaa suunnitelmaa"><div class="row between"><h2>Muokkaa harjoitusta</h2><button class="btn sm ghost" data-action="close">${esc(translate('close'))} <span aria-hidden="true">✕</span></button></div><form id="plan-form"><div class="field"><label>Harjoitus</label><select name="kind">${Object.entries(TEMPLATES).filter(([, template]) => !template.libraryOnly).map(([k, t]) => `<option value="${k}" ${p.kind === k ? 'selected' : ''}>${esc(t.title)} · ${ACTIVITIES[t.sport]}</option>`).join('')}</select></div><div class="split"><div class="field"><label>Päivä</label><input type="date" name="date" value="${p.date}" required></div><div class="field"><label>Aika · min</label><input type="number" name="duration" min="20" max="240" value="${p.duration}" required></div></div><p class="soft">Harjoittelulajin vaihtaminen vaatii aina erillisen vahvistuksen. Lukitun harjoituksen saa muuttaa vain itse.</p><button class="btn primary block mt" type="submit">Tallenna muutos</button></form></section></div>`;
 }
 function render() {
     clearTimeout(approvalExpiryTimer);
@@ -3820,7 +3857,7 @@ window.addEventListener('submit', async evt => {
             if (!p)
                 throw Error('Harjoitusta ei löytynyt');
             const kind = String(fd.get('kind')), newType = TEMPLATES[kind];
-            if (!newType)
+            if (!newType || newType.libraryOnly)
                 throw Error('Tuntematon harjoitus');
             const changed = p.sport !== newType.sport;
             if (changed && !confirm(`Vahvistatko harjoittelulajin vaihdon (${ACTIVITIES[p.sport]} → ${ACTIVITIES[newType.sport]})?`))
