@@ -45,7 +45,7 @@ test('BR04: legacy migration and old saved labels stay compatible',()=>{
 });
 test('BR05: SW pre-caches the new branding assets',()=>{
  for(const n of ['symbol.svg','icon.svg','icon-32.png','icon-180.png','icon-192.png','icon-512.png'])assert.ok(sw.includes("'./"+n+"'"),n);
- assert.match(sw,/CACHE_NAME='ultra-performance-v7\.0\.0-stride-exercise-library'/);
+ assert.match(sw,/CACHE_NAME='ultra-performance-v7\.0\.0-stride-exercise-substitution'/);
 });
 function mockSW({online=false,cacheContents={},coachUnavailable=false,chatUnavailable=false,origin='https://tilezzz.github.io'}={}){
  const handlers={};const deleted=[];const entries=new Map(Object.entries(cacheContents));
@@ -74,7 +74,7 @@ test('BR09: SW installation bypasses the HTTP cache for each offline asset',asyn
   '/Gym/src/coach/today.mjs','/Gym/src/coach/context.mjs','/Gym/src/coach/contracts.mjs','/Gym/src/coach/engine.mjs'
  ]);
  assert.deepEqual(adaptiveAssets.map(request=>new URL(request.url).pathname),[
-  '/Gym/src/coach/adaptive-ui.mjs','/Gym/src/coach/adaptive-plan.mjs','/Gym/src/coach/request-wire.mjs'
+  '/Gym/src/coach/adaptive-ui.mjs','/Gym/src/coach/adaptive-plan.mjs','/Gym/src/coach/request-wire.mjs','/Gym/src/coach/exercise-substitution.mjs'
  ]);
  assert.ok([...assets,...coachAssets,...adaptiveAssets].every(request=>request.cache==='reload'));
 });

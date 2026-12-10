@@ -352,6 +352,29 @@ const __i18n = (() => {
             swapBrowse: "Browse the full library (read only)",
             swapAlreadyDone: "You can switch before completing the first set.",
             swapChange: "Switch exercise",
+            swapAiHeading: "AI exercise alternatives",
+            swapAiGoal: "Goal for this workout",
+            swapAiChooseGoal: "Choose a goal",
+            'swap-ai-goal-strength': "Strength",
+            'swap-ai-goal-hypertrophy': "Muscle growth",
+            'swap-ai-goal-endurance': "Strength endurance",
+            'swap-ai-goal-general': "General fitness",
+            swapAiEquipment: "Confirm available equipment",
+            swapAiConsent: "Allow the AI service to receive this request’s goal, equipment, experience, remaining time, exercise IDs, latest set for each relevant exercise and recovery level.",
+            swapAiAsk: "Ask AI for an alternative",
+            swapAiWaiting: "Finding alternatives…",
+            swapAiOffline: "AI alternatives need internet access. You can choose a local alternative.",
+            swapAiSafety: "AI exercise substitution is paused. Review the local safety status.",
+            swapAiNoCandidate: "No suitable AI alternatives were found. Check the time and available equipment.",
+            swapAiUnavailable: "The AI recommendation is unavailable. Local alternatives are available.",
+            swapAiChanged: "The workout or safety status changed. Request a new recommendation.",
+            swapAiApprove: "Approve this substitution",
+            swapAiDismiss: "Dismiss alternatives",
+            'swap-ai-same-purpose': "Same movement and primary muscle.",
+            'swap-ai-available-equipment': "Uses the equipment you confirmed.",
+            'swap-ai-fits-time': "Fits the remaining time.",
+            'swap-ai-prior-practice': "You have logged a set for this exercise before.",
+            'swap-ai-lower-complexity': "The technique requirement is lower than for the current exercise.",
             'move-quadriceps': 'Quadriceps',
             'move-hamstrings': 'Hamstrings',
             'move-glutes': 'Glutes',
@@ -596,6 +619,29 @@ const __i18n = (() => {
             swapBrowse: "Selaa koko kirjastoa (vain katselu)",
             swapAlreadyDone: "Vaihto onnistuu ennen ensimmäistä valmista sarjaa.",
             swapChange: "Vaihda liike",
+            swapAiHeading: "AI-liikevaihtoehdot",
+            swapAiGoal: "Tämän treenin tavoite",
+            swapAiChooseGoal: "Valitse tavoite",
+            'swap-ai-goal-strength': "Voima",
+            'swap-ai-goal-hypertrophy': "Lihasmassa",
+            'swap-ai-goal-endurance': "Voimakestävyys",
+            'swap-ai-goal-general': "Yleiskunto",
+            swapAiEquipment: "Vahvista käytössä olevat välineet",
+            swapAiConsent: "Salli yhden pyynnön tavoitteen, välineiden, kokemuksen, jäljellä olevan ajan, liikkeiden, viimeisimmän liikekohtaisen sarjan ja palautumistason lähettäminen AI-palveluun.",
+            swapAiAsk: "Pyydä AI-suositus",
+            swapAiWaiting: "Haetaan ehdotuksia…",
+            swapAiOffline: "AI-suositus tarvitsee verkkoyhteyden. Voit valita paikallisen vaihtoehdon.",
+            swapAiSafety: "AI-liikevaihto on estetty. Tarkista paikallinen oiretila.",
+            swapAiNoCandidate: "Sopivia AI-vaihtoehtoja ei löytynyt. Tarkista aika ja käytettävissä olevat välineet.",
+            swapAiUnavailable: "AI-suositusta ei saatu. Paikalliset vaihtoehdot ovat käytössä.",
+            swapAiChanged: "Harjoituksen tai turvallisuustilan tiedot muuttuivat. Pyydä uusi suositus.",
+            swapAiApprove: "Hyväksy tämä vaihto",
+            swapAiDismiss: "Hylkää ehdotukset",
+            'swap-ai-same-purpose': "Sama liikesuunta ja päälihas.",
+            'swap-ai-available-equipment': "Sopii vahvistamillesi välineille.",
+            'swap-ai-fits-time': "Mahtuu jäljellä olevaan aikaan.",
+            'swap-ai-prior-practice': "Olet kirjannut aiemmin tämän liikkeen sarjan.",
+            'swap-ai-lower-complexity': "Tekniikkavaatimus on nykyistä liikettä matalampi.",
             'move-quadriceps': 'Etureidet',
             'move-hamstrings': 'Takareidet',
             'move-glutes': 'Pakarat',
@@ -2106,6 +2152,7 @@ try { safetyUpdates = new BroadcastChannel('stride-coach-safety'); } catch { /* 
 function useSharedSafety(snapshot, redraw = true) {
     if ((!sharedSafety && !snapshot) || (sharedSafety && snapshot && sharedSafety.revision === snapshot.revision)) return;
     sharedSafety = snapshot;
+    resetExerciseAi();
     localCoachCheckIn = null;
     coachChatSession?.clear();
     if (redraw && !activeModal) render();
@@ -2152,6 +2199,7 @@ let coachChatReturn;
 let coachChatDraft = '';
 let coachChatSession;
 let coachChatLoading = false;
+let exerciseAi, exerciseAiPending, exerciseAiOffer, exerciseAiInput, exerciseAiStatus = '';
 let swapOpen = false, swapBrowse = false;
 let swapSearch = '', swapVenue = '', swapLevel = '', swapEquipment = '';
 const el = () => document.querySelector('#app');
@@ -2690,7 +2738,7 @@ function adaptiveAccess() {
     return coachLivePage && workerUrl === 'https://ultra-performance-api.matti-tilvis.workers.dev'
         && Boolean(deviceCredential?.privateKey);
 }
-function adaptiveContext(input, day = today()) {
+function adaptiveRecovery(day) {
     const evidence = coachEvidence(state, day), load = __engine.recentLegLoad(state, day);
     const freshCheckIn = localCoachCheckIn?.day === day
         && Date.now() - Date.parse(localCoachCheckIn.observedAt) <= (localCoachModule?.CHECK_IN_MAX_AGE_MS ?? 0)
@@ -2698,11 +2746,14 @@ function adaptiveContext(input, day = today()) {
     const recovery = evidence.level !== 'normal' || freshCheckIn?.energy <= 2 || freshCheckIn?.legs >= 3
         || (freshCheckIn?.sleepHours != null && freshCheckIn.sleepHours < 5.5) ? 'limited'
         : evidence.hasCheckIn || evidence.enoughDeviceData || freshCheckIn ? 'normal' : 'unknown';
+    return { status: recovery,
+        legLoad: load.high || freshCheckIn?.legs >= 3 ? 'high' : recovery === 'unknown' ? 'unknown' : 'normal' };
+}
+function adaptiveContext(input, day = today()) {
     const memory = { completed: Math.min(10000, state.activities.filter(activity => activity.planId?.startsWith('adaptive-')).length),
         accepted: adaptiveApproval?.memory?.accepted ?? 0, rejected: adaptiveApproval?.memory?.rejected ?? 0 };
-    return adaptiveUi.buildAdaptiveContext(state, { ...input, memory, recovery: { status: recovery,
-        legLoad: load.high || freshCheckIn?.legs >= 3 ? 'high' : recovery === 'unknown' ? 'unknown' : 'normal' }
-    }, __catalog.ADAPTIVE_EXERCISES, day);
+    return adaptiveUi.buildAdaptiveContext(state, { ...input, memory, recovery: adaptiveRecovery(day) },
+        __catalog.ADAPTIVE_EXERCISES, day);
 }
 function adaptiveCapture(context) {
     adaptiveQueue = adaptiveUi.observeAdaptiveChanges(adaptiveQueue, adaptiveUi.adaptiveObservations(context, {
@@ -3376,6 +3427,7 @@ function resetSwap() {
     swapOpen = false;
     swapSearch = swapVenue = swapLevel = swapEquipment = '';
     swapBrowse = false;
+    resetExerciseAi();
 }
 function swapOptions(values, selected) {
     return values.map(([value, name]) => `<option value="${esc(value)}"${value === selected ? ' selected' : ''}>${esc(translate(name))}</option>`).join('');
@@ -3416,6 +3468,7 @@ function swapPanel(current, draft) {
         ${swapOptions(__catalog.levels.map(level => [level, 'move-' + level]), swapLevel || currentInfo?.level || 'beginner')}</select></div>
       <label class="check-row mt"><input id="swap-browse" type="checkbox"${swapBrowse ? ' checked' : ''}> ${esc(translate('swapBrowse'))}</label>
       <div id="swap-results" aria-live="polite">${swapResults(current, draft)}</div>
+      <div id="swap-ai">${exerciseAiSection(current, draft)}</div>
     </section>`;
 }
 function refreshSwapResults() {
@@ -3457,6 +3510,130 @@ function swapExercise(id) {
     state.active = draft;
     resetSwap();
     return commit();
+}
+function resetExerciseAi() {
+    exerciseAiPending?.abort();
+    exerciseAiPending = exerciseAiOffer = exerciseAiInput = null;
+    exerciseAiStatus = '';
+}
+function exerciseAiContext(input, safety) {
+    const draft = state.active, day = today();
+    if (!draft || draft.session.sport !== 'strength' || !swapOpen || tab !== 'train'
+        || !exerciseAi || !adaptiveAccess() || !navigator.onLine || workoutStartBlock(day, safety)) return null;
+    const { movementInfo, compatibleExercises, byId } = __catalog;
+    const current = draft.session.exercises[draft.focusIndex || 0];
+    const readiness = adaptiveRecovery(day);
+    const recovery = readiness.legLoad === 'high' ? 'limited' : readiness.status;
+    const context = exerciseAi.buildExerciseContext({
+        draft, current, compatible: compatibleExercises, movementInfo, input, recovery, day,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, now: Date.now(),
+        previous: id => {
+            const exercise = byId(id);
+            return exercise && progression(state, exercise).previous[0];
+        }
+    });
+    if (!context) return null;
+    return { context, binding: exerciseAi.exerciseBinding(draft, safety, context, localization.language, deviceCredential.id) };
+}
+function exerciseAiSection(current, draft) {
+    if (!exerciseAi || !adaptiveAccess()) return '';
+    const status = workoutStartBlock(today()) ? 'swapAiSafety'
+        : !navigator.onLine ? 'swapAiOffline' : exerciseAiStatus;
+    const hasDone = draft.sets.some(set => set.exerciseId === current.id && set.done);
+    if (hasDone || status === 'swapAiSafety' || status === 'swapAiOffline') return `<p class="soft mt" role="status">${esc(translate(hasDone ? 'swapAlreadyDone' : status))}</p>`;
+    const available = __catalog.workoutEquipment[swapVenue || draft.session.venue || current.venue] ?? [];
+    const checked = exerciseAiInput?.equipment ?? ['bodyweight'];
+    const offer = exerciseAiOffer;
+    const fresh = offer && Date.now() <= offer.expires && exerciseAiContext(offer.input, sharedSafety)?.binding === offer.binding;
+    return `<section class="mt" aria-labelledby="swap-ai-heading">
+        <h4 id="swap-ai-heading">${esc(translate('swapAiHeading'))}</h4>
+        ${status || (offer && !fresh) ? `<p class="soft mt" id="exercise-ai-status" role="status">${esc(translate(offer && !fresh ? 'swapAiChanged' : status))}</p>` : ''}
+        ${fresh ? `<ul>${offer.alternatives.map(({ id, reasons }) => `<li class="mt">
+            <strong>${esc(exerciseLabel(__catalog.byId(id)))}</strong>
+            <p class="soft">${reasons.map(reason => esc(translate('swap-ai-' + reason))).join(' ')}</p>
+            ${btn('approve-exercise-substitution', translate('swapAiApprove'), 'primary mt', `data-id="${esc(id)}" data-offer="${esc(offer.id)}"`)}
+            </li>`).join('')}</ul>
+            ${btn('dismiss-exercise-substitution', translate('swapAiDismiss'), 'ghost mt')}` : `
+        <form id="exercise-ai-form" class="mt">
+            <div class="field"><label for="swap-ai-goal">${esc(translate('swapAiGoal'))}</label>
+            <select id="swap-ai-goal" name="goal" required>${swapOptions([['', 'swapAiChooseGoal'],
+                ...exerciseAi.exerciseGoals.map(goal => [goal, 'swap-ai-goal-' + goal])], exerciseAiInput?.goal ?? '')}</select></div>
+            <fieldset><legend>${esc(translate('swapAiEquipment'))}</legend>
+              ${available.map(tool => `<label class="check-row"><input type="checkbox" name="tool" value="${esc(tool)}"${checked.includes(tool) ? ' checked' : ''}>
+                ${esc(translate('move-' + tool))}</label>`).join('')}
+            </fieldset>
+            <label class="check-row mt"><input type="checkbox" name="consent" required> ${esc(translate('swapAiConsent'))}</label>
+            <p class="micro mt"><a href="./privacy.html#${esc(translate('chatLivePrivacySection'))}" target="_blank" rel="noopener noreferrer">${esc(translate('chatLivePrivacyLink'))}</a></p>
+            <button type="submit" class="btn ghost mt"${exerciseAiPending ? ' disabled' : ''}>${esc(translate('swapAiAsk'))}</button>
+        </form>`}</section>`;
+}
+function refreshExerciseAi() {
+    const container = document.getElementById('swap-ai');
+    const draft = state.active, exercise = draft?.session.exercises[draft.focusIndex || 0];
+    if (container && exercise) container.innerHTML = exerciseAiSection(exercise, draft);
+}
+async function requestExerciseSubstitution(form) {
+    if (!exerciseAi || exerciseAiPending || !form.reportValidity() || !adaptiveAccess() || !navigator.onLine) return;
+    const details = new FormData(form);
+    if (!details.has('consent')) return;
+    const draft = state.active, currentMove = draft?.session.exercises[draft.focusIndex || 0];
+    if (!currentMove) return;
+    const allowed = __catalog.workoutEquipment[swapVenue || draft.session.venue || currentMove.venue] ?? [];
+    const equipment = [...new Set(details.getAll('tool').filter(tool => allowed.includes(tool)))];
+    const input = { goal: details.get('goal'), equipment,
+        experience: swapLevel || __catalog.movementInfo[currentMove.plannedExerciseId || currentMove.id]?.level };
+    exerciseAiInput = input;
+    exerciseAiOffer = null;
+    const abort = new AbortController(), credential = deviceCredential;
+    const locale = localization.language;
+    exerciseAiPending = abort;
+    const timeout = setTimeout(() => abort.abort(), 25000);
+    try {
+        const read = () => workoutSelectionTurn((safety, _, { current }) => current ? exerciseAiContext(input, safety) : null);
+        const snapshot = await read();
+        if (!snapshot) { exerciseAiStatus = 'swapAiNoCandidate'; return; }
+        if (abort.signal.aborted || !form.isConnected || deviceCredential !== credential || locale !== localization.language) return;
+        exerciseAiStatus = 'swapAiWaiting';
+        refreshExerciseAi();
+        const alternatives = await exerciseAi.requestExerciseOffer(workerUrl, credential, snapshot.context,
+            locale, abort.signal, __catalog.movementInfo);
+        const latest = await read();
+        if (exerciseAiPending !== abort) return;
+        if (abort.signal.aborted || !latest || latest.binding !== snapshot.binding) {
+            exerciseAiStatus = 'swapAiChanged';
+            return;
+        }
+        exerciseAiStatus = alternatives.length ? '' : 'swapAiNoCandidate';
+        if (alternatives.length) exerciseAiOffer = { id: crypto.randomUUID(), binding: snapshot.binding, input, alternatives,
+            expires: Date.now() + 5 * 60000 };
+    } catch {
+        if (exerciseAiPending === abort) exerciseAiStatus = 'swapAiUnavailable';
+    } finally {
+        clearTimeout(timeout);
+        if (exerciseAiPending === abort) {
+            exerciseAiPending = null;
+            refreshExerciseAi();
+        }
+    }
+}
+async function approveExerciseSubstitution(id, offerId) {
+    const offer = exerciseAiOffer;
+    if (!offer || offer.id !== offerId || !offer.alternatives.some(candidate => candidate.id === id)) return;
+    // The existing IndexedDB writer turn re-reads the shared symptom gate and
+    // compares saved v6 bytes before any approval writes an active exercise.
+    const outcome = await startWithSafety((safety, persist) => {
+        const live = exerciseAiContext(offer.input, safety);
+        if (exerciseAiOffer !== offer || Date.now() > offer.expires || live?.binding !== offer.binding) return { result: 'changed' };
+        const active = exerciseSwapDraft(state.active, __catalog.byId(id));
+        if (!active) return { result: 'changed' };
+        const result = persist(JSON.stringify({ ...state, active }));
+        if (result === 'saved') state.active = active;
+        return { result };
+    });
+    exerciseAiOffer = null;
+    if (outcome.result === 'saved') { resetSwap(); reportSave('saved'); }
+    else if (outcome.result === 'conflict' || outcome.result === 'unavailable') reportSave(outcome.result);
+    else { exerciseAiStatus = 'swapAiChanged'; refreshExerciseAi(); }
 }
 function activeView(){
     const d=state.active,s=d.session;
@@ -3780,7 +3957,9 @@ window.addEventListener('click', async (evt) => {
         else swapOpen = true;
         return render();
     }
-    if(action==='swap-exercise')return swapExercise(id);
+    if (action === 'swap-exercise') return swapExercise(id);
+    if (action === 'approve-exercise-substitution') return approveExerciseSubstitution(id, b.dataset.offer);
+    if (action === 'dismiss-exercise-substitution') { resetExerciseAi(); return refreshExerciseAi(); }
     if (action === 'exercise-prev' || action === 'exercise-next' || action === 'exercise-jump') {
         const d=state.active;
         if(!d||d.session.sport!=='strength')return;
@@ -3986,6 +4165,10 @@ window.addEventListener('change', async evt => {
         if (swapField === 'swap-level') swapLevel = evt.target.value;
         if (swapField === 'swap-equipment') swapEquipment = evt.target.value;
         if (swapField === 'swap-browse') swapBrowse = evt.target.checked;
+        if (swapField === 'swap-venue' || swapField === 'swap-level') {
+            resetExerciseAi();
+            refreshExerciseAi();
+        }
         refreshSwapResults();
         return;
     }
@@ -4057,6 +4240,7 @@ window.addEventListener('submit', async evt => {
     if (!form?.id)
         return;
     evt.preventDefault();
+    if (form.id === 'exercise-ai-form') return requestExerciseSubstitution(form);
     if (form.id === 'adaptive-coach-form') return requestAdaptiveOffer(form);
     if (form.id === 'calendar-export-form') {
         const status = document.getElementById('calendar-status');
@@ -4258,12 +4442,15 @@ document.addEventListener('visibilitychange',()=>{
     }
 });
 window.addEventListener('offline',()=>{
+    resetExerciseAi();
+    refreshExerciseAi();
     adaptiveRequest?.abort();
     if (tab === 'today' && !activeModal && !coachChatOpen) render();
     coachChatSession?.refresh();
     updateCoachChatConversation();
 });
 window.addEventListener('online',()=>{
+    refreshExerciseAi();
     if (tab === 'today' && !activeModal && !coachChatOpen) render();
     coachChatSession?.refresh();
     if (coachChatOpen) loadCoachChat();
@@ -4280,6 +4467,10 @@ void import('./src/coach/today.mjs').then(module => {
     if (!activeModal) render();
     refreshCoachChatLocal();
 });
+void import('./src/coach/exercise-substitution.mjs').then(module => {
+    exerciseAi = module;
+    refreshExerciseAi();
+}, () => {});
 void import('./src/coach/adaptive-ui.mjs').then(module => {
     adaptiveUi = module;
     if (!activeModal && !coachChatOpen) render();
