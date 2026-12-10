@@ -72,6 +72,7 @@ async function run(browser, locale, width) {
   const privateKey = await webcrypto.subtle.exportKey('jwk', keys.privateKey);
   const id = randomBytes(16).toString('hex');
   const sent = [], unexpected = [], errors = [];
+  let denyRequest = true;
   const ctx = await browser.newContext({ locale, timezoneId: 'Europe/Helsinki', isMobile: true, hasTouch: true,
     viewport: { width, height: 844 }, serviceWorkers: 'block' });
   await ctx.route('**/*', async route => {
@@ -96,6 +97,10 @@ async function run(browser, locale, width) {
       assert.equal(await webcrypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, keys.publicKey,
         Buffer.from(signature, 'base64url'), Buffer.from(signed)), true);
       assert.ok(!body.includes('Private activity notes') && !body.includes('Private training title'));
+      if (denyRequest) {
+        denyRequest = false;
+        return route.fulfill({ status: 403, headers, body: '{"error":{"code":"scope_required"}}' });
+      }
       sent.push(parsed);
       return route.fulfill({ headers, body: JSON.stringify(modelStub(locale)) });
     }
@@ -109,15 +114,27 @@ async function run(browser, locale, width) {
   const form = page.locator('#adaptive-coach-form');
   const submit = form.locator('button[type="submit"]');
   const adaptive = page.locator('[data-adaptive-workout]');
+  const dateField = await form.locator('[name="day1"]').boundingBox();
+  const minutesField = await form.locator('[name="minutes1"]').boundingBox();
+  assert.ok(dateField.y + dateField.height <= minutesField.y, 'date and duration must stack on phones');
   const fields = { intent: locale === 'fi-FI' ? 'Ehdota kaksi treeniä raskaiden jalkojen viikkoon.' : 'Plan two sessions with heavy legs.',
     strength: 'Stronger squat', running: 'Sub 1:35 half marathon', day2: '2026-12-10' };
   const publish = async () => {
     for (const [name, value] of Object.entries(fields)) await form.locator(`[name="${name}"]`).fill(value);
     await form.locator('[name="limitWeek"]').check();
   };
+  await form.locator('[name="intent"]').fill(fields.intent);
+  await form.locator('[name="consent"]').check();
+  await submit.click();
+  await form.getByRole('status').filter({ hasText: locale === 'fi-FI' ? 'Anna vähintään yksi tavoite' : 'Enter at least one goal' }).waitFor();
+  assert.equal(denyRequest, true, 'missing goal must stay local');
   await publish();
   await submit.click();
   assert.equal(sent.length, 0, 'unchecked consent must not request coaching');
+  await form.locator('[name="consent"]').check();
+  await submit.click();
+  await form.getByRole('status').filter({ hasText: locale === 'fi-FI' ? 'laiteoikeutta' : 'device access' }).waitFor();
+  assert.equal(await form.locator('[name="intent"]').inputValue(), fields.intent);
   await form.locator('[name="consent"]').check();
   await submit.click();
   await page.locator('#adaptive-proposal').waitFor();

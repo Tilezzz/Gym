@@ -281,6 +281,11 @@ summary {
 .coach-manual-fields{margin:16px 0 10px;padding:12px;border:1px solid #354540;border-radius:12px}
 .coach-manual-fields summary{cursor:pointer;color:#b6c8c1;font-size:13px}
 .coach-manual-fields .split{margin-top:12px}
+#adaptive-coach-form fieldset, #adaptive-coach-form .field { min-inline-size: 0; }
+#adaptive-coach-form input[type="date"] { display: block; inline-size: 100%; min-inline-size: 0; }
+@media (max-width: 480px) {
+    #adaptive-coach-form .adaptive-slot { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
 @media(max-width:430px){.coach-insight .row.between{align-items:flex-start;gap:9px;flex-wrap:wrap}}
 .save-warning{padding:12px 14px;margin:0 0 14px;border:1px solid #c88b58;border-radius:12px;background:#39251b;color:#ffe0c5;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.save-warning .btn{width:auto}
 /* Stride brand assets are deliberately separate from the legacy data identity. */
@@ -2504,11 +2509,12 @@ function adaptiveRequestView() {
       <p class="soft mt">${escText('help')}</p>
       ${!online ? `<p class="soft mt">${escText('offline')}</p>` : !adaptiveAccess() ? `<p class="soft mt">${escText('noAccess')}</p>` : ''}
       ${approved && pending && !offer ? `<p class="soft mt">${escText('refresh')}</p>` : ''}
-      ${adaptiveStatus ? `<p class="soft mt" role="status">${escText(adaptiveStatus)}</p>` : ''}
+      ${adaptiveStatus && (busy || offer) ? `<p class="soft mt" role="status">${escText(adaptiveStatus)}</p>` : ''}
       ${offer ? adaptiveOfferView(offer) : adaptiveUi.adaptiveForm({
           language: localization.language, esc, input: prior ? { ...prior, slots: prior.slots?.filter(slot => slot.day >= today())
               .slice(0, 2) ?? [], intent: prior.intent ?? '' } : null,
-          start: today(), end: addDays(today(), 6), available: online && adaptiveAccess() && !state.active, busy
+          start: today(), end: addDays(today(), 6), available: online && adaptiveAccess() && !state.active, busy,
+          status: adaptiveStatus
       })}
       ${approved && !state.active ? btn('adaptive-cancel-plan', adaptiveCopy('cancel'), 'ghost mt', `data-id="${esc(approved.id)}"`) : ''}
     </section>`;
@@ -2541,6 +2547,12 @@ async function requestAdaptiveOffer(form) {
         return;
     }
     adaptiveInput = input;
+    if (!input.goals.length) {
+        adaptiveStatus = 'needsGoal';
+        render();
+        document.getElementById('adaptive-strength')?.focus();
+        return;
+    }
     let context;
     try {
         context = adaptiveContext(input);
@@ -2553,7 +2565,10 @@ async function requestAdaptiveOffer(form) {
         return;
     }
     const { safety, adaptive } = await workoutSelectionSnapshot();
-    if (workoutStartBlock(today(), safety) || !form.isConnected || adaptiveRequest || context.day !== today()) {
+    if (workoutStartBlock(today(), safety)) {
+        adaptiveStatus = 'safetyBlocked'; render(); return;
+    }
+    if (!form.isConnected || adaptiveRequest || context.day !== today()) {
         adaptiveStatus = 'changed'; render(); return;
     }
     const revision = JSON.stringify(context);
@@ -2580,7 +2595,8 @@ async function requestAdaptiveOffer(form) {
         adaptiveQueue = adaptiveUi.acknowledgeAdaptiveChanges(adaptiveQueue, pending);
         adaptiveStatus = '';
     } catch (error) {
-        adaptiveStatus = error instanceof RangeError ? 'invalid' : 'unavailable';
+        adaptiveStatus = error instanceof RangeError ? 'invalid'
+            : adaptiveUi.adaptiveRequestStatus(error, abort.signal);
     } finally {
         clearTimeout(timeout);
         adaptiveRequest = null;
