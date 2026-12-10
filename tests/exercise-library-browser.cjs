@@ -1,0 +1,130 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const https = require('node:https');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const { tmpdir } = require('node:os');
+const { mkdtemp, readFile, rm } = require('node:fs/promises');
+const { chromium, webkit } = require('playwright');
+
+const key = 'ultra-performance-v6-fresh-20261106';
+
+async function exerciseLibrary(ctx, app, offline, locale) {
+  const page = await ctx.newPage();
+  const fi = locale === 'fi-FI';
+  const save = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
+  const tab = name => page.locator(`nav [data-tab="${name}"]`).click();
+  const start = async kind => {
+    await tab('train');
+    const library = page.locator('[data-action="library-toggle"]');
+    if (await library.getAttribute('aria-expanded') === 'false') await library.click();
+    await page.locator(`[data-action="choose-kind"][data-kind="${kind}"]`).click();
+    await page.locator('details[data-workout-panel="train-time"] summary').click();
+    await page.locator('[data-action="minutes"][data-minutes="75"]').click();
+    await page.locator('[data-action="start-selected"]').click();
+    await page.locator('[data-action="finish-modal"]').waitFor();
+  };
+  const focus = async id => {
+    const index = (await save()).active.session.exercises.findIndex(move => move.id === id);
+    assert.ok(index >= 0);
+    await page.locator(`[data-action="exercise-jump"][data-index="${index}"]`).click();
+    await page.locator('[data-action="swap-toggle"]').click();
+  };
+  const displayed = () => page.locator('#swap-results [data-action="swap-exercise"]').evaluateAll(buttons => buttons.map(x => x.dataset.id));
+
+  await page.goto(app);
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await start('gym-full-b');
+  const original = await save();
+  await focus('abs');
+  assert.equal(await page.locator('#swap-heading').innerText(), fi ? 'Korvaavat liikkeet' : 'Exercise alternatives');
+  assert.deepEqual(await displayed(), ['machine-crunch', 'bw-crunch', 'bw-reverse-crunch']);
+  await page.locator('#swap-equipment').selectOption('cable');
+  await page.getByText(fi ? /Sopivaa korvaavaa liikettä ei löytynyt/ : /No suitable substitute/).waitFor();
+  await page.locator('#swap-equipment').selectOption('');
+  await page.locator('#swap-search').fill('hack');
+  assert.deepEqual(await displayed(), []);
+  await page.locator('#swap-browse').check();
+  await page.locator('#swap-results').getByText(fi ? 'Hack-kyykky' : 'Hack squat', { exact: true }).waitFor();
+  assert.deepEqual(await displayed(), [], 'full catalog is read-only');
+  await page.locator('#swap-browse').uncheck();
+  await page.locator('#swap-search').fill('');
+  await page.locator('#swap-venue').selectOption('home');
+  assert.deepEqual(await displayed(), ['bw-crunch', 'bw-reverse-crunch']);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+
+  await offline(ctx);
+  await page.reload();
+  await tab('train');
+  await focus('abs');
+  await page.locator('#swap-venue').selectOption('home');
+  await page.locator('#swap-results [data-id="bw-crunch"]').click();
+  await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).active.session.exercises.some(move => move.id === 'bw-crunch'), key);
+  const changed = await save();
+  assert.equal(changed.active.id, original.active.id);
+  assert.deepEqual(changed.activities, original.activities);
+  assert.deepEqual(changed.active.sets.filter(set => set.exerciseId !== 'bw-crunch'), original.active.sets.filter(set => set.exerciseId !== 'abs'));
+  assert.ok(changed.active.sets.filter(set => set.exerciseId === 'bw-crunch').every(set => set.plannedExerciseId === 'abs'));
+  const close = page.waitForEvent('dialog').then(dialog => dialog.accept());
+  await page.locator('[data-action="discard"]').click();
+  await close;
+  await page.locator('[data-action="start-selected"]').waitFor();
+  await start('home-full');
+  await focus('kb-core');
+  assert.deepEqual(await displayed(), ['bw-oblique-crunch']);
+  await page.locator('#swap-results [data-id="bw-oblique-crunch"]').click();
+  await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).active.session.exercises.some(move => move.id === 'bw-oblique-crunch'), key);
+  console.log(locale + ': gym and home core alternatives, search, filters, read-only catalog, viewport, offline swap and v6 history passed.');
+}
+
+(async () => {
+  const root = path.join(__dirname, '..');
+  const tlsDir = await mkdtemp(path.join(tmpdir(), 'stride-library-tls-'));
+  const cert = path.join(tlsDir, 'cert.pem'), privateKey = path.join(tlsDir, 'key.pem');
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
+    '-subj', '/CN=localhost', '-keyout', privateKey, '-out', cert], { stdio: 'ignore' });
+  let disconnectServer = false;
+  const server = https.createServer({ cert: await readFile(cert), key: await readFile(privateKey) }, async (req, res) => {
+    if (disconnectServer) return req.destroy();
+    const url = new URL(req.url, 'http://localhost');
+    if (!url.pathname.startsWith('/Gym/')) return res.writeHead(404).end();
+    const file = path.resolve(root, url.pathname.slice('/Gym/'.length) || 'index.html');
+    if (!file.startsWith(root + path.sep)) return res.writeHead(404).end();
+    const mime = { '.html': 'text/html', '.js': 'application/javascript', '.mjs': 'application/javascript',
+      '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+    try {
+      const bytes = await readFile(file);
+      res.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream',
+        'Content-Security-Policy': "connect-src 'self'" }).end(bytes);
+    } catch { res.writeHead(404).end(); }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const app = `https://127.0.0.1:${server.address().port}/Gym/`;
+  let browser;
+  try {
+    browser = process.env.STRIDE_WEBKIT_BIN
+      ? await webkit.launch({ executablePath: process.env.STRIDE_WEBKIT_BIN })
+      : await chromium.launch({ executablePath: process.env.STRIDE_CHROMIUM_BIN || undefined, args: ['--ignore-certificate-errors'] });
+    const offline = async ctx => {
+      // WPE cannot reload reliably under Playwright's offline override. Drop
+      // HTTPS connections instead so navigation must use the service worker.
+      if (process.env.STRIDE_WEBKIT_BIN) {
+        disconnectServer = true;
+        server.closeAllConnections();
+      }
+      else await ctx.setOffline(true);
+      const [page] = ctx.pages();
+      assert.equal(await page.evaluate(async () => {
+        try { await fetch('./uncached-library-test'); return false; } catch { return true; }
+      }), true);
+    };
+        for (const [locale, width] of [['fi-FI', 320], ['en-GB', 390]]) {
+      disconnectServer = false;
+      const ctx = await browser.newContext({ locale, timezoneId: 'Europe/Helsinki', ignoreHTTPSErrors: true,
+        isMobile: true, hasTouch: true, viewport: { width, height: 844 } });
+      try { await exerciseLibrary(ctx, app, offline, locale); }
+      finally { await ctx.close(); }
+    }
+  } finally { await browser?.close(); server.close(); await rm(tlsDir, { recursive: true, force: true }); }
+})().catch(err => { console.error(err); process.exitCode = 1; });
