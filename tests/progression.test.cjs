@@ -9,18 +9,25 @@ function setup(){
  }
  const ctx={Date:TestDate,Math,Intl,console,crypto:require('node:crypto').webcrypto,localStorage:{getItem:()=>null,setItem:()=>{throw Error('Unexpected write')}}};
  const engine = html.slice(html.indexOf('const __types ='), html.indexOf('const __external ='));
- const swap = html.slice(html.indexOf('function swapExercise('), html.indexOf('function activeView('));
+ const swap = html.slice(html.indexOf('function swapCandidates('), html.indexOf('function activeView('));
  vm.runInNewContext(engine + `
    const state = __engine.initial();
    const { progression } = __engine;
    const { EXERCISES } = __catalog;
    const { clamp } = __types;
-   let swapOpen = false, swapSearch = '';
+   let swapOpen = false, swapBrowse = false, swapSearch = '', swapVenue = '', swapLevel = 'intermediate', swapEquipment = '';
+   const translate = key => key;
    const alert = message => { throw Error(message); };
    const commit = () => {};
  ` + swap + ';globalThis.api={__engine,__catalog,__types,state,swapExercise};', ctx);
  const {__engine:e,__catalog:c,__types:t,state,swapExercise}=ctx.api;
- return {e,s:state,x:c.EXERCISES.find(x=>x.id==='bench'),day:n=>t.addDays(t.today(),-n),today:t.today(),swapExercise};
+ return {e,c,s:state,x:c.EXERCISES.find(x=>x.id==='bench'),day:n=>t.addDays(t.today(),-n),today:t.today(),swapExercise};
+}
+function startWithChestPress(a) {
+ const session = a.e.generate(a.s, 'gym-upper', 60);
+ session.exercises[0] = a.c.byId('chestpress');
+ a.e.startSession(a.s, 'gym-upper', 60, null, session);
+ return a.s.active;
 }
 function lift(a,ago,overrides={}){
  return {sport:'strength',date:a.day(ago),startedAt:a.day(ago)+'T10:00:00Z',sets:Array.from({length:a.x.sets},()=>({exerciseId:a.x.id,done:true,reps:a.x.max,rir:2,weight:50,...overrides}))};
@@ -87,17 +94,19 @@ test('Exercise swaps use the vetted history and never restore stale or rejected 
  const a = setup();
  const legacy = { ...lift(a, 3, { weight: 50, reps: 8 }), source: 'legacy', startedAt: a.day(3) };
  a.s.activities = [lift(a, -1, { weight: 120 }), legacy];
- const draft = a.e.startSession(a.s, 'gym-lower', 60);
+ startWithChestPress(a);
+ const before = JSON.stringify(a.s.activities);
  a.swapExercise('bench');
- const swapped = draft.sets.filter(s => s.exerciseId === a.x.id);
+ assert.equal(JSON.stringify(a.s.activities), before);
+ const swapped = a.s.active.sets.filter(s => s.exerciseId === a.x.id);
  assert.ok(swapped.length > 0);
  assert.ok(swapped.every(s => s.weight === 50 && s.reps === 8));
 
  const stale = setup();
  stale.s.activities = [lift(stale, 30, { weight: 100 }), lift(stale, 1, { weight: -5 })];
- const next = stale.e.startSession(stale.s, 'gym-lower', 60);
+ startWithChestPress(stale);
  stale.swapExercise('bench');
- const fallback = next.sets.filter(s => s.exerciseId === stale.x.id);
+ const fallback = stale.s.active.sets.filter(s => s.exerciseId === stale.x.id);
  assert.ok(fallback.length > 0);
  assert.ok(fallback.every(s => s.weight === 0 && s.reps === stale.x.min));
 });

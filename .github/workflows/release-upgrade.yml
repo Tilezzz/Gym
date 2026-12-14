@@ -10,6 +10,7 @@ on:
       - 'tests/release-upgrade-browser.cjs'
       - 'tests/local-history-browser.cjs'
       - 'tests/shared-safety-browser.cjs'
+      - 'tests/exercise-library-browser.cjs'
       - 'tests/adaptive-coach-browser.cjs'
       - '.github/workflows/release-upgrade.yml'
 permissions:
@@ -38,3 +39,5 @@ jobs:
         run: node tests/shared-safety-browser.cjs
       - name: Approve and log a signed synthetic adaptive plan
         run: node tests/adaptive-coach-browser.cjs
+      - name: Check gym and home substitutions offline
+        run: node tests/exercise-library-browser.cjs
