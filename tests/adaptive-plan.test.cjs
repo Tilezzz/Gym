@@ -105,3 +105,22 @@ test('A requested two-workout limit covers the entire planning window and cannot
     assert.throws(() => buildAdaptiveContext({ ...state, plan: Array.from({ length: 13 }, (_, index) =>
         ({ ...longRun, id: 'long-' + index })) }, limitInput, catalog, day), /limit-context/);
 });
+
+test('quick Coach starts from the next unlocked plan with explicit editable defaults', async () => {
+    const { adaptiveDefaults, adaptiveSummary, adaptiveForm, adaptiveRequestStatus } = await import('../src/coach/adaptive-ui.mjs');
+    const input = adaptiveDefaults({ profile: {strengthTarget: 2,runTarget: 3,maxMinutes: 60}, plan: [
+        {date: day,status:'planned',locked:true,sport:'strength',duration:60},
+        {date:'2026-12-11',status:'planned',sport:'run',duration:35}
+    ] }, 'fi', day, '2026-12-15');
+    assert.deepEqual(input.slots,[{day:'2026-12-11',minutes:35}]);
+    assert.equal(input.goals[0].kind,'running');
+    assert.equal(input.experience,'beginner');
+    assert.equal(input.limitWeek,false);
+    assert.match(adaptiveSummary(input,'fi'),/35 min/);
+    const html = adaptiveForm({language:'fi',esc:String,input,start:day,end:'2026-12-15',available:true,busy:false});
+    assert.match(html,/<details[^>]*id="adaptive-details"\s*>/);
+    assert.match(html,/name="consent" required>/);
+    assert.doesNotMatch(html,/name="consent"[^>]*checked/);
+    assert.equal(adaptiveRequestStatus({status:502,code:'provider_failed'}, {aborted:false}),'providerUnavailable');
+    assert.equal(adaptiveRequestStatus({status:403}, {aborted:false}),'serviceAccess');
+});
