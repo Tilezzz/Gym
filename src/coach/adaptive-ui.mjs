@@ -4,8 +4,13 @@ export { buildAdaptiveContext, validateAdaptivePlan, adaptSession, observeAdapti
 export const ADAPTIVE_ENDPOINT = '/coach/plan';
 const copy = {
     fi: {
-        heading: 'Mukautuva AI-valmentaja', approved: 'Hyväksytty AI-harjoitus', section: 'Hyväksytty AI-suunnitelma',
-        help: 'Kerro mitä tavoittelet ja milloin ehdit treenata. Saat tarkistettavan ehdotuksen.',
+        heading: 'AI Coach', approved: 'Hyväksytty AI-harjoitus', section: 'Hyväksytty AI-suunnitelma',
+        help: 'Pyydä seuraava treeni. Coach hyödyntää harjoitushistoriaasi ja palautumistasi. Sinä hyväksyt muutokset.',
+        defaultIntent: 'Suunnittele seuraava harjoitus nykyisen ohjelmani ja palautumiseni perusteella.',
+        defaultStrength: 'Kehitä voimaa', defaultRunning: 'Kehitä juoksukestävyyttä',
+        editDetails: 'Muokkaa tavoitteita, aikaa ja välineitä', summary: 'Ehdotuksen lähtötiedot',
+        providerUnavailable: 'AI-palvelu ei vastannut hyväksyttävästi. Paikallinen Coach toimii edelleen.',
+        networkUnavailable: 'Yhteys ei onnistunut. Tarkista verkkoyhteys ja yritä myöhemmin.',
         intent: 'Mitä suunnitellaan?', priority: 'Ensisijainen tavoite', strength: 'Voimatavoite', running: 'Juoksutavoite',
         experience: 'Harjoittelukokemus', beginner: 'Aloittelija', intermediate: 'Keskitaso', advanced: 'Kokenut',
         equipment: 'Käytettävissä', gym: 'Sali', kettlebell: 'Kahvakuula', bodyweight: 'Kehonpaino', runningKit: 'Juoksu',
@@ -13,8 +18,8 @@ const copy = {
         limitWeek: 'Vain valitut treenipäivät seuraavan 7 päivän aikana. Ehdotus korvaa jakson nykyiset lukitsemattomat treenit.',
         weekLocked: 'Valitse päivät niin, että jokainen lukittu treeni mahtuu mukaan ja Coachille jää yksi vapaa päivä.',
         weekContext: 'Viikon kaikkia treenejä ei voitu tarkistaa. Treenimäärää ei voitu rajata.',
-        consent: 'Salli tämän pyynnön tavoite-, harjoitus- ja palautumisyhteenvedon lähettäminen AI-palveluun.',
-        ask: 'Pyydä harjoitusehdotus', checking: 'Valmentaja muodostaa ehdotusta…',
+        consent: 'Salli tavoite-, treeni- ja palautumisyhteenveto AI:lle (vain tämä pyyntö).',
+        ask: 'Ehdota seuraavaa treeniä', checking: 'Valmentaja muodostaa ehdotusta…',
         noAccess: 'Yhdistä tähän asennukseen Striden palvelin ja parita laite Asetuksissa.',
         offline: 'Uusi AI-ehdotus tarvitsee verkkoyhteyden. Hyväksytty suunnitelma ja paikallinen Coach ovat käytössä.',
         unavailable: 'AI-suunnittelu ei vastannut tai käyttöoikeus puuttuu. Paikallinen Coach on käytössä.',
@@ -36,8 +41,13 @@ const copy = {
         changeFailed: 'Valintaa ei voitu tallentaa. Tarkista harjoitukset ja yritä uudelleen.'
     },
     en: {
-        heading: 'Adaptive AI Coach', approved: 'Approved AI workout', section: 'Approved AI plan',
-        help: 'Tell Coach what you are training for and when you can train. Review the proposal before using it.',
+        heading: 'AI Coach', approved: 'Approved AI workout', section: 'Approved AI plan',
+        help: 'Request your next workout. Coach uses your training history and recovery. You approve any changes.',
+        defaultIntent: 'Plan my next workout based on my current programme and recovery.',
+        defaultStrength: 'Build strength', defaultRunning: 'Build running endurance',
+        editDetails: 'Edit goals, time and equipment', summary: 'Proposed planning inputs',
+        providerUnavailable: 'The AI provider could not return an accepted response. Local Coach remains available.',
+        networkUnavailable: 'Could not connect. Check your connection and try again later.',
         intent: 'What should Coach plan?', priority: 'Primary goal', strength: 'Strength goal', running: 'Running goal',
         experience: 'Training experience', beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced',
         equipment: 'Available equipment', gym: 'Gym', kettlebell: 'Kettlebell', bodyweight: 'Bodyweight', runningKit: 'Running',
@@ -45,8 +55,8 @@ const copy = {
         limitWeek: 'Train only on the selected days over the next 7 days. The proposal replaces existing unlocked workouts in that period.',
         weekLocked: 'Choose days that include every locked workout and leave one day free for Coach.',
         weekContext: 'Coach could not check every workout in this period, so it could not limit the workout count.',
-        consent: 'Allow this request to send a summary of your goals, training and recovery to the AI service.',
-        ask: 'Request workout proposal', checking: 'Coach is building a proposal…',
+        consent: 'Allow a summary of goals, training and recovery to be sent to AI (this request only).',
+        ask: 'Suggest my next workout', checking: 'Coach is building a proposal…',
         noAccess: 'Connect the Stride server and pair this installation in Settings.',
         offline: 'A new AI proposal needs internet access. Your approved plan and Local Coach remain available.',
         unavailable: 'AI planning could not respond or access is unavailable. Local Coach remains available.',
@@ -73,16 +83,46 @@ export function adaptiveText(language, key) {
     return copy[language]?.[key] ?? copy.en[key] ?? '';
 }
 
+// Use only existing profile settings and the next unlocked planned workout. No new storage.
+export function adaptiveDefaults(state, language, start, end) {
+    const profile = state?.profile ?? {};
+    const pending = (state?.plan ?? []).filter(item => item.status === 'planned' && !item.locked
+        && item.date >= start && item.date <= end && ['strength', 'run'].includes(item.sport))
+        .sort((a, b) => a.date.localeCompare(b.date));
+    const next = pending[0];
+    const strength = profile.strengthTarget !== 0, running = profile.runTarget !== 0;
+    const kinds = [ ...(strength ? ['strength'] : []), ...(running ? ['running'] : []) ];
+    if (!kinds.length) kinds.push(next?.sport === 'run' ? 'running' : 'strength');
+    if (next?.sport === 'run' && kinds.includes('running')) kinds.sort(a => a === 'running' ? -1 : 1);
+    const minutes = Math.max(20, Math.min(120, Math.round(Number(next?.duration) || Number(profile.maxMinutes) || 40)));
+    return { intent: adaptiveText(language, 'defaultIntent'), experience: 'beginner',
+        goals: kinds.map(kind => ({ kind, label: adaptiveText(language, kind === 'strength' ? 'defaultStrength' : 'defaultRunning') })),
+        equipment: kinds.flatMap(kind => kind === 'strength' ? ['gym'] : ['running']),
+        slots: [{ day: next?.date ?? start, minutes }], limitWeek: false };
+}
+export function adaptiveSummary(input, language) {
+    const t = key => adaptiveText(language, key);
+    const dates = (input.slots ?? []).map(slot => {
+        const date = new Date(slot.day + 'T12:00:00Z');
+        return (Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat(language === 'fi' ? 'fi-FI' : 'en-GB',
+            { day: 'numeric', month: 'numeric', timeZone: 'UTC' }).format(date) : slot.day) + ' · ' + slot.minutes + ' min';
+    });
+    return [...dates, ...(input.goals ?? []).map(g => g.label), t(input.experience),
+        ...(input.equipment ?? []).map(k => t(k === 'running' ? 'runningKit' : k))].filter(Boolean).join('  •  ');
+}
 export function adaptiveForm({ language, esc, input, start, end, available, busy, status }) {
     const t = key => esc(adaptiveText(language, key));
     const selected = (value, wanted) => value === wanted ? 'selected' : '';
-    const defaults = input ?? { intent: '', experience: 'intermediate', equipment: ['gym', 'running'],
-        goals: [], slots: [{ day: start, minutes: 40 }] };
+    const defaults = input ?? adaptiveDefaults({}, language, start, end);
+    const detailsOpen = ['needsGoal', 'invalid', 'serviceContext', 'weekLocked', 'weekContext'].includes(status);
     const goals = Object.fromEntries(defaults.goals.map(goal => [goal.kind, goal.label]));
     return `<form id="adaptive-coach-form" class="mt">
       <fieldset ${!available || busy ? 'disabled' : ''}>
         <div class="field"><label for="adaptive-intent">${t('intent')}</label>
-          <textarea id="adaptive-intent" name="intent" maxlength="320" rows="3" required>${esc(defaults.intent)}</textarea></div>
+          <textarea id="adaptive-intent" name="intent" maxlength="320" rows="2" required>${esc(defaults.intent)}</textarea></div>
+        <p class="micro" id="adaptive-summary" aria-label="${t('summary')}">${esc(adaptiveSummary(defaults, language))}</p>
+        <details class="coach-manual-fields" id="adaptive-details" ${detailsOpen ? 'open' : ''}>
+          <summary>${t('editDetails')}</summary>
         <div class="split">
           <div class="field"><label for="adaptive-strength">${t('strength')}</label>
             <input id="adaptive-strength" name="strength" maxlength="120" value="${esc(goals.strength ?? '')}"></div>
@@ -108,6 +148,7 @@ export function adaptiveForm({ language, esc, input, start, end, available, busy
           <div class="field"><label for="adaptive-minutes-${n}">${t('minutes')} ${n}</label>
             <input id="adaptive-minutes-${n}" name="minutes${n}" type="number" inputmode="numeric" min="20" max="120" value="${esc(defaults.slots[i]?.minutes ?? 40)}" required></div></div>`).join('')}
         <label class="check-row"><input type="checkbox" name="limitWeek" ${defaults.limitWeek ? 'checked' : ''}> ${t('limitWeek')}</label>
+        </details>
         <label class="check-row"><input type="checkbox" name="consent" required> ${t('consent')}</label>
         <button type="submit" class="btn primary block mt">${t(busy ? 'checking' : 'ask')}</button>
         ${status && !busy ? `<p class="warning mt" role="status">${t(status)}</p>` : ''}
@@ -142,7 +183,10 @@ export async function requestAdaptivePlan(origin, credential, context, locale, s
         headers: { Authorization: authorization, 'Content-Type': 'application/json', 'X-Request-ID': requestId },
         body: raw
     });
-    if (!response.ok) throw Object.assign(new Error('adaptive-service'), { status: response.status });
+    if (!response.ok) {
+        const error = await boundedJSON(response).catch(() => null);
+        throw Object.assign(new Error('adaptive-service'), { status: response.status, code: error?.error?.code });
+    }
     const plan = await boundedJSON(response);
     if (!plan) throw Error('adaptive-response');
     return plan;
@@ -152,6 +196,8 @@ export function adaptiveRequestStatus(error, signal) {
     if (signal.aborted || error.status === 504) return 'serviceTimeout';
     if (error.status === 401 || error.status === 403) return 'serviceAccess';
     if (error.status === 429) return 'serviceBusy';
+    if (error.status === 502 || error.code === 'provider_unconfigured') return 'providerUnavailable';
+    if (error instanceof TypeError && !error.status) return 'networkUnavailable';
     if ([400, 409, 422].includes(error.status)) return 'serviceContext';
     return 'unavailable';
 }

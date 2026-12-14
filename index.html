@@ -282,9 +282,11 @@ summary {
 .coach-manual-fields summary{cursor:pointer;color:#b6c8c1;font-size:13px}
 .coach-manual-fields .split{margin-top:12px}
 #adaptive-coach-form fieldset, #adaptive-coach-form .field { min-inline-size: 0; }
-#adaptive-coach-form input[type="date"] { display: block; inline-size: 100%; min-inline-size: 0; }
+#adaptive-coach-form input[type="date"] { display: block; inline-size: 100%; min-inline-size: 0; max-inline-size: 100%; box-sizing: border-box; }
+#adaptive-coach-form details { min-inline-size: 0; overflow-wrap: anywhere; }
+#adaptive-coach-form .split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 480px) {
-    #adaptive-coach-form .adaptive-slot { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    #adaptive-coach-form .split { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
 @media(max-width:430px){.coach-insight .row.between{align-items:flex-start;gap:9px;flex-wrap:wrap}}
 .save-warning{padding:12px 14px;margin:0 0 14px;border:1px solid #c88b58;border-radius:12px;background:#39251b;color:#ffe0c5;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.save-warning .btn{width:auto}
@@ -2784,6 +2786,7 @@ function adaptiveRequestView() {
     const escText = key => esc(adaptiveCopy(key));
     let pending = false;
     const prior = adaptiveInput ?? adaptiveApproval?.preferences;
+    const defaults = adaptiveUi.adaptiveDefaults(state, localization.language, today(), addDays(today(), 6));
     if (prior) {
         // A new date may have pushed previously requested slots out of the window.
         const future = (prior.slots ?? []).filter(slot => slot.day >= today());
@@ -2805,8 +2808,8 @@ function adaptiveRequestView() {
       ${approved && pending && !offer ? `<p class="soft mt">${escText('refresh')}</p>` : ''}
       ${adaptiveStatus && (busy || offer) ? `<p class="soft mt" role="status">${escText(adaptiveStatus)}</p>` : ''}
       ${offer ? adaptiveOfferView(offer) : adaptiveUi.adaptiveForm({
-          language: localization.language, esc, input: prior ? { ...prior, slots: prior.slots?.filter(slot => slot.day >= today())
-              .slice(0, 2) ?? [], intent: prior.intent ?? '' } : null,
+          language: localization.language, esc, input: prior ? { ...prior, slots: prior.slots?.some(slot => slot.day >= today() && slot.day <= addDays(today(), 6))
+              ? prior.slots.filter(slot => slot.day >= today() && slot.day <= addDays(today(), 6)).slice(0, 2) : defaults.slots, intent: prior.intent || defaults.intent } : defaults,
           start: today(), end: addDays(today(), 6), available: online && adaptiveAccess() && !state.active, busy,
           status: adaptiveStatus
       })}
@@ -3975,8 +3978,11 @@ window.addEventListener('click', async (evt) => {
     }
 });
 window.addEventListener('input', evt => {
-    if (evt.target.form?.id === 'adaptive-coach-form' && adaptiveUi)
+    if (evt.target.form?.id === 'adaptive-coach-form' && adaptiveUi) {
         adaptiveInput = adaptiveUi.readAdaptiveForm(evt.target.form).input;
+        const summary = document.getElementById('adaptive-summary');
+        if (summary) summary.textContent = adaptiveUi.adaptiveSummary(adaptiveInput, localization.language);
+    }
     if (evt.target?.id === 'coach-chat-input' && coachChatOpen) {
         coachChatDraft = evt.target.value;
         return;
