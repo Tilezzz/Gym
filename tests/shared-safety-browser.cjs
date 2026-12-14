@@ -351,7 +351,8 @@ async function sharedHold(ctx, app, offline) {
   await block(b, b.locator('[data-action="start-selected"]'), urgent);
   await chooseTab(b, 'today');
   await fillCheckIn(b, 'none');
-  assert.equal(await approval(b).count(), 0);
+  assert.match(await approval(b).locator('xpath=..').textContent(), /cleared by a healthcare professional/);
+  assert.equal(await approval(b).isChecked(), false);
   await submit(b);
   await block(b, todayStart(b), urgent);
   assert.equal(await raw(b), original, 'blocked attempts and check-ins leave v6 bytes unchanged');
@@ -402,6 +403,44 @@ async function sharedHold(ctx, app, offline) {
   await b.locator('[data-action="finish-modal"]').waitFor();
   assert.equal(await raw(b), withActive);
   console.log('EN: stale start, all start routes, proposal invalidation, shared approval, midnight, offline reopening and active/history preservation passed.');
+}
+
+async function sameDayCorrection(ctx, app, locale) {
+  const a = await ctx.newPage(), b = await ctx.newPage();
+  for (const page of [a, b]) await page.clock.setFixedTime(dayOne);
+  await seed(a, app);
+  await load(b, app);
+  const original = await raw(a);
+  await fillCheckIn(a, 'pain');
+  await submit(a);
+  await b.reload();
+  await todayStart(b).waitFor();
+  assert.ok(await todayStart(b).isDisabled());
+  await b.locator('[data-action="local-coach-refresh"]').click();
+  await checkIn(b).waitFor();
+  assert.match(await approval(b).locator('xpath=..').textContent(),
+    locale === 'fi-FI' ? /oiremerkintä oli virheellinen tai oireet ovat poistuneet/ : /earlier symptom entry was incorrect or the symptoms have resolved/);
+  assert.equal(await approval(b).isChecked(), false);
+  await checkIn(b).locator('[name="symptoms"]').selectOption('none');
+  await checkIn(b).locator('[name="energy"]').selectOption('4');
+  await submit(b);
+  assert.ok(await todayStart(b).isDisabled(), 'a symptom-free answer alone cannot clear a hold');
+  await fillCheckIn(b, 'none');
+  await approval(b).check();
+  await submit(b);
+  await b.waitForFunction(() => !document.querySelector('.workout-focus [data-action="start-plan"]')?.disabled);
+  await a.reload();
+  await todayStart(a).waitFor();
+  assert.equal(await todayStart(a).isEnabled(), true);
+  assert.equal(await raw(a), original, 'correction preserves the original v6 data');
+  await fillCheckIn(a, 'urgent');
+  await submit(a);
+  await fillCheckIn(a, 'none');
+  assert.match(await approval(a).locator('xpath=..').textContent(),
+    locale === 'fi-FI' ? /terveydenhuollon ammattilainen/ : /cleared by a healthcare professional/);
+  await submit(a);
+  assert.ok(await todayStart(a).isDisabled(), 'urgent hold persists without explicit clearance');
+  console.log(locale + ': same-day review, explicit correction and urgent hold passed.');
 }
 
 async function storageFault(ctx, app, offline) {
@@ -540,6 +579,9 @@ async function unavailableStorage(ctx, app) {
     await withContext(browser, 'en-GB', ctx => raceApprovedStart(ctx, app));
     await withContext(browser, 'en-GB', ctx => sharedHold(ctx, app, offline));
     disconnectServer = false;
+    for (const locale of ['fi-FI', 'en-GB']) {
+      await withContext(browser, locale, ctx => sameDayCorrection(ctx, app, locale));
+    }
     await withContext(browser, 'fi-FI', ctx => storageFault(ctx, app, offline));
     disconnectServer = false;
     await withContext(browser, 'en-GB', ctx => unavailableStorage(ctx, app));
