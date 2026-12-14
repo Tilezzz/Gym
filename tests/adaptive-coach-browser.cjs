@@ -114,9 +114,15 @@ async function run(browser, locale, width) {
   const form = page.locator('#adaptive-coach-form');
   const submit = form.locator('button[type="submit"]');
   const adaptive = page.locator('[data-adaptive-workout]');
-  const dateField = await form.locator('[name="day1"]').boundingBox();
-  const minutesField = await form.locator('[name="minutes1"]').boundingBox();
-  assert.ok(dateField.y + dateField.height <= minutesField.y, 'date and duration must stack on phones');
+  const layout = await page.waitForFunction(() => {
+    const form = document.getElementById('adaptive-coach-form');
+    const dateField = form?.querySelector('[name="day1"]')?.getBoundingClientRect();
+    const minutesField = form?.querySelector('[name="minutes1"]')?.getBoundingClientRect();
+    if (!dateField?.height || !minutesField?.height) return null;
+    return { dateBottom: dateField.bottom, minutesTop: minutesField.top };
+  });
+  const { dateBottom, minutesTop } = await layout.jsonValue();
+  assert.ok(dateBottom <= minutesTop, 'date and duration must stack on phones');
   const fields = { intent: locale === 'fi-FI' ? 'Ehdota kaksi treeniä raskaiden jalkojen viikkoon.' : 'Plan two sessions with heavy legs.',
     strength: 'Stronger squat', running: 'Sub 1:35 half marathon', day2: '2026-12-10' };
   const publish = async () => {

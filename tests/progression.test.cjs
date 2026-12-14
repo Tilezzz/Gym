@@ -9,7 +9,7 @@ function setup(){
  }
  const ctx={Date:TestDate,Math,Intl,console,crypto:require('node:crypto').webcrypto,localStorage:{getItem:()=>null,setItem:()=>{throw Error('Unexpected write')}}};
  const engine = html.slice(html.indexOf('const __types ='), html.indexOf('const __external ='));
- const swap = html.slice(html.indexOf('function swapCandidates('), html.indexOf('function activeView('));
+ const swap = html.slice(html.indexOf('function swapCandidates('), html.indexOf('function resetExerciseAi('));
  vm.runInNewContext(engine + `
    const state = __engine.initial();
    const { progression } = __engine;
@@ -17,6 +17,7 @@ function setup(){
    const { clamp } = __types;
    let swapOpen = false, swapBrowse = false, swapSearch = '', swapVenue = '', swapLevel = 'intermediate', swapEquipment = '';
    const translate = key => key;
+   const resetExerciseAi = () => {};
    const alert = message => { throw Error(message); };
    const commit = () => {};
  ` + swap + ';globalThis.api={__engine,__catalog,__types,state,swapExercise};', ctx);

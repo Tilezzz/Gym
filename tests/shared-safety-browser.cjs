@@ -211,6 +211,7 @@ async function staleApproval(ctx, app) {
   const bStart = todayStart(b).filter({ hasText: '20 min' });
   await bStart.waitFor();
   const staleKey = await bStart.getAttribute('data-workout');
+  await a.bringToFront();
   await a.locator('[data-action="undo-workout-approval"]').click();
   const fresh = todayStart(b).filter({ hasText: '40 min' });
   await fresh.waitFor();

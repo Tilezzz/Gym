@@ -1,7 +1,7 @@
 name: Stride checks
 on:
   pull_request:
-    branches: [main, 'feature/7.0-*']
+    branches: [main, 'feature/7.0-*', 'fix/workout-library-quality']
   push:
     branches: ['feature/6.5-stabilization']
 permissions:
