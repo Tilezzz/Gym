@@ -571,6 +571,7 @@ const __i18n = (() => {
             coachSafetyPrevious: 'A previous check-in flagged a symptom. The start remains blocked until you explicitly review it.',
             coachSafetyUrgentPrevious: 'A previously recorded urgent symptom still blocks starting. Seek urgent assessment before returning to training.',
             coachSafetyClear: 'I confirm the previous symptoms have resolved.',
+            coachSafetyClearToday: 'I confirm that the earlier symptom entry was incorrect or the symptoms have resolved, and that I have reviewed whether training is safe today.',
             coachSafetyClearUrgent: 'I confirm I have been cleared by a healthcare professional to return to training.',
             coachSafetyReviewChanged: 'The safety status changed in another view. Reopen Check-in and review the current status.',
             coachSymptomBeforeStart: 'Today’s Coach check-in flagged a symptom. Review it before starting a workout.',
@@ -838,6 +839,7 @@ const __i18n = (() => {
             coachSafetyPrevious: 'Aiemmassa check-inissä ilmoitettiin oireesta. Aloitus on estetty, kunnes arvioit oireen uudelleen.',
             coachSafetyUrgentPrevious: 'Aiemmin ilmoitettu kiireellinen oire estää yhä aloituksen. Hakeudu kiireelliseen arvioon ennen harjoitteluun palaamista.',
             coachSafetyClear: 'Vahvistan, että aiemmin ilmoitetut oireet ovat poistuneet.',
+            coachSafetyClearToday: 'Vahvistan, että aiempi oiremerkintä oli virheellinen tai oireet ovat poistuneet, ja olen arvioinut harjoittelun turvallisuuden uudelleen tänään.',
             coachSafetyClearUrgent: 'Vahvistan, että terveydenhuollon ammattilainen on arvioinut harjoitteluun palaamisen turvalliseksi.',
             coachSafetyReviewChanged: 'Turvallisuustila muuttui toisessa näkymässä. Avaa check-in uudelleen ja tarkista nykyinen tila.',
             coachSymptomBeforeStart: 'Tämän päivän Coach-check-inissä ilmoitettiin oireesta. Selvitä oire ennen harjoituksen aloittamista.',
@@ -1656,7 +1658,7 @@ async function changeSafety(symptom, day, clearRevision) {
             if (protective) {
                 hold = { symptom: saved.hold?.symptom === 'urgent' ? 'urgent' : symptom, day };
             } else if (symptom === 'none' && clearRevision && verified?.revision === clearRevision
-                && saved.hold && day > saved.hold.day && day === today()) {
+                && saved.hold && day >= saved.hold.day && day === today()) {
                 hold = null;
             } else {
                 if (symptom === 'none' && verified && !clearRevision && localStorage.getItem(APPROVAL_SIGNAL))
@@ -2699,7 +2701,7 @@ function closeCoachChat() {
 }
 function localCoachCheckInModal() {
     const hold = sharedSafety?.hold;
-    const review = hold && today() > hold.day;
+    const review = hold && today() >= hold.day;
     const option = (value, key) => `<option value="${value}">${esc(translate(key))}</option>`;
     const scores = values => values.map(value => `<option value="${value}">${fmt(value)}</option>`).join('');
     return `<div class="modal-backdrop"><section class="card modal" role="dialog" aria-modal="true" aria-labelledby="local-coach-check-in-title">
@@ -2726,7 +2728,7 @@ function localCoachCheckInModal() {
               ${option('single_night', 'coachOneNight')}${option('several_nights', 'coachManyNights')}${option('unknown', 'coachUnsure')}
             </select></div>
         </details>
-        ${review ? `<label class="check-row mt"><input type="checkbox" name="clearSafety"> ${esc(translate(hold.symptom === 'urgent' ? 'coachSafetyClearUrgent' : 'coachSafetyClear'))}</label>` : ''}
+        ${review ? `<label class="check-row mt"><input type="checkbox" name="clearSafety"> ${esc(translate(hold.symptom === 'urgent' ? 'coachSafetyClearUrgent' : hold.day === today() ? 'coachSafetyClearToday' : 'coachSafetyClear'))}</label>` : ''}
         <button type="submit" class="btn primary block mt">${esc(translate('coachSubmit'))}</button>
       </form>
     </section></div>`;
@@ -3924,6 +3926,11 @@ window.addEventListener('click', async (evt) => {
         return;
     }
     if (action === 'local-coach-refresh') {
+        if (sharedSafety?.hold || !sharedSafety) {
+            openModal('local-coach-check-in');
+            document.getElementById('local-coach-symptoms')?.focus();
+            return;
+        }
         render();
         document.getElementById('local-coach-title')?.focus({ preventScroll: true });
         return;
