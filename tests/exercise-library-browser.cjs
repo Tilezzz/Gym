@@ -38,7 +38,7 @@ async function exerciseLibrary(ctx, app, offline, locale) {
   await start('gym-full-b');
   const original = await save();
   await focus('abs');
-  assert.equal(await page.locator('#swap-heading').innerText(), fi ? 'Korvaavat liikkeet' : 'Exercise alternatives');
+  assert.ok((await page.locator('#swap-heading').innerText()).startsWith(fi ? 'Korvaavat liikkeet · ' : 'Exercise alternatives · '));
   assert.deepEqual(await displayed(), ['machine-crunch', 'bw-crunch', 'bw-reverse-crunch']);
   await page.locator('#swap-equipment').selectOption('cable');
   await page.getByText(fi ? /Sopivaa korvaavaa liikettä ei löytynyt/ : /No suitable substitute/).waitFor();
@@ -47,7 +47,7 @@ async function exerciseLibrary(ctx, app, offline, locale) {
   assert.deepEqual(await displayed(), []);
   await page.locator('#swap-browse').check();
   await page.locator('#swap-results').getByText(fi ? 'Hack-kyykky' : 'Hack squat', { exact: true }).waitFor();
-  assert.deepEqual(await displayed(), [], 'full catalog is read-only');
+  assert.deepEqual(await displayed(), ['hack']);
   await page.locator('#swap-browse').uncheck();
   await page.locator('#swap-search').fill('');
   await page.locator('#swap-venue').selectOption('home');
@@ -73,9 +73,15 @@ async function exerciseLibrary(ctx, app, offline, locale) {
   await start('home-full');
   await focus('kb-core');
   assert.deepEqual(await displayed(), ['bw-oblique-crunch']);
-  await page.locator('#swap-results [data-id="bw-oblique-crunch"]').click();
-  await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).active.session.exercises.some(move => move.id === 'bw-oblique-crunch'), key);
-  console.log(locale + ': gym and home core alternatives, search, filters, read-only catalog, viewport, offline swap and v6 history passed.');
+  await page.locator('#swap-browse').check();
+  await page.locator('#swap-level').selectOption('advanced');
+  await page.locator('#swap-equipment').selectOption('kettlebell');
+  await page.locator('#swap-search').fill(fi ? 'pysty' : 'press');
+  const [replacement] = await displayed();
+  assert.ok(replacement);
+  await page.locator('#swap-results [data-id="' + replacement + '"]').click();
+  await page.waitForFunction(([key, replacement]) => JSON.parse(localStorage.getItem(key)).active.session.exercises.some(move => move.id === replacement && move.plannedExerciseId === 'kb-core'), [key, replacement]);
+  console.log(locale + ': gym and home core alternatives, search, filters, manual replacement, viewport, offline swap and v6 history passed.');
 }
 
 (async () => {
