@@ -339,9 +339,9 @@ const __i18n = (() => {
             themeStorageError: 'The theme could not be saved. It will last until you close or reload Stride.',
             calendarTitle: 'Add to Google Calendar', calendarTime: 'Start time on this device', calendarOpen: 'Open Google Calendar',
             swapHeading: "Exercise alternatives",
-            swapExplanation: "Alternatives match the primary muscle and movement. A switch applies to this workout. Weight history stays attached to each exercise.",
+            swapExplanation: "Matching alternatives appear first. A switch applies to this workout. Weight history stays attached to each exercise.",
             swapNoMatches: "No exercises match your filters.",
-            swapNoEquivalent: "No suitable substitute matches these choices.",
+            swapNoEquivalent: "No suitable substitute found. Include other movement patterns above or change your search.",
             swapSearch: "Find an exercise",
             swapVenue: "Training location",
             swapGym: "Gym",
@@ -349,7 +349,7 @@ const __i18n = (() => {
             swapEquipment: "Equipment",
             swapAnyEquipment: "Any equipment",
             swapLevel: "Experience",
-            swapBrowse: "Browse the full library (read only)",
+            swapBrowse: "Choose another movement pattern",
             swapAlreadyDone: "You can switch before completing the first set.",
             swapChange: "Switch exercise",
             'move-quadriceps': 'Quadriceps',
@@ -584,9 +584,9 @@ const __i18n = (() => {
             themeStorageError: 'Väriteema ei tallentunut. Valinta säilyy vain, kunnes suljet tai lataat Striden uudelleen.',
             calendarTitle: 'Lisää Google Kalenteriin', calendarTime: 'Aloitusaika laitteen ajassa', calendarOpen: 'Avaa Google Kalenteri',
             swapHeading: "Korvaavat liikkeet",
-            swapExplanation: "Vaihtoehdot osuvat samaan päälihakseen ja liikesuuntaan. Vaihto koskee tätä treeniä. Painohistoria säilyy liikekohtaisena.",
+            swapExplanation: "Ensin näet samaa liikettä vastaavat vaihtoehdot. Vaihto koskee tätä treeniä. Painohistoria säilyy liikekohtaisena.",
             swapNoMatches: "Haku ei löytänyt liikkeitä.",
-            swapNoEquivalent: "Sopivaa korvaavaa liikettä ei löytynyt näillä valinnoilla.",
+            swapNoEquivalent: "Sopivaa korvaavaa liikettä ei löytynyt. Valitse yllä myös muut liikesuunnat tai muuta hakua.",
             swapSearch: "Hae liikettä",
             swapVenue: "Harjoittelupaikka",
             swapGym: "Sali",
@@ -594,7 +594,7 @@ const __i18n = (() => {
             swapEquipment: "Väline",
             swapAnyEquipment: "Kaikki välineet",
             swapLevel: "Harjoittelukokemus",
-            swapBrowse: "Selaa koko kirjastoa (vain katselu)",
+            swapBrowse: "Valitse myös muun liikesuunnan liikkeitä",
             swapAlreadyDone: "Vaihto onnistuu ennen ensimmäistä valmista sarjaa.",
             swapChange: "Vaihda liike",
             'move-quadriceps': 'Etureidet',
@@ -3365,11 +3365,18 @@ function trainView() {
 function swapCandidates(current, draft = state.active) {
     const venue = swapVenue || draft?.session.venue || current.venue;
     const original = current.plannedExerciseId || current.id;
-    return __catalog.compatibleExercises(original, {
-        equipment: __catalog.workoutEquipment[venue] ?? __catalog.workoutEquipment[current.venue],
-        level: swapLevel || __catalog.movementInfo[original]?.level,
-        excluded: [current.id, ...draft.session.exercises.filter(x => x.id !== current.id).map(x => x.id)]
-    });
+    const equipment = __catalog.workoutEquipment[venue] ?? __catalog.workoutEquipment[current.venue] ?? [];
+    const level = swapLevel || __catalog.movementInfo[original]?.level;
+    const excluded = draft.session.exercises.map(move => move.id);
+    if (swapBrowse) {
+        return EXERCISES.filter(move => {
+            const info = __catalog.movementInfo[move.id];
+            return info && !excluded.includes(move.id)
+                && __catalog.levels.indexOf(info.level) <= __catalog.levels.indexOf(level)
+                && info.equipment.every(tool => equipment.includes(tool));
+        });
+    }
+    return __catalog.compatibleExercises(original, { equipment, level, excluded });
 }
 function exerciseLabel(exercise) {
     return localization.language === 'en' ? __catalog.movementInfo[exercise.id]?.name ?? exercise.name : exercise.name;
@@ -3384,7 +3391,7 @@ function swapOptions(values, selected) {
 }
 function swapResults(current, draft = state.active) {
     const query = swapSearch.trim().toLocaleLowerCase(localization.language);
-    const matches = (swapBrowse ? EXERCISES : swapCandidates(current, draft)).filter(exercise => {
+    const matches = swapCandidates(current, draft).filter(exercise => {
         const { name, equipment, pattern, level } = __catalog.movementInfo[exercise.id];
         return (!swapBrowse || !swapLevel || __catalog.levels.indexOf(level) <= __catalog.levels.indexOf(swapLevel))
             && (!swapEquipment || equipment.includes(swapEquipment)) &&
@@ -3394,8 +3401,7 @@ function swapResults(current, draft = state.active) {
     return matches.map(exercise => {
         const { pattern, muscles, equipment, level, restrictions } = __catalog.movementInfo[exercise.id];
         const description = [pattern, muscles[0], ...equipment, level, ...restrictions].map(key => translate('move-' + key)).join(' · ');
-        return `<div class="mt">${swapBrowse ? `<strong>${esc(exerciseLabel(exercise))}</strong>`
-            : btn('swap-exercise', exerciseLabel(exercise), 'ghost block', `data-id="${esc(exercise.id)}"`)}
+        return `<div class="mt">${btn('swap-exercise', exerciseLabel(exercise), 'ghost block', `data-id="${esc(exercise.id)}"`)}
             <p class="micro">${esc(description)}</p></div>`;
     }).join('');
 }
@@ -3404,7 +3410,7 @@ function swapPanel(current, draft) {
     const venue = swapVenue || draft.session.venue || current.venue;
     const equipment = [...new Set(Object.values(__catalog.movementInfo).flatMap(move => move.equipment))].sort();
     return `<section class="card mt" id="exercise-swap" aria-labelledby="swap-heading">
-      <h4 id="swap-heading">${esc(translate('swapHeading'))}</h4>
+      <h4 id="swap-heading">${esc(translate('swapHeading'))} · ${esc(exerciseLabel(current))}</h4>
       <p class="micro mt">${esc(translate('swapExplanation'))}</p>
       <div class="field"><label for="swap-search">${esc(translate('swapSearch'))}</label>
         <input id="swap-search" type="search" value="${esc(swapSearch)}"></div>
