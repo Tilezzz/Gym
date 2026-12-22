@@ -1,48 +1,42 @@
 # Stride · by Oivallus
 
-**Stride** (formerly Ultra Performance) is a hybrid strength/endurance training PWA. The product name and visuals have changed; the **technical identity and user data have not**.
-
-- Production URL remains `https://tilezzz.github.io/Gym/`.
-- GitHub repository remains `Tilezzz/Gym`.
-- Manifest `id`, `start_url`, and `scope` remain `./`.
-- The version-6 data schema and `localStorage` key `ultra-performance-v6-fresh-20261106` remain unchanged.
-- Existing Worker URL, OAuth credentials and device pairing identifiers remain unchanged.
-- Legacy history and migration labels remain unchanged.
-- No cross-device synchronization is added; workout history stays in the existing device's browser storage.
+Stride (formerly Ultra Performance) is a hybrid strength/endurance training PWA with local workout history and Garmin/Oura integration.
 
 ## Development status
+**GitHub is the source of truth:** check `main`, open PRs, CI and live deployment before stating the current release.
 
-This is a **local review candidate for Stride 6.5.0**, built from the exact file contents of GitHub `main` at commit `ec48929e0aeeeb17a55b70061628ef2a83f0d387`, plus the previously approved 6.5 stabilization changes and the approved Stride brand assets. It is **not published**. The connected GitHub integration returned HTTP 403 when creating a branch; no remote branch or PR exists yet.
+- Public app: https://tilezzz.github.io/Gym/
+- Repo: `Tilezzz/Gym`.
+- Stride 6.5 stabilization merged through PR #1 (21 Nov 2026).
+- Stride 6.6 was released through PR #8 (current `main` at last verified 29 Nov 2026).
+- Stride 7.0 work is underway in separate reviewable PRs (including localization #9, UI foundation #10 and Coach work). Note that some PRs intentionally target another feature branch; do not casually retarget or merge them out of order.
+- 6.6 production deployment and real iPhone history/device acceptance must be distinguished from proposed 7.0 code. Verify latest GitHub and deployed behavior.
 
-All `Stride/` assets in the provided `Oivallus-brand-kit-v1(1).zip` were copied **byte-for-byte**. The S mark is used in the app header; the 180px icon is used for Apple touch, and 192/512px icons are used in the PWA manifest with `purpose: any`.
+## Preservation requirements
+- Preserve the installed PWA identity, current `/Gym/` path, service-worker update mechanism, and manifest start_url/scope.
+- Preserve localStorage key `ultra-performance-v6-fresh-20261106`, existing history/schema, planned versus completed exercise data, and exercise-swap links.
+- Workout history is device-local. Cross-device synchronization is not assumed.
+- Preserve Worker/Garmin/Oura authentication identifiers and endpoint configuration; no secret values in Git history or PR comments.
+- Do not uninstall the existing iPhone PWA or clear browser data for cosmetic/icon updates.
 
 ## Automated checks
+From the repository root with Node.js 22+:
 
-Run from the project root with Node.js 22+:
-
-```bash
+```sh
 node --test tests/*.test.cjs
 node --check sw.js
-node -e "const fs=require('fs'); const s=fs.readFileSync('index.html','utf8'); const m=s.match(/<script type=\"module\">([\s\S]*?)<\/script>/); if(!m)throw Error('Missing module');fs.writeFileSync('/tmp/stride-module.mjs',m[1]);"
-node --check /tmp/stride-module.mjs
 ```
 
-The automated suite checks state roundtrip, incomplete work sets, conservative progression, time budgets, PWA technical identity, brand asset references and offline service-worker behavior. **Automated tests do not replace the 24-case acceptance plan**, especially Garmin/Oura live sync and real iOS installed-PWA behavior.
+Also syntax-check the inline `index.html` JavaScript, validate manifest, and follow existing GitHub CI. Report actual executed results and failures. Automated checks never replace physical installed-PWA/iPhone or live Garmin/Oura acceptance.
 
-## Safe PR workflow
+## Oivallus automated task handoff
+1. Stride Product HQ approves a scoped task; open a GitHub Issue using `.github/ISSUE_TEMPLATE/codex-task.yml`.
+2. The Issue holds user value, acceptance criteria, risk/rollback boundaries and prior PR links; it is the contract passed to Codex.
+3. Codex implements the issue in a feature branch, opens a Draft PR, adds `Refs #123` to its body, records build/tests and iPhone acceptance gaps.
+4. `.github/workflows/oivallus-issue-status.yml` labels linked Issues based on PR progress. GitHub CI verifies changed code. Product HQ can read PR statuses directly without copying all discussions.
+5. The user explicitly approves merges and production releases; by default no more than one stable release/week.
 
-1. Clone `Tilezzz/Gym` and verify `git rev-parse HEAD` equals `ec48929e0aeeeb17a55b70061628ef2a83f0d387`. If `main` moved, compare changes before applying anything.
-2. Create `feature/6.5-stabilization` from the verified commit; do not modify `main` directly.
-3. Apply the included `stride-6.5-review.patch` to that branch (`git apply --check ...` then `git apply ...`), or use the full source files supplied in this package after reviewing the diff.
-4. Run tests and inspect `git diff`. Do not include local backups, Worker tokens, OAuth secrets or user JSON history.
-5. Push only the feature branch and open a **draft PR**. Do not merge or publish without separate approval.
+Read `AGENTS.md` before using Codex. Chat, Work and Codex do **not** automatically share their entire histories; use GitHub Issues/PRs as the durable handoff.
 
-## Mandatory iPhone / iPad acceptance
-
-1. From the **currently installed iPhone app**, export JSON and retain it privately. Verify that it is nonempty and readable. Do not uninstall the PWA or clear Safari/site data.
-2. On an isolated test environment, restore a disposable backup and compare history counts, completed sets, planned sessions and settings before/after the update.
-3. Check existing installed-app identity, home-screen icon/name behavior (iOS may keep old icon/name), offline launch, session continuation after backgrounding, and service-worker updates. Do not force an icon refresh by deleting the installed app.
-4. Verify Garmin and Oura connections remain paired; import the same activities twice and confirm no duplicates or overwritten manual strength sets.
-5. Review rollback: restore prior code and service worker without replacing any newer device-local workout data.
-
-**Release gate:** all P0 and P1 acceptance criteria passed, no data loss, separate explicit owner approval, and at most one stable release per week.
+## Release gate
+A valid private JSON backup of device-local workout history, no data loss, regression acceptance, PWA identity/offline behavior, stable Garmin/Oura connections, and separate approval before merge/publish.

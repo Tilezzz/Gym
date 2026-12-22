@@ -1,0 +1,70 @@
+name: Oivallus issue / PR status sync
+
+on:
+  pull_request_target:
+    types: [opened, reopened, edited, ready_for_review, converted_to_draft, closed]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: write
+
+jobs:
+  sync-linked-issues:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reflect PR state in linked GitHub issues
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            if (!pr || pr.head.repo.full_name !== context.repo.owner + '/' + context.repo.repo) {
+              core.info('Skipping PR from another repository');
+              return;
+            }
+            const body = pr.body || '';
+            const pattern = /\b(?:Refs|Closes|Fixes|Resolves)\s+#([1-9]\d*)\b/gi;
+            const issueNumbers = [...new Set([...body.matchAll(pattern)].map(m => Number(m[1])))];
+            if (issueNumbers.length === 0) {
+              core.info('No linked GitHub Issue. Add "Refs #123" to PR body.');
+              return;
+            }
+            const statuses = ['status:in-progress', 'status:review', 'status:done', 'status:triage'];
+            const desired = pr.merged ? 'status:done'
+              : pr.state === 'closed' ? 'status:triage'
+              : pr.draft ? 'status:in-progress' : 'status:review';
+            for (const number of issueNumbers) {
+              const { data: issue } = await github.rest.issues.get({
+                ...context.repo, issue_number: number
+              });
+              if (issue.pull_request) {
+                core.info('Skipping PR reference #' + number);
+                continue;
+              }
+              for (const label of statuses) {
+                if (label === desired) continue;
+                if (issue.labels.some(x => (typeof x === 'string' ? x : x.name) === label)) {
+                  await github.rest.issues.removeLabel({
+                    ...context.repo, issue_number: number, name: label
+                  }).catch(e => { if (e.status !== 404) throw e; });
+                }
+              }
+              const exists = await github.rest.issues.getLabel({
+                ...context.repo, name: desired
+              }).then(() => true).catch(e => {
+                if (e.status === 404) return false;
+                throw e;
+              });
+              if (!exists) {
+                await github.rest.issues.createLabel({
+                  ...context.repo, name: desired,
+                  color: desired === 'status:done' ? '2EA44F'
+                    : desired === 'status:review' ? '0E8A16'
+                    : desired === 'status:triage' ? 'D93F0B' : '1D76DB'
+                });
+              }
+              await github.rest.issues.addLabels({
+                ...context.repo, issue_number: number, labels: [desired]
+              });
+              core.info('Issue #' + number + ': ' + desired + ' via PR #' + pr.number);
+            }
