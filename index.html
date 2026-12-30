@@ -1257,19 +1257,23 @@ function distinctRuns(history) {
 }
 function progression(state, e) {
     const date = today();
+    let lastRecorded = null;
     const sessions = onePerDay(datedActivities(state, a => a.sport === 'strength' && Array.isArray(a.sets), date).flatMap(entry => {
         const completed = entry.a.sets.filter(s => s?.exerciseId === e.id && s.done === true);
-        const sets = completed.filter(s =>
+        const measured = completed.filter(s =>
             hasNumber(s.weight) && Number(s.weight) <= 500 && Number(s.weight) >= 0
             && (Number(s.weight) > 0 || e.bodyweight || e.venue === 'home')
-            && hasNumber(s.reps) && Number.isInteger(Number(s.reps)) && Number(s.reps) >= 1 && Number(s.reps) <= 50
-            && hasNumber(s.rir) && Number(s.rir) >= 0 && Number(s.rir) <= 6);
+            && hasNumber(s.reps) && Number.isInteger(Number(s.reps)) && Number(s.reps) >= 1 && Number(s.reps) <= 50);
+        if (!lastRecorded && measured.length) {
+            lastRecorded = { day: entry.day, sets: measured.map(s => ({ weight: Number(s.weight), reps: Number(s.reps) })) };
+        }
+        const sets = measured.filter(s => hasNumber(s.rir) && Number(s.rir) >= 0 && Number(s.rir) <= 6);
         return sets.length ? [{ ...entry, sets, complete: sets.length === completed.length }] : [];
     }));
     const last = sessions[0];
     const stale = last && diffDays(date, last.day) > 21;
     const previous = stale ? [] : (last?.sets ?? []);
-    const result = (weight, reason, increase = false) => ({ weight, reason, increase, previous });
+    const result = (weight, reason, increase = false) => ({ weight, reason, increase, previous, lastRecorded });
     if (e.venue === 'home')
         return result(e.bodyweight ? 0 : state.profile.kettlebellKg, 'Kotona: etene toistoissa tai liikevariantissa, älä kuvitellulla painonkorotuksella.');
     if (stale) return result(null, 'Viimeisestä liikekohtaisesta suorituksesta on yli 21 päivää. Arvioi aloituspaino uudelleen; vanhaa painoa ei ehdoteta automaattisesti.');
@@ -3472,6 +3476,8 @@ function activeView(){
     const isStrength=s.sport==='strength'&&s.exercises.length>0;
     const focus=Math.max(0,Math.min(s.exercises.length-1,Number(d.focusIndex||0)));
     const e=isStrength?s.exercises[focus]:null;
+    const assessment = e ? progression(state, e) : null;
+    const record = assessment?.lastRecorded;
     const workoutParts=isStrength?`<div class="exercise-switch">
       <button class="btn ghost" data-action="exercise-prev" ${focus===0?'disabled':''} aria-label="Edellinen liike">‹ Edellinen</button>
       <div class="exercise-count">LIIKE ${focus+1}/${s.exercises.length}<br><b>${esc(exerciseLabel(e))}</b></div>
@@ -3482,12 +3488,13 @@ function activeView(){
       return `<button data-action="exercise-jump" data-index="${i}" class="exercise-dot ${i===focus?'focused':''} ${complete?'complete':''}" aria-label="Liike ${i+1}: ${esc(x.name)}" aria-current="${i===focus}">${complete?'✓':i+1}</button>`;
     }).join('')}</div>
     <div class="session-ex session-focus"><div class="row between"><h3>${esc(exerciseLabel(e))}</h3>${pill(e.group)}</div>
-    <p class="hint">${esc(e.note)}<br>${esc(progression(state,e).reason)}</p>
+    <p class="hint">${esc(e.note)}<br>${esc(assessment.reason)}</p>
+    ${record ? `<p class="hint"><strong>${localization.language === 'en' ? 'Last performed' : 'Viimeksi tehty'} · ${esc(formatDay(record.day))}</strong><br>${record.sets.map(set => `${esc(set.weight.toLocaleString(localization.language))} kg × ${set.reps}`).join(' · ')}</p>` : ''}
     <div class="row between mt"><span class="pill green">Tavoite ${e.min}–${e.max} toistoa · RIR ${s.rirTarget}</span><button class="btn sm ghost" data-action="swap-toggle">${esc(translate(swapOpen ? 'close' : 'swapChange'))}</button></div>
     ${swapOpen ? swapPanel(e, d) : ''}
     <div class="set"><span>#</span><small>KG</small><small>REPS</small><small>RIR</small><small>VALMIS</small></div>
     ${d.sets.filter(x=>x.exerciseId===e.id).map(set=>`<div class="set ${set.done?'completed-set':''}" data-setrow="${esc(set.id)}"><span>${set.set}</span><input inputmode="decimal" type="text" inputmode="decimal" pattern="[0-9]+([,.][0-9]{1,2})?" value="${String(set.weight).replace(".",",")}" data-set="${esc(set.id)}" data-field="weight" aria-label="Paino sarjalle ${set.set}"><input inputmode="numeric" type="number" min="1" max="50" value="${set.reps}" data-set="${esc(set.id)}" data-field="reps" aria-label="Toistot sarjalle ${set.set}"><input inputmode="numeric" type="number" min="0" max="6" value="${set.rir}" data-set="${esc(set.id)}" data-field="rir" aria-label="RIR sarjalle ${set.set}"><button class="btn sm ${set.done?'checked':'done'}" data-action="set-done" data-id="${esc(set.id)}" aria-pressed="${set.done}" aria-label="${set.done?'Poista valmius sarjalta':'Merkitse sarja valmiiksi'} ${set.set}">${set.done?'✓':'○'}</button></div>`).join('')}
-    <p class="micro mt">Syötä työpaino ensimmäisellä käyttökerralla. Jatkossa edelliset toteutuneet painot ja toistot ehdotetaan.</p></div>`:
+    </div>`:
     `<section class="card mt"><div class="events">${s.segments.map((x,i)=>`<div class="event"><div class="day"><b>${i+1}</b><small>OSIO</small></div><div><div class="name">${esc(x.title)}</div><div class="detail">${esc(x.effort)}</div></div><strong>${x.minutes} min</strong></div>`).join('')}</div></section>`;
     return `<p class="eyebrow">${esc(translate('workoutInProgress'))}</p><h1 class="active-head">${esc(s.title)}</h1>
      ${btn('resume-active', translate('continueWorkout'), 'primary block')}

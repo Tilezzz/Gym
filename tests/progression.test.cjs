@@ -181,3 +181,14 @@ test('Successful intervals do not increase load without interval-level execution
  const a=setup();a.s.activities=[run(a,7,{kind:'run-quality'}),run(a,14,{kind:'run-quality'})];
  const r=a.e.runningProgression(a.s,'run-quality');assert.equal(r.status,'repeat');assert.equal(r.suggestedMinutes,null);
 });
+
+test('Last performed sets remain visible after a break even without RIR', () => {
+ const a = setup();
+ const session = lift(a, 30, {rir: null, weight: 8, reps: 14});
+ session.sets = [session.sets[0], {...session.sets[0], reps: 12}, {...session.sets[0], done: false}];
+ a.s.activities = [lift(a, 2, {exerciseId: 'other', plannedExerciseId: a.x.id}), session];
+ const result = a.e.progression(a.s, a.x);
+ assert.deepEqual(JSON.parse(JSON.stringify(result.lastRecorded)), {day: a.day(30), sets: [{weight: 8, reps: 14}, {weight: 8, reps: 12}]});
+ assert.equal(result.previous.length, 0);
+ assert.equal(result.weight, null);
+});
