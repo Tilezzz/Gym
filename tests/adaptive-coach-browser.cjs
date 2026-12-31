@@ -73,6 +73,9 @@ async function run(browser, locale, width) {
   const id = randomBytes(16).toString('hex');
   const sent = [], unexpected = [], errors = [];
   let denyRequest = true;
+  let providerFailure = true;
+  let outsideSlot = true;
+  let requested = 0;
   const ctx = await browser.newContext({ locale, timezoneId: 'Europe/Helsinki', isMobile: true, hasTouch: true,
     viewport: { width, height: 844 }, serviceWorkers: 'block' });
   await ctx.route('**/*', async route => {
@@ -87,6 +90,7 @@ async function run(browser, locale, width) {
       const headers = { 'Access-Control-Allow-Origin': app, 'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Request-ID',
         'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Content-Type': 'application/json' };
       if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+      requested++;
       const body = request.postData(), parsed = JSON.parse(body);
       const wireHeaders = await request.allHeaders();
       const [providedId, timestamp, nonce, signature] = wireHeaders.authorization.replace(/^CoachV2 /, '').split(':');
@@ -101,6 +105,18 @@ async function run(browser, locale, width) {
         denyRequest = false;
         return route.fulfill({ status: 403, headers, body: '{"error":{"code":"scope_required"}}' });
       }
+      if (providerFailure) {
+        providerFailure = false;
+        return route.fulfill({ status: 502, headers, body: '{"error":{"code":"provider_failed"}}' });
+      }
+      if (outsideSlot) {
+        outsideSlot = false;
+        assert.equal(Object.hasOwn(parsed.context,'sessionLimit'),false);
+        const proposal = modelStub(locale);
+        proposal.sessions = proposal.sessions.slice(0,1);
+        proposal.goalImpacts = parsed.context.goals.map(()=> 'Maintain the training goal.');
+        return route.fulfill({ headers, body: JSON.stringify(proposal) });
+      }
       sent.push(parsed);
       return route.fulfill({ headers, body: JSON.stringify(modelStub(locale)) });
     }
@@ -114,26 +130,57 @@ async function run(browser, locale, width) {
   const form = page.locator('#adaptive-coach-form');
   const submit = form.locator('button[type="submit"]');
   const adaptive = page.locator('[data-adaptive-workout]');
+  const details = form.locator('#adaptive-details');
+  assert.notEqual(await details.getAttribute('open'), null, 'missing preferences open the details');
+  assert.ok((await form.locator('#adaptive-summary').innerText()).includes('55 min'), 'next planned workout used');
+  assert.ok((await form.locator('[name="intent"]').inputValue()).length > 0);
+  assert.equal(await form.locator('[name="experience"]').inputValue(), '');
+  assert.equal(await form.locator('[name="equipment"]:checked').count(),0);
+  assert.equal(await form.locator('[name="limitWeek"]').isChecked(),false);
+  assert.equal(await form.locator('[name="limitWeek"]').isVisible(),true);
+  await submit.click();
+  assert.equal(requested,0, 'no default consent');
+  await form.locator('[name="consent"]').check();
+  await submit.click();
+  await form.getByRole('status').filter({ hasText: locale === 'fi-FI' ? 'Valitse kokemustaso' : 'Select your training experience' }).waitFor();
+  assert.equal(requested,0,'unconfirmed equipment and experience stay local');
+  await form.locator('[name="experience"]').selectOption('advanced');
+  await form.locator('[name="equipment"][value="gym"]').check();
+  await form.locator('[name="equipment"][value="running"]').check();
+  await form.locator('[name="consent"]').check();
+  await submit.click();
+  await form.getByRole('status').filter({ hasText: locale === 'fi-FI' ? 'laiteoikeutta' : 'device access' }).waitFor();
+  assert.equal(denyRequest, false, 'one-click default request was sent');
+  await form.locator('[name="consent"]').check();
+  await submit.click();
+  await form.getByRole('status').filter({ hasText: locale === 'fi-FI' ? 'AI-palvelu ei vastannut' : 'AI provider could not' }).waitFor();
+  assert.equal(providerFailure, false);
+  await form.locator('[name="consent"]').check();
+  await submit.click();
+  await form.getByRole('status').filter({ hasText: locale === 'fi-FI' ? 'muita treenipäiviä' : 'other training days' }).waitFor();
+  assert.equal(await page.locator('#adaptive-proposal').count(),0,'off-slot omissions cannot produce an offer');
+  assert.equal(outsideSlot,false);
+  if (await details.getAttribute('open') === null) await details.locator('summary').click();
   const dateField = await form.locator('[name="day1"]').boundingBox();
   const minutesField = await form.locator('[name="minutes1"]').boundingBox();
   assert.ok(dateField.y + dateField.height <= minutesField.y, 'date and duration must stack on phones');
   const fields = { intent: locale === 'fi-FI' ? 'Ehdota kaksi treeniä raskaiden jalkojen viikkoon.' : 'Plan two sessions with heavy legs.',
-    strength: 'Stronger squat', running: 'Sub 1:35 half marathon', day2: '2026-12-10' };
+    strength: 'Stronger squat', running: 'Sub 1:35 half marathon', day1: date, day2: '2026-12-10' };
   const publish = async () => {
+    if (await details.getAttribute('open') === null) await details.locator('summary').click();
     for (const [name, value] of Object.entries(fields)) await form.locator(`[name="${name}"]`).fill(value);
     await form.locator('[name="limitWeek"]').check();
   };
   await form.locator('[name="intent"]').fill(fields.intent);
+  await form.locator('[name="strength"]').fill('');
+  await form.locator('[name="running"]').fill('');
   await form.locator('[name="consent"]').check();
   await submit.click();
   await form.getByRole('status').filter({ hasText: locale === 'fi-FI' ? 'Anna vähintään yksi tavoite' : 'Enter at least one goal' }).waitFor();
-  assert.equal(denyRequest, true, 'missing goal must stay local');
+  assert.equal(sent.length, 0, 'missing goal must stay local');
   await publish();
   await submit.click();
   assert.equal(sent.length, 0, 'unchecked consent must not request coaching');
-  await form.locator('[name="consent"]').check();
-  await submit.click();
-  await form.getByRole('status').filter({ hasText: locale === 'fi-FI' ? 'laiteoikeutta' : 'device access' }).waitFor();
   assert.equal(await form.locator('[name="intent"]').inputValue(), fields.intent);
   await form.locator('[name="consent"]').check();
   await submit.click();
@@ -148,6 +195,19 @@ async function run(browser, locale, width) {
   await page.locator('[data-action="adaptive-approve"]').click();
   await adaptive.waitFor();
   assert.deepEqual(await read(), before, 'approval uses dedicated storage and does not rewrite v6');
+  // Every new request, including after reload, requires an explicit weekly replacement choice and fresh consent.
+  const assertFresh = async () => {
+    await form.waitFor();
+    assert.equal(await form.locator('[name="limitWeek"]').isChecked(),false);
+    assert.equal(await form.locator('[name="consent"]').isChecked(),false);
+    assert.equal(await form.locator('[name="day2"]').inputValue(),'');
+    assert.equal(await form.locator('[name="experience"]').inputValue(),'advanced');
+    assert.equal(await details.getAttribute('open'),null);
+  };
+  await assertFresh();
+  await page.reload();
+  await adaptive.waitFor();
+  await assertFresh();
   const savedId = await adaptive.getAttribute('data-adaptive-workout');
   await page.locator('nav [data-tab="plan"]').click();
   await page.locator(`[data-adaptive-workout="${savedId}"]`).waitFor();
@@ -174,6 +234,7 @@ async function run(browser, locale, width) {
   assert.deepEqual(after.plan, before.plan);
   assert.deepEqual(after.activities.slice(1), before.activities);
   await ctx.setOffline(false);
+  assert.equal(await form.locator('[name="day1"]').inputValue(),'2026-12-10','the next planned AI workout is not the completed one');
   await publish();
   await form.locator('[name="consent"]').check();
   await submit.click();

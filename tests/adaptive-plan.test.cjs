@@ -105,3 +105,77 @@ test('A requested two-workout limit covers the entire planning window and cannot
     assert.throws(() => buildAdaptiveContext({ ...state, plan: Array.from({ length: 13 }, (_, index) =>
         ({ ...longRun, id: 'long-' + index })) }, limitInput, catalog, day), /limit-context/);
 });
+
+test('quick Coach starts from the next unlocked day without assuming experience or equipment', async () => {
+    const { adaptiveDefaults, adaptiveSummary, adaptiveForm, adaptivePreferencesReady } = await import('../src/coach/adaptive-ui.mjs');
+    const current = { profile: {strengthTarget: 2,runTarget: 3,maxMinutes: 60,kettlebellKg:20}, plan: [
+        {date: day,status:'planned',locked:true,sport:'strength',duration:60},
+        {date: day,status:'planned',sport:'run',duration:40},
+        {date:'2026-12-11',status:'planned',sport:'run',duration:35}
+    ] };
+    const input = adaptiveDefaults(current, 'fi', day, '2026-12-15');
+    assert.deepEqual(input.slots,[{day:'2026-12-11',minutes:35}]);
+    assert.equal(input.goals[0].kind,'running');
+    assert.equal(input.experience,'');
+    assert.deepEqual(input.equipment, []);
+    assert.equal(adaptivePreferencesReady(input), false);
+    assert.equal(input.limitWeek,false);
+    assert.match(adaptiveSummary(input,'fi'),/35 min/);
+    const html = adaptiveForm({language:'fi',esc:String,input,start:day,end:'2026-12-15',available:true,busy:false});
+    assert.match(html,/<details[^>]*id="adaptive-details" open>/);
+    assert.match(html,/<option value="" selected>Valitse kokemustaso/);
+    assert.match(html,/name="consent" required>/);
+    assert.doesNotMatch(html,/name="consent"[^>]*checked/);
+    assert.ok(html.indexOf('name="limitWeek"') > html.indexOf('</details>'), 'week scope is always visible');
+    const known = adaptiveDefaults(current, 'en', day, '2026-12-15', {
+      experience: 'advanced', equipment: ['kettlebell','bodyweight'], goals: [{kind:'strength',label:'Home strength'}],
+      limitWeek:true, slots: [{day,minutes:60},{day:'2026-12-12',minutes:40}]
+    });
+    assert.equal(known.experience,'advanced');
+    assert.deepEqual(known.equipment,['kettlebell','bodyweight']);
+    assert.equal(known.goals[0].label,'Home strength');
+    assert.equal(known.limitWeek,false);
+    assert.equal(known.slots.length,1);
+    assert.equal(adaptivePreferencesReady(known),true);
+    assert.match(adaptiveSummary(known,'en'),/Selected days only/);
+    assert.match(adaptiveSummary({...known,limitWeek:true},'en'),/Replace unlocked workouts across the week/);
+    const compact = adaptiveForm({language:'en',esc:String,input:known,start:day,end:'2026-12-15',available:true,busy:false});
+    assert.match(compact,/<details[^>]*id="adaptive-details"\s*>/);
+    const empty = adaptiveDefaults({},'fi',day,'2026-12-15',{experience:'unknown',equipment:['foo']});
+    assert.deepEqual(empty.goals,[]);
+    assert.deepEqual(empty.equipment,[]);
+    assert.equal(empty.experience,'');
+    const done = adaptiveDefaults({plan:[{date:day,status:'done',sport:'strength'}]},'en',day,'2026-12-15');
+    assert.equal(done.slots[0].day,'2026-12-10');
+});
+
+test('fresh offers cannot omit workouts outside selected days without explicit weekly replacement', async () => {
+    const { buildAdaptiveContext, validateAdaptivePlan, validateAdaptiveOffer, validateAdaptiveRequestScope } = await import('../src/coach/adaptive-ui.mjs');
+    const extra = {...state.plan[0],id:'long',date:'2026-12-14',kind:'run-long'};
+    const current = {...state,plan:[...state.plan,extra]};
+    const data = buildAdaptiveContext(current,input,catalog,day);
+    const unsafe = {...proposal(),omitted:['interval','long']};
+    assert.equal(validateAdaptivePlan(unsafe,data),unsafe, 'historical approved plan validator unchanged');
+    assert.throws(()=>validateAdaptiveOffer(unsafe,data),/outside-slot/);
+    assert.deepEqual(validateAdaptiveOffer(proposal(),data).omitted,['interval']);
+    assert.equal(validateAdaptiveOffer(unsafe,buildAdaptiveContext(current,{...input,limitWeek:true},catalog,day)),unsafe);
+    const locked = {...current,plan:[...current.plan,{...extra,id:'locked',date:input.slots[0].day,locked:true}]};
+    assert.throws(()=>validateAdaptiveRequestScope(locked,input,buildAdaptiveContext(locked,input,catalog,day)),/locked-day/);
+    const truncated = {...current,plan:[...current.plan,{...extra,id:'missing',date:input.slots[0].day}]};
+    assert.throws(()=>validateAdaptiveRequestScope(truncated,input,data),/limit-context/);
+});
+
+test('adaptive errors distinguish access, configuration, provider, rate limit, timeout, context and network without raw messages', async () => {
+    const { adaptiveRequestStatus } = await import('../src/coach/adaptive-ui.mjs');
+    assert.equal(adaptiveRequestStatus({status:502,code:'provider_failed'}, {aborted:false}),'providerUnavailable');
+    assert.equal(adaptiveRequestStatus({status:403}, {aborted:false}),'serviceAccess');
+    assert.equal(adaptiveRequestStatus({status:401}, {aborted:false}),'serviceAccess');
+    assert.equal(adaptiveRequestStatus({status:503,code:'planning_disabled'}, {aborted:false}),'serviceDisabled');
+    assert.equal(adaptiveRequestStatus({status:503,code:'planning_unconfigured'}, {aborted:false}),'serviceUnconfigured');
+    assert.equal(adaptiveRequestStatus({status:429}, {aborted:false}),'serviceBusy');
+    assert.equal(adaptiveRequestStatus({status:504}, {aborted:false}),'serviceTimeout');
+    assert.equal(adaptiveRequestStatus({}, {aborted:true}),'serviceTimeout');
+    assert.equal(adaptiveRequestStatus({status:422}, {aborted:false}),'serviceContext');
+    assert.equal(adaptiveRequestStatus(new TypeError('secret'), {aborted:false}),'networkUnavailable');
+    assert.equal(adaptiveRequestStatus({status:503,code:'secret'}, {aborted:false}),'unavailable');
+});
