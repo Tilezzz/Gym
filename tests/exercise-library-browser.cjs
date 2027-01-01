@@ -35,8 +35,47 @@ async function exerciseLibrary(ctx, app, offline, locale) {
 
   await page.goto(app);
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  // Explicit extra mode is accessible in both views and can be abandoned without
+  // changing saved data. Logging the same or another sport never completes a plan.
+  const before = await save();
+  assert.ok(before.plan.length, 'expected existing weekly plan');
+  await page.locator('[data-action="extra-workout"]').click();
+  await page.locator('[data-action="return-to-plan"]').click();
+  assert.deepEqual(await save(), before);
+  await page.locator('[data-action="extra-workout"]').click();
+  await page.locator('[data-action="choose-kind"][data-kind="run-easy"]').click();
+  await page.locator('[data-action="start-selected"]').click();
+  await page.locator('[data-action="finish-modal"]').waitFor();
+  const extra = await save();
+  assert.equal(extra.active.planId, undefined);
+  assert.deepEqual(extra.plan, before.plan);
+  assert.equal(await page.locator('[data-action="extra-workout"]').count(), 0);
+  await page.locator('[data-action="finish-modal"]').click();
+  await page.locator('#finish-form [name="rpe"]').selectOption('4');
+  await page.locator('#finish-form [name="duration"]').fill('22');
+  await page.locator('#finish-form button[type="submit"]').click();
+  await page.locator('[data-action="extra-workout"]').waitFor();
+  const logged = await save();
+  assert.equal(logged.active, null);
+  assert.equal(logged.activities[0].planId, undefined);
+  assert.equal(logged.activities[0].duration, 22);
+  assert.deepEqual(logged.plan, before.plan);
+  assert.deepEqual(logged.activities.slice(1), before.activities);
   await start('gym-full-b');
+  const inclineBefore = await save();
+  await focus('incline');
+  assert.deepEqual(await displayed(), ['incline-neutral-db', 'incline-machine', 'incline-cable']);
+  await page.locator('#swap-equipment').selectOption('cable');
+  assert.deepEqual(await displayed(), ['incline-cable']);
+  await page.locator('#swap-level').selectOption('intermediate');
+  assert.ok((await displayed()).includes('incline-cable-bench'));
+  await page.locator('#swap-equipment').selectOption('machine');
+  await page.locator('#swap-results [data-id="incline-machine"]').click();
+  await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).active.session.exercises.some(move => move.id === 'incline-machine'), key);
   const original = await save();
+  assert.deepEqual(original.activities, inclineBefore.activities);
+  assert.deepEqual(original.active.sets.filter(set => set.exerciseId !== 'incline-machine'), inclineBefore.active.sets.filter(set => set.exerciseId !== 'incline'));
+  assert.ok(original.active.sets.filter(set => set.exerciseId === 'incline-machine').every(set => set.plannedExerciseId === 'incline'));
   await focus('abs');
   assert.ok((await page.locator('#swap-heading').innerText()).startsWith(fi ? 'Korvaavat liikkeet · ' : 'Exercise alternatives · '));
   assert.deepEqual(await displayed(), ['machine-crunch', 'bw-crunch', 'bw-reverse-crunch']);
@@ -81,7 +120,7 @@ async function exerciseLibrary(ctx, app, offline, locale) {
   assert.ok(replacement);
   await page.locator('#swap-results [data-id="' + replacement + '"]').click();
   await page.waitForFunction(([key, replacement]) => JSON.parse(localStorage.getItem(key)).active.session.exercises.some(move => move.id === replacement && move.plannedExerciseId === 'kb-core'), [key, replacement]);
-  console.log(locale + ': gym and home core alternatives, search, filters, manual replacement, viewport, offline swap and v6 history passed.');
+  console.log(locale + ': extra workout, preserved plan/history, incline alternatives, gym/home core alternatives, search, filters, manual replacement, viewport and offline swap passed.');
 }
 
 (async () => {
