@@ -98,3 +98,22 @@ test('T16/T17/T18: time budgets produce nonempty workouts with main lifts',()=>{
     assert.ok(workout.estimatedMinutes<=mins,`Exceeded ${mins} minutes: ${workout.estimatedMinutes}`);
   }
 });
+
+test('Extra workout of the same kind as today’s plan logs independently and preserves the plan and history', () => {
+  const s = make();
+  s.plan = [{ id: 'existing', date: s.selectedDate, title: 'Easy Base Run', kind: 'run-easy', sport: 'run', duration: 40, status: 'planned', locked: true }];
+  s.activities.push(history([{weight:50,reps:8,rir:2}]));
+  const plan = copy(s.plan), past = copy(s.activities);
+  const started = engine.startSession(s, 'run-easy', 30);
+  assert.equal(started.planId, undefined);
+  const a = engine.finishSession(s, {rpe:4,legs:1,duration:25});
+  assert.equal(a.planId, undefined);
+  assert.equal(a.duration, 25);
+  assert.deepEqual(copy(s.plan), plan);
+  assert.deepEqual(copy(s.activities.slice(1)), past);
+  assert.equal(s.active, null);
+  engine.startSession(s, 'run-easy', 35);
+  engine.finishSession(s, {rpe:4,legs:1,duration:33});
+  assert.equal(s.activities.length, 3);
+  assert.deepEqual(copy(s.plan), plan);
+});

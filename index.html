@@ -537,7 +537,7 @@ const __i18n = (() => {
             workoutDuration: 'Estimated duration', workoutGoal: 'Goal', workoutTimeLimit: 'Change time available',
             workoutAvailable: 'Time available', workoutCustomTime: 'Other duration (20–180 min)', minutesShort: 'min',
             workoutReasons: 'Why this workout?', finishWorkout: 'Finish and log', discardWorkout: 'Discard workout',
-            chooseWorkout: 'Choose a workout', chooseOtherWorkout: 'Choose another workout', viewSchedule: 'View schedule',
+            chooseWorkout: 'Choose a workout', chooseOtherWorkout: 'Choose another workout', addExtraWorkout: 'Add an extra workout', extraWorkout: 'Extra workout', extraWorkoutNote: 'Choose a workout to log separately from your plan. Recovery-based adjustments still apply.', backToPlannedWorkout: 'Back to plan', viewSchedule: 'View schedule',
             noWorkoutToday: 'No workout scheduled today', nextWorkout: 'Next scheduled workout',
             restToday: 'You can rest or choose a workout.',
             lighterDay: 'Keep it easy today if you decide to train.',
@@ -782,7 +782,7 @@ const __i18n = (() => {
             workoutDuration: 'Arvioitu kesto', workoutGoal: 'Tavoite', workoutTimeLimit: 'Muuta käytettävissä olevaa aikaa',
             workoutAvailable: 'Aikaa käytettävissä', workoutCustomTime: 'Muu kesto (20–180 min)', minutesShort: 'min',
             workoutReasons: 'Miksi tämä harjoitus?', finishWorkout: 'Lopeta ja kirjaa', discardWorkout: 'Hylkää harjoitus',
-            chooseWorkout: 'Valitse harjoitus', chooseOtherWorkout: 'Valitse muu harjoitus', viewSchedule: 'Näytä suunnitelma',
+            chooseWorkout: 'Valitse harjoitus', chooseOtherWorkout: 'Valitse muu harjoitus', addExtraWorkout: 'Lisää extra-treeni', extraWorkout: 'Extra-treeni', extraWorkoutNote: 'Valitse harjoitus, joka kirjataan suunnitelmasta erillisenä. Palautumiseen perustuvat muutokset ovat edelleen käytössä.', backToPlannedWorkout: 'Takaisin suunnitelmaan', viewSchedule: 'Näytä suunnitelma',
             noWorkoutToday: 'Ei suunniteltua harjoitusta tänään', nextWorkout: 'Seuraava suunniteltu harjoitus',
             restToday: 'Voit levätä tai valita oman harjoituksen.',
             lighterDay: 'Jos päätät harjoitella tänään, pidä harjoitus kevyenä.',
@@ -956,6 +956,46 @@ EXERCISES.push(
     ex('kb-supported-row', 'Tuettu kahvakuulasoutu', 'Selkä', 'horizontal-pull', 3, 8, 15, 90, 0, 'home', 'Tue vapaa käsi ja pidä vartalo vakaana.', { perSide: true }),
     ex('kb-single-swing', 'Yhden käden kahvakuulaheilautus', 'Pakarat', 'ballistic', 2, 8, 15, 90, 0, 'home', 'Sopii heilautuksen hallitsevalle. Tee molemmat kädet.', { perSide: true, ballistic: true }),
     ex('kb-snatch', 'Kahvakuulatempaus', 'Pakarat', 'ballistic', 2, 5, 10, 120, 0, 'home', 'Tekninen liike kokeneelle. Tee molemmat kädet.', { perSide: true, ballistic: true }),
+    ex('incline-machine', 'Vinorintaprässi laitteessa', 'Rinta', 'horizontal-push', 3, 8, 12, 105, 2.5, 'gym', 'Säädä istuin niin, että punnerrus suuntautuu yläviistoon.'),
+    ex('incline-cable', 'Yläviistopunnerrus taljassa', 'Rinta', 'horizontal-push', 2, 10, 15, 90, 1.25, 'gym', 'Tukeva haara-asento, punnerrus yläviistoon, hallittu paluu.'),
+    ex('incline-neutral-db', 'Vinopenkki neutraalilla otteella', 'Rinta', 'horizontal-push', 2, 8, 12, 105, 2, 'gym', 'Kämmenet vastakkain, loiva penkkikulma, paino per käsi.'),
+    ex('incline-barbell', 'Vinopenkki tangolla', 'Rinta', 'horizontal-push', 3, 6, 10, 150, 2.5, 'gym', 'Käytä varmistusta ja säädä telineen korkeudet.'),
+    ex('incline-cable-bench', 'Vinopenkkipunnerrus taljassa', 'Rinta', 'horizontal-push', 2, 8, 12, 105, 1.25, 'gym', 'Aseta penkki vakaasti taljojen väliin.'),
+    ex('decline-pushup', 'Punnerrus jalat penkillä', 'Rinta', 'horizontal-push', 2, 6, 15, 90, 0, 'gym', 'Käytä tukevaa penkkiä ja pidä vartalo suorana.', { bodyweight: true }),
+    ex('db-floor-press', 'Lattiapunnerrus käsipainoilla', 'Rinta', 'horizontal-push', 3, 8, 12, 105, 2, 'gym', 'Pysäytä olkavarret pehmeästi lattiaan, paino per käsi.'),
+    ex('kneeling-pushup', 'Punnerrus polvet maassa', 'Rinta', 'horizontal-push', 2, 8, 15, 75, 0, 'home', 'Pidä linja polvista hartioihin.', { bodyweight: true }),
+    ex('machine-shoulder-press', 'Pystypunnerrus laitteessa', 'Olkapäät', 'vertical-push', 3, 8, 12, 105, 2.5, 'gym', 'Säädä istuin ja pidä selkä tuettuna.'),
+    ex('barbell-ohp', 'Pystypunnerrus tangolla', 'Olkapäät', 'vertical-push', 3, 6, 10, 150, 2.5, 'gym', 'Pidä keskivartalo vakaana, vältä alaselän yliojennusta.'),
+    ex('db-seated-press', 'Istuen pystypunnerrus käsipainoilla', 'Olkapäät', 'vertical-push', 2, 8, 12, 105, 2, 'gym', 'Tue selkä ja pidä liike hallittuna.'),
+    ex('kb-seated-press', 'Istuen pystypunnerrus kahvakuulalla', 'Olkapäät', 'vertical-push', 2, 5, 10, 105, 0, 'home', 'Istu vakaasti lattialla; käytä vain hallittavaa kuulaa.', { perSide: true }),
+    ex('machine-lateral', 'Vipunostot sivulle laitteessa', 'Olkapäät', 'shoulder-isolation', 2, 12, 18, 75, 2.5, 'gym', 'Pidä hartiat alhaalla ja hallitse palautus.'),
+    ex('db-reverse-fly', 'Takaolkapäävipunostot käsipainoilla', 'Olkapäät', 'rear-delt', 2, 12, 18, 75, 1, 'gym', 'Lonkkasarana, kevyt kuorma, hallittu liike.'),
+    ex('machine-triceps', 'Ojentajalaite', 'Ojentaja', 'elbow-extension', 2, 10, 15, 75, 2.5, 'gym', 'Säädä tuki ja pidä olkavarret paikallaan.'),
+    ex('rope-pushdown', 'Ojentajapunnerrus köydellä', 'Ojentaja', 'elbow-extension', 2, 10, 15, 75, 1.25, 'gym', 'Kyynärpäät lähellä vartaloa.'),
+    ex('db-triceps-floor', 'Ojentaja käsipainoilla lattialla', 'Ojentaja', 'elbow-extension', 2, 10, 15, 75, 1, 'gym', 'Hallitse painot, pidä olkavarret vakaina.'),
+    ex('db-hammer-curl', 'Vasarakääntö käsipainoilla', 'Hauis', 'elbow-flexion', 2, 10, 15, 75, 1, 'gym', 'Neutraali ote, ei heilahdusta.'),
+    ex('machine-curl', 'Hauiskääntö laitteessa', 'Hauis', 'elbow-flexion', 2, 10, 15, 75, 2.5, 'gym', 'Pidä olkavarret tuettuina, vältä nykäisyä.'),
+    ex('kb-curl', 'Hauiskääntö kahvakuulalla', 'Hauis', 'elbow-flexion', 2, 8, 15, 75, 0, 'home', 'Pidä kyynärpäät lähellä vartaloa; valitse kevyt kuula.'),
+    ex('neutral-latpull', 'Ylätalja neutraalilla otteella', 'Selkä', 'vertical-pull', 3, 8, 12, 105, 2.5, 'gym', 'Vedä kyynärpäät kylkiä kohti hallitusti.'),
+    ex('pull-up', 'Leuanveto myötäotteella', 'Selkä', 'vertical-pull', 3, 4, 10, 150, 0, 'gym', 'Ei heilautusta, hallittu lasku.', { bodyweight: true }),
+    ex('db-chest-supported-row', 'Rintatuettu soutu käsipainoilla', 'Selkä', 'horizontal-pull', 3, 8, 12, 105, 2, 'gym', 'Tue rinta penkkiin, paino per käsi.'),
+    ex('barbell-row', 'Kulmasoutu tangolla', 'Selkä', 'horizontal-pull', 3, 8, 12, 120, 2.5, 'gym', 'Pidä selän ja lonkan asento vakaana.'),
+    ex('kb-two-hand-row', 'Kahden käden kahvakuulasoutu', 'Selkä', 'horizontal-pull', 3, 10, 15, 90, 0, 'home', 'Pidä kuula molemmissa käsissä, selkä vakaana.'),
+    ex('bw-squat', 'Kyykky kehonpainolla', 'Etureidet', 'knee', 3, 10, 20, 75, 0, 'home', 'Valitse hallittava syvyys.', { bodyweight: true }),
+    ex('db-goblet', 'Goblet-kyykky käsipainolla', 'Etureidet', 'knee', 3, 8, 15, 105, 2, 'gym', 'Pidä paino lähellä rintaa.'),
+    ex('bw-split-squat', 'Askelkyykky paikallaan kehonpainolla', 'Etureidet', 'knee', 2, 8, 15, 90, 0, 'home', 'Tukeva haara-asento, toistot molemmille jaloille.', { bodyweight: true, perSide: true }),
+    ex('db-static-split-squat', 'Askelkyykky paikallaan käsipainoilla', 'Etureidet', 'knee', 3, 8, 12, 105, 2, 'gym', 'Pidä tasapaino, paino per käsi.', { perSide: true }),
+    ex('kb-two-hand-rdl', 'Romanialainen maastaveto kahvakuulalla', 'Takareidet', 'hinge', 3, 8, 15, 105, 0, 'home', 'Tee rauhallinen lonkkasarana, pidä kuula lähellä.'),
+    ex('cable-pull-through', 'Lonkkasarana taljassa', 'Takareidet', 'hinge', 3, 10, 15, 90, 2.5, 'gym', 'Liiku lonkasta, älä vedä selällä.'),
+    ex('bw-hip-hinge', 'Lonkkasarana kehonpainolla', 'Takareidet', 'hinge', 2, 10, 15, 60, 0, 'home', 'Harjoittele liikerataa kevyesti; kuormitukseltaan ei vastaa raskasta vetoa.', { bodyweight: true }),
+    ex('machine-hip-thrust', 'Lantionnosto laitteessa', 'Pakarat', 'hinge', 3, 8, 12, 105, 5, 'gym', 'Pidä jalat vakaana ja vältä selän yliojennusta.'),
+    ex('bw-glute-bridge', 'Pakarasilta kehonpainolla', 'Pakarat', 'hinge', 3, 10, 18, 75, 0, 'home', 'Nosta lantio hallitusti, älä yliojenna selkää.', { bodyweight: true }),
+    ex('bw-single-glute-bridge', 'Yhden jalan pakarasilta', 'Pakarat', 'hinge', 2, 8, 15, 90, 0, 'home', 'Pidä lantio vaakatasossa.', { bodyweight: true, perSide: true }),
+    ex('bw-calf', 'Pohjenousu kahdella jalalla', 'Pohkeet', 'calf', 3, 12, 20, 60, 0, 'home', 'Nosta ja laske kantapäät hallitusti.', { bodyweight: true }),
+    ex('kb-calf', 'Pohjenousu kahvakuulalla', 'Pohkeet', 'calf', 3, 10, 20, 70, 0, 'home', 'Pidä kuula vakaasti ja nouse ilman heiluntaa.'),
+    ex('db-seated-calf', 'Pohjenousu istuen käsipainoilla', 'Pohkeet', 'calf', 3, 12, 20, 75, 2, 'gym', 'Tue painot reisiin, nosta kantapäät.'),
+    ex('kb-suitcase-carry-steps', 'Matkalaukkukävely kahvakuulalla', 'Keskivartalo', 'core', 2, 10, 20, 75, 0, 'home', 'Laske askeleet yhtä painopuolta kohti, pidä vartalo suorana.', { perSide: true }),
+    ex('kb-dead-stop-swing', 'Kahvakuulaheilautus pysäytyksellä', 'Pakarat', 'ballistic', 2, 6, 12, 90, 0, 'home', 'Vain heilautuksen hallitsevalle. Pysäytä kuula hallitusti toistojen välissä.', { ballistic: true }),
 );
 const byId = (id) => EXERCISES.find(e => e.id === id);
 // Display names and substitution rules are catalog data, outside saved workout records.
@@ -1034,7 +1074,47 @@ const movementRows = {
     'kb-kneeling-press': ['Half-kneeling kettlebell press', 'vertical-push', 'press', 'kettlebell', 1, 'overhead unilateral'],
     'kb-supported-row': ['Supported kettlebell row', 'horizontal-pull', 'row', 'kettlebell support', 0, 'unilateral'],
     'kb-single-swing': ['One-arm kettlebell swing', 'ballistic-hip-hinge', 'glutes', 'kettlebell', 2, 'ballistic unilateral'],
-    'kb-snatch': ['Kettlebell snatch', 'ballistic-overhead', 'glutes', 'kettlebell', 2, 'overhead ballistic unilateral']
+    'kb-snatch': ['Kettlebell snatch', 'ballistic-overhead', 'glutes', 'kettlebell', 2, 'overhead ballistic unilateral'],
+    'incline-machine': ['Incline machine chest press', 'diagonal-push', 'chest', 'machine', 0],
+    'incline-cable': ['Low-to-high cable chest press', 'diagonal-push', 'chest', 'cable', 0],
+    'incline-neutral-db': ['Neutral-grip incline dumbbell press', 'diagonal-push', 'chest', 'dumbbell bench', 0, 'bench'],
+    'incline-barbell': ['Incline barbell press', 'diagonal-push', 'chest', 'barbell bench rack', 1, 'rack'],
+    'incline-cable-bench': ['Incline cable bench press', 'diagonal-push', 'chest', 'cable bench', 1, 'bench'],
+    'decline-pushup': ['Feet-elevated push-up', 'diagonal-push', 'chest', 'bodyweight bench', 1, 'bench'],
+    'db-floor-press': ['Dumbbell floor press', 'horizontal-push', 'chest', 'dumbbell', 0, 'floor'],
+    'kneeling-pushup': ['Knee push-up', 'horizontal-push', 'chest', 'bodyweight', 0, 'floor'],
+    'machine-shoulder-press': ['Machine shoulder press', 'vertical-push', 'press', 'machine', 0, 'overhead'],
+    'barbell-ohp': ['Barbell overhead press', 'vertical-push', 'press', 'barbell rack', 1, 'rack overhead'],
+    'db-seated-press': ['Seated dumbbell shoulder press', 'vertical-push', 'press', 'dumbbell bench', 1, 'bench overhead'],
+    'kb-seated-press': ['Seated kettlebell press', 'vertical-push', 'press', 'kettlebell', 1, 'overhead unilateral floor'],
+    'machine-lateral': ['Machine lateral raise', 'shoulder-abduction', 'lateral', 'machine', 0],
+    'db-reverse-fly': ['Dumbbell reverse fly', 'shoulder-horizontal-abduction', 'rear', 'dumbbell', 1],
+    'machine-triceps': ['Machine triceps extension', 'elbow-extension', 'triceps', 'machine', 0],
+    'rope-pushdown': ['Rope triceps pushdown', 'elbow-extension', 'triceps', 'cable', 0],
+    'db-triceps-floor': ['Lying dumbbell triceps extension', 'elbow-extension', 'triceps', 'dumbbell', 1, 'floor'],
+    'db-hammer-curl': ['Dumbbell hammer curl', 'elbow-flexion', 'biceps', 'dumbbell', 0],
+    'machine-curl': ['Machine preacher curl', 'elbow-flexion', 'biceps', 'machine', 0],
+    'kb-curl': ['Kettlebell curl', 'elbow-flexion', 'biceps', 'kettlebell', 0],
+    'neutral-latpull': ['Neutral-grip lat pulldown', 'vertical-pull', 'lats', 'cable', 0],
+    'pull-up': ['Overhand pull-up', 'vertical-pull', 'lats', 'pullup-bar', 2],
+    'db-chest-supported-row': ['Chest-supported dumbbell row', 'horizontal-pull', 'row', 'dumbbell bench', 0, 'bench'],
+    'barbell-row': ['Barbell bent-over row', 'horizontal-pull', 'row', 'barbell', 1],
+    'kb-two-hand-row': ['Two-hand kettlebell row', 'horizontal-pull', 'row', 'kettlebell', 0],
+    'bw-squat': ['Bodyweight squat', 'squat', 'quads', 'bodyweight', 0],
+    'db-goblet': ['Dumbbell goblet squat', 'squat', 'quads', 'dumbbell', 0],
+    'bw-split-squat': ['Bodyweight split squat', 'split-squat', 'quads', 'bodyweight', 0, 'unilateral'],
+    'db-static-split-squat': ['Dumbbell static split squat', 'split-squat', 'quads', 'dumbbell', 1, 'unilateral'],
+    'kb-two-hand-rdl': ['Two-hand kettlebell Romanian deadlift', 'hip-hinge', 'hamstrings', 'kettlebell', 0],
+    'cable-pull-through': ['Cable pull-through', 'hip-hinge', 'hamstrings', 'cable', 0],
+    'bw-hip-hinge': ['Bodyweight hip hinge', 'hip-hinge', 'hamstrings', 'bodyweight', 0],
+    'machine-hip-thrust': ['Machine hip thrust', 'hip-extension', 'glutes', 'machine', 0],
+    'bw-glute-bridge': ['Bodyweight glute bridge', 'hip-extension', 'glutes', 'bodyweight', 0, 'floor'],
+    'bw-single-glute-bridge': ['Single-leg glute bridge', 'hip-extension', 'glutes', 'bodyweight', 1, 'floor unilateral'],
+    'bw-calf': ['Bodyweight calf raise', 'calf-straight', 'calves', 'bodyweight', 0],
+    'kb-calf': ['Kettlebell calf raise', 'calf-straight', 'calves', 'kettlebell', 0],
+    'db-seated-calf': ['Seated dumbbell calf raise', 'calf-bent', 'calves', 'dumbbell bench', 0, 'bench'],
+    'kb-suitcase-carry-steps': ['Kettlebell suitcase carry steps', 'trunk-anti-lateral-flexion', 'obliques', 'kettlebell', 1, 'unilateral'],
+    'kb-dead-stop-swing': ['Dead-stop kettlebell swing', 'ballistic-hip-hinge', 'glutes', 'kettlebell', 1, 'ballistic'],
 };
 const movementInfo = Object.fromEntries(Object.entries(movementRows).map(([id, [name, pattern, target, equipment, level, restrictions]]) =>
     [id, { name, pattern, muscles: targets[target], equipment: equipment.split(' '), level: levels[level], restrictions: restrictions?.split(' ') ?? [] }]));
@@ -3278,7 +3358,6 @@ function todayWorkoutCard(day, recommendation, choice) {
       ${workoutPanel('today-reasons', 'workoutReasons', `
         <p class="soft mb">${esc(translate('originalWorkout'))} · ${esc(plan.title)} · ${esc(workoutMinutes(plan.duration))}</p>
         ${block ? '' : `${adjustment.reason || adjustment.intensity ? `<p class="soft mb">${esc([adjustment.reason, adjustment.intensity].filter(Boolean).join(' '))}</p>` : ''}${coachDetails}`}`)}
-      ${btn('choose-other', translate('chooseOtherWorkout'), 'ghost mt')}
     </section>`;
 }
 function todayView() {
@@ -3289,6 +3368,7 @@ function todayView() {
     const summary = activitySummary(state), trend = recoveryContext(state);
     return `<h1>${esc(translate('today'))}</h1>
  ${(!state.active && adaptiveAcceptedCards(day)) || todayWorkoutCard(day, co, choice)}
+ ${state.active ? '' : btn('extra-workout', translate('addExtraWorkout'), 'ghost block mt')}
  ${adaptiveRequestView()}
  ${choice ? localCoachCard(choice) : ''}
  ${bp('VIIMEISET 7 PÄIVÄÄ')}<div class="kpis"><div class="kpi"><div class="tag">VOIMAHARJOITUKSET</div><div class="value green">${stat.strength}</div><div class="unit">${stat.sets} työsarjaa</div></div><div class="kpi"><div class="tag">JUOKSU</div><div class="value">${fmt(stat.runKm, 1)}</div><div class="unit">km · ${stat.runMinutes} min</div></div><div class="kpi"><div class="tag">MUU KESTÄVYYS</div><div class="value blue">${Math.max(0,summary.minutes.endurance-stat.runMinutes)}</div><div class="unit">min · pyöräily, vaellus, hiihto</div></div></div>
@@ -3341,10 +3421,15 @@ function trainView() {
     const types = kindsBySport().map(([label, ids]) => `<div class="section-label">${esc(translate(label))}</div>
       <div class="choice-row">${ids.map(kind => `<button class="choice${choice.kind === kind ? ' on' : ''}"
         data-action="choose-kind" data-kind="${kind}">${esc(TEMPLATES[kind].title)}</button>`).join('')}</div>`).join('');
+    const library = `<button class="btn ghost block mt library-toggle" data-action="library-toggle" aria-expanded="${workoutLibraryOpen}">
+        ${esc(translate(workoutLibraryOpen ? 'hideWorkoutLibrary' : 'showWorkoutLibrary'))}
+      </button>
+      ${workoutLibraryOpen ? `<section class="card mt" id="workout-library"><h2>${esc(translate('workoutLibrary'))}</h2>${types}</section>` : ''}`;
     return `<h1>${esc(translate('train'))}</h1>
+      ${customWorkout ? `<section class="card mt"><h2>${esc(translate('extraWorkout'))}</h2><p class="soft mt">${esc(translate('extraWorkoutNote'))}</p>${btn('return-to-plan', translate('backToPlannedWorkout'), 'ghost mt')}</section>${library}` : btn('extra-workout', translate('addExtraWorkout'), 'ghost block mt')}
       ${customWorkout ? '' : adaptiveAcceptedCards(day)}
       <section class="card train-quick mt workout-focus">
-        <p class="eyebrow">${esc(translate(choice.plan ? 'todayWorkout' : 'ownWorkout'))}</p>
+        <p class="eyebrow">${esc(translate(customWorkout ? 'extraWorkout' : choice.plan ? 'todayWorkout' : 'ownWorkout'))}</p>
         <h2 class="quick-title">${esc(session.title)}</h2>
         ${workoutMeta(session)}
         ${workoutStartWarning(block)}
@@ -3357,10 +3442,7 @@ function trainView() {
           ${workoutTimeChoices(presets, budget, 'minutes')}`)}
         ${workoutPanel('train-reasons', 'workoutReasons', `<p class="soft">${esc(choice.adjustment?.reason || session.reason)}</p>${runningAdviceView(choice.kind)}`)}
       </section>
-      <button class="btn ghost block mt library-toggle" data-action="library-toggle" aria-expanded="${workoutLibraryOpen}">
-        ${esc(translate(workoutLibraryOpen ? 'hideWorkoutLibrary' : 'showWorkoutLibrary'))}
-      </button>
-      ${workoutLibraryOpen ? `<section class="card mt"><h2>${esc(translate('workoutLibrary'))}</h2>${types}</section>` : ''}
+      ${customWorkout ? '' : library}
       ${planned && !choice.plan ? `<section class="card mt"><div class="row between"><strong>${esc(translate('nextWorkout'))}</strong>${pill(formatDay(planned.date))}</div>
         <p class="soft mt">${esc(planned.title)} · ${esc(workoutMinutes(planned.duration))}</p>
         ${btn('preview-plan', translate('viewWorkout'), 'ghost block mt', `data-id="${esc(planned.id)}"`)}</section>` : ''}
@@ -3725,8 +3807,14 @@ window.addEventListener('click', async (evt) => {
         previewPlanId = ''; tab = previewReturnTab; render();
         Array.from(document.querySelectorAll('[data-action="preview-plan"]')).find(el => el.dataset.id === previousId)?.focus(); return;
     }
-    if (action === 'choose-other') {
-        tab = 'train'; customWorkout = true; workoutLibraryOpen = true; previewPlanId = ''; render(); window.scrollTo(0,0); return;
+    if (action === 'choose-other' || action === 'extra-workout') {
+        if (state.active) return;
+        tab = 'train'; customWorkout = true; workoutLibraryOpen = true; previewPlanId = ''; activeModal = '';
+        render(); window.scrollTo(0,0); document.querySelector('#workout-library [data-action="choose-kind"]')?.focus({ preventScroll: true }); return;
+    }
+    if (action === 'return-to-plan') {
+        customWorkout = false; workoutLibraryOpen = false;
+        render(); window.scrollTo(0,0); document.querySelector('[data-action="extra-workout"]')?.focus({ preventScroll: true }); return;
     }
     if (action === 'tab')
         return changeTab(b.dataset.tab || 'today');
@@ -4190,7 +4278,7 @@ window.addEventListener('submit', async evt => {
         if (form.id === 'finish-form') {
             const a = finishSession(state, { rpe: num(fd.get('rpe'), 7), legs: num(fd.get('legs')), duration:parseOptional(fd,'duration'), distance: parseOptional(fd, 'distance'), ascent: parseOptional(fd, 'ascent'), avgHr: parseOptional(fd, 'avgHr'), notes: String(fd.get('notes') || '').slice(0, 500) });
             activeModal = '';
-            tab = 'today';
+            tab = 'today'; customWorkout = false; workoutLibraryOpen = false;
             if (await commit()) notify(`${a.title} tallennettu`);
             return;
         }

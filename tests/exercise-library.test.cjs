@@ -48,3 +48,33 @@ test('equipment, same primary target, direction, skill and already scheduled IDs
   assert.ok(!alternatives('kb-swing', 'home', 'advanced').includes('kb-snatch'));
   assert.deepEqual(ids(compatibleExercises('abs', { equipment: ['cable'], level: 'advanced' })), []);
 });
+
+test('incline pressing offers three beginner gym alternatives and appropriate intermediate options', () => {
+  assert.deepEqual(alternatives('incline', 'gym'), ['incline-neutral-db', 'incline-machine', 'incline-cable']);
+  const intermediate = alternatives('incline', 'gym', 'intermediate');
+  for (const id of ['incline-barbell', 'incline-cable-bench', 'decline-pushup']) assert.ok(intermediate.includes(id), id);
+  for (const id of ['db-bench', 'landmine-press', 'chestpress']) assert.ok(!intermediate.includes(id), id);
+  assert.deepEqual(ids(compatibleExercises('incline', { equipment: ['cable'], level: 'beginner' })), ['incline-cable']);
+  assert.deepEqual(alternatives('incline', 'gym', 'beginner', ['incline-neutral-db','incline-machine']), ['incline-cable']);
+  assert.deepEqual(alternatives('incline', 'home'), []);
+});
+
+test('expanded library maintains coverage, stable IDs and safe home equipment', () => {
+  assert.equal(EXERCISES.length, 106);
+  for (const [id, candidate, venue, level] of [
+    ['rdl','cable-pull-through','gym','beginner'],
+    ['shoulderpress','machine-shoulder-press','gym','beginner'],
+    ['triceps','rope-pushdown','gym','beginner'],
+    ['kb-split','bw-split-squat','home','beginner'],
+    ['kb-rdl','kb-two-hand-rdl','home','beginner'],
+    ['kb-press','kb-seated-press','home','intermediate'],
+    ['kb-swing','kb-dead-stop-swing','home','intermediate'],
+    ['kb-floor','kneeling-pushup','home','beginner'],
+    ['kb-row','kb-two-hand-row','home','beginner']
+  ]) assert.ok(alternatives(id, venue, level).includes(candidate), id + ': ' + candidate);
+  for (const e of EXERCISES) {
+    for (const id of alternatives(e.id, 'home', 'advanced')) {
+      assert.ok(movementInfo[id].equipment.every(tool => workoutEquipment.home.includes(tool)));
+    }
+  }
+});
